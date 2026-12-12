@@ -6,6 +6,16 @@ extends Node3D
 
 signal entity_added(entity: Entity)
 signal entity_removed(entity: Entity)
+## Messages for a player's HUD and sounds: kind is one of base_attacked, units_attacked, low_power,
+## construction_complete, unit_ready, building_lost, unit_lost.
+signal alert(player: Player, kind: String, text: String, pos: Vector3)
+
+const ALERT_TEXT := {
+	"base_attacked": "Our base is under attack", "units_attacked": "Our units are under attack",
+	"low_power": "Low power", "construction_complete": "Construction complete", "unit_ready": "Unit ready",
+	"building_lost": "Building lost", "unit_lost": "Unit lost",
+}
+const ALERT_COOLDOWN := {"base_attacked": 15.0, "units_attacked": 20.0, "unit_lost": 10.0}
 
 const GRID_CELL := 9.0               # must cover the furthest two touching units can be apart (see test)
 const SEPARATION_ITERATIONS := 3
@@ -28,6 +38,9 @@ var sim_time := 0.0
 
 var _obstacle_grid := {}
 var _obstructions_dirty := false
+var _alert_times := {}                       # "player_id:kind" -> sim_time last sent
+var _low_power := {}                         # player id -> was low last check
+var _power_check := 0.0
 var _pending_free_units: Array = []          # [building, unit_id]: spawned once the footprint is cut out             # Vector2i -> Array of obstacle dicts (static, built once)
 
 
@@ -128,6 +141,8 @@ func _register(e: Entity) -> void:
 
 
 func _on_entity_died(e: Entity) -> void:
+	if e.player and not (e is Building and e.sold):
+		send_alert(e.player, "building_lost" if e is Building else "unit_lost", e.global_position)
 	if e in entities:
 		entities.erase(e)
 		dying.append(e)
@@ -192,6 +207,7 @@ func step(delta: float) -> void:
 			e.tick(delta)
 	for f in oil_fields:
 		f.animate(delta)
+	_check_power_alerts(delta)
 	for u in dying.duplicate():
 		if is_instance_valid(u):
 			u.tick(delta)
@@ -371,6 +387,30 @@ func _damage(e: Entity, p: Projectile, factor: float) -> void:
 	var amount := p.damage * GameData.multiplier(p.damage_type, e.def.get("armor", "")) * factor
 	if amount > 0.0:
 		e.take_damage(amount, p.shooter if is_instance_valid(p.shooter) else null)
+		if e.player and p.owner_player and e.player.is_enemy_of(p.owner_player):
+			send_alert(e.player, "base_attacked" if e.is_building() else "units_attacked", e.global_position)
+
+
+## Tell a player something (throttled per kind, see ALERT_COOLDOWN).
+func send_alert(p: Player, kind: String, pos := Vector3.INF) -> void:
+	var key := "%d:%s" % [p.id, kind]
+	var cd: float = ALERT_COOLDOWN.get(kind, 0.0)
+	if cd > 0.0 and _alert_times.has(key) and sim_time - _alert_times[key] < cd:
+		return
+	_alert_times[key] = sim_time
+	alert.emit(p, kind, ALERT_TEXT.get(kind, kind), pos)
+
+
+func _check_power_alerts(delta: float) -> void:
+	_power_check -= delta
+	if _power_check > 0.0:
+		return
+	_power_check = 1.0
+	for p in players:
+		var low := is_low_power(p)
+		if low and not _low_power.get(p.id, false):
+			send_alert(p, "low_power")
+		_low_power[p.id] = low
 
 
 ## Units near a point, for queries (Module 8 target search uses this too).

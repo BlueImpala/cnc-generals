@@ -22,8 +22,8 @@ Harvest oil, build a base, train units, fight. A side loses when all its buildin
 | 8 | Combat and weapons | ✅ Done |
 | 9 | Economy | ✅ Done |
 | 10 | Buildings and construction | ✅ Done |
-| 11 | HUD and interface | 🔄 In progress |
-| 12 | AI opponent | ⬜ Not started |
+| 11 | HUD and interface | ✅ Done |
+| 12 | AI opponent | 🔄 In progress |
 | 13 | Game flow | ⬜ Not started |
 | 14 | Testing, balance and export | ⬜ Not started |
 
@@ -115,10 +115,10 @@ Legend: ⬜ Not started · 🔄 In progress · ✅ Done
 - **Done when:** a full base can be built from just an HQ
 
 ### Module 11: HUD and interface
-- [ ] Top bar: money and power
-- [ ] Bottom panel: selected unit/building, build buttons, queue
-- [ ] Minimap (click to move the camera)
-- [ ] Alerts ("Base under attack", "Low power") and hotkeys
+- [x] Top bar: money and power
+- [x] Bottom panel: selected unit/building, build buttons, queue
+- [x] Minimap (click to move the camera)
+- [x] Alerts ("Base under attack", "Low power") and hotkeys
 - **Done when:** a full game can be played with mouse and hotkeys, no debug keys needed
 
 ### Module 12: AI opponent
@@ -217,3 +217,12 @@ Legend: ⬜ Not started · 🔄 In progress · ✅ Done
   10 new tests (87 total, all passing), including building a full base from an HQ and a Builder and
   training every unit. Fixed: navigation rebuilds left waiting at shutdown leaked memory.
   Screenshot: `docs/screenshots/module10_base.png`.
+- **Module 11 done.** HUD: top bar with a rolling money counter, power used/produced with a bar (red
+  "LOW" when short) and the game clock; bottom bar with selection info (name, health bar, order, cargo,
+  weapons; a group shows counts per type), the command panel (build/train buttons with letter hotkeys that
+  avoid the camera/order keys, Attack-move/Stop/Guard and Sell buttons, the reason a button is greyed out)
+  and a minimap (ground, oil, every unit/building in player colors, the camera's view, red pings where
+  you're attacked; left click/drag moves the camera, right click sends the selection). Alerts from the
+  session (base/units under attack, throttled; low power; construction complete; unit ready; building or
+  unit lost) show under the top bar, and Space jumps to the last one. The debug overlay is now off by
+  default. 5 new tests (92 total, all passing). Screenshot: `docs/screenshots/module11_hud.png`.

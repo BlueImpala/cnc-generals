@@ -1,6 +1,6 @@
 extends Node
 ## Entry point. Loads the map, starts a game session (players + starting units),
-## the selection/order controls and an on-screen debug overlay (F3).
+## the selection/order controls, the HUD and an optional debug overlay (F3).
 ## Command-line options (after --):
 ##   battle              (with sandbox) both squads start close to the middle and attack-move at each other
 ##   army                (with sandbox) three times as many Alliance units, starting in the base
@@ -22,6 +22,7 @@ var session: GameSession
 var selection: SelectionManager
 var placer: BuildPlacer
 var command_panel: CommandPanel
+var hud: Hud
 var _debug_label: Label
 
 
@@ -84,13 +85,11 @@ func _start_session(sandbox: bool) -> void:
 		add_child(placer)
 		placer.setup(session, rts_camera)
 		selection.placer = placer
-		var ui := CanvasLayer.new()
-		ui.name = "UI"
-		ui.layer = 20
-		add_child(ui)
-		command_panel = CommandPanel.new()
-		ui.add_child(command_panel)
-		command_panel.setup(session, selection, placer)
+		hud = Hud.new()
+		hud.name = "Hud"
+		add_child(hud)
+		hud.setup(session, selection, rts_camera, placer)
+		command_panel = hud.command_panel
 	if map.is_navigation_ready:
 		_spawn_start_units(sandbox)
 	else:
@@ -189,8 +188,9 @@ func _build_debug_overlay() -> void:
 	layer.layer = 100
 	add_child(layer)
 	_debug_label = Label.new()
-	_debug_label.position = Vector2(12, 8)
-	_debug_label.add_theme_font_size_override("font_size", 18)
+	_debug_label.position = Vector2(12, 70)
+	_debug_label.visible = false
+	_debug_label.add_theme_font_size_override("font_size", 14)
 	_debug_label.add_theme_color_override("font_outline_color", Color.BLACK)
 	_debug_label.add_theme_constant_override("outline_size", 6)
 	layer.add_child(_debug_label)

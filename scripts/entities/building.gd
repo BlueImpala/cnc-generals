@@ -104,6 +104,7 @@ func add_build_progress(amount: float) -> bool:
 	if build_progress >= 1.0:
 		if session:
 			session.building_completed(self)
+			session.send_alert(player, "construction_complete", global_position)
 		else:
 			is_complete = true
 		_update_construction_look()
@@ -164,6 +165,7 @@ func _tick_production(delta: float) -> void:
 		queue_progress = 0.0
 		queue_changed.emit(self)
 		unit_produced.emit(self, u)
+		session.send_alert(player, "unit_ready", u.global_position)
 
 
 # ------------------------------------------------------------------ defense

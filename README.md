@@ -73,10 +73,12 @@ Base testing: `-- base` starts with a built Alliance base, a Helipad going up an
 | Jump to base | H |
 | Select | Left click, drag a box; Shift adds/removes; double-click selects that type on screen |
 | Order | Right click: enemy = attack, oil field = harvest (oil trucks), own construction site / damaged building = build / repair (builders), ground = move |
-| Build | Select a Builder, pick a building in the bottom-left panel, click to place (green = OK, red = blocked), R rotates, Shift keeps placing, right click cancels |
-| Train units | Select a Barracks / War Factory / Helipad / HQ / Refinery: left click a unit to queue it, right click to cancel; right click the ground to set the rally point |
+| Build | Select a Builder, pick a building in the bottom panel (or press its letter, shown in brackets), click to place (green = OK, red = blocked), R rotates, Shift keeps placing, right click cancels |
+| Train units | Select a Barracks / War Factory / Helipad / HQ / Refinery: left click a unit (or its letter) to queue it, right click to cancel; right click the ground to set the rally point |
 | Sell | Select an own building, press Sell (half the cost back; construction sites give everything back) |
 | Attack-move / stop / guard | F / X / G |
 | Control groups | Ctrl+1–9 assign, 1–9 recall (twice = centre camera) |
 | Cancel | Esc: leave attack-move mode, then clear the selection |
-| Pause / debug overlay / reload data | P / F3 / F5 |
+| Minimap | Left click / drag: move the camera there; right click: send the selection there |
+| Last alert | Space: jump to where the last alert happened (e.g. "Our base is under attack") |
+| Debug overlay / reload data | F3 / F5 (not needed to play) |
