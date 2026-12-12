@@ -24,10 +24,10 @@ High-tech and expensive, with strong air power. Wins in the air and at range.
 | Builder | 800 | 10 | 300 | light | 6 | 20 | Headquarters | — | — |
 | Oil Truck | 600 | 8 | 400 | light | 6.5 | 18 | Oil Refinery | — | — |
 | Marine | 150 | 5 | 120 | infantry | 4.5 | 18 | Barracks | Assault Rifle | 18 / 9 / 2.7 / 3.6 / 0 |
-| Missile Trooper | 300 | 7 | 100 | infantry | 4.2 | 20 | Barracks | Missile Launcher | 7.2 / 16 / 16 / 16 / 12.8 |
-| Hunter Tank | 900 | 12 | 480 | heavy | 8 | 22 | War Factory | 105mm Cannon | 10.1 / 22.5 / 22.5 / 22.5 / 0 |
-| Rocket Artillery | 1200 | 15 | 250 | light | 6.5 | 20 | War Factory | Rocket Barrage | 11.6 / 25.7 / 25.7 / 25.7 / 0 |
-| Attack Helicopter | 1400 | 16 | 350 | air | 14 | 26 | Helipad | Hellstrike Missiles | 18.4 / 40.9 / 40.9 / 40.9 / 0 |
+| Missile Trooper | 250 | 7 | 100 | infantry | 4.2 | 20 | Barracks | Missile Launcher | 7.2 / 16 / 16 / 16 / 12.8 |
+| Hunter Tank | 850 | 12 | 540 | heavy | 8 | 22 | War Factory | 105mm Cannon | 10.1 / 22.5 / 22.5 / 22.5 / 0 |
+| Rocket Artillery | 1000 | 15 | 250 | light | 6.5 | 20 | War Factory | Rocket Barrage | 11.6 / 25.7 / 25.7 / 25.7 / 0 |
+| Attack Helicopter | 1200 | 16 | 350 | air | 14 | 26 | Helipad | Hellstrike Missiles | 18.4 / 40.9 / 40.9 / 40.9 / 0 |
 
 ### Buildings
 
@@ -39,7 +39,7 @@ High-tech and expensive, with strong air power. Wins in the air and at range.
 | Oil Refinery | 1200 | 18 | 1500 | -1 | 12 × 10 | Power Plant | Oil Truck |
 | War Factory | 1600 | 24 | 2000 | -3 | 14 × 12 | Barracks, Oil Refinery | Hunter Tank, Rocket Artillery |
 | Helipad | 1200 | 20 | 1200 | -2 | 10 × 10 | War Factory | Attack Helicopter |
-| Missile Turret | 800 | 12 | 900 | -2 | 4 × 4 | Barracks | defense: Turret Missiles |
+| Missile Turret | 650 | 12 | 900 | -2 | 4 × 4 | Barracks | defense: Turret Missiles |
 
 ## The Federation
 
@@ -51,7 +51,7 @@ Big armies, heavy armor and artillery. Wins with armor and numbers.
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Builder | 800 | 10 | 350 | light | 5.5 | 20 | Headquarters | — | — |
 | Oil Truck | 600 | 8 | 450 | light | 6 | 18 | Oil Refinery | — | — |
-| Conscript | 100 | 4 | 100 | infantry | 4.5 | 17 | Barracks | Battle Rifle | 14 / 7 / 2.1 / 2.8 / 0 |
+| Conscript | 120 | 4 | 100 | infantry | 4.5 | 17 | Barracks | Battle Rifle | 14 / 7 / 2.1 / 2.8 / 0 |
 | Flame Trooper | 250 | 6 | 130 | infantry | 4.2 | 16 | Barracks | Flamethrower | 57.6 / 21.6 / 7.2 / 28.8 / 0 |
 | Heavy Tank | 1000 | 14 | 620 | heavy | 6.5 | 21 | War Factory | 125mm Cannon | 10.4 / 23.1 / 23.1 / 23.1 / 0 |
 | Siege Tank | 1300 | 16 | 340 | light | 5 | 20 | War Factory | Siege Cannon | 9 / 20 / 20 / 20 / 0 |
@@ -103,9 +103,9 @@ Lower is better for the row unit. `—` = can't damage it. Ignores range, moveme
 
 |  | Marine | Missile Trooper | Hunter Tank | Rocket Artillery | Attack Helicopter |
 | --- | --- | --- | --- | --- | --- |
-| **Conscript** | 8.6 | 7.1 | 228.6 | 35.7 | — |
-| **Flame Trooper** | 2.1 | 1.7 | 66.7 | 11.6 | — |
-| **Heavy Tank** | 11.6 | 9.6 | 20.8 | 10.8 | — |
-| **Siege Tank** | 13.3 | 11.1 | 24 | 12.5 | — |
-| **Flak Truck** | 6 | 5 | 80 | 15.6 | 5.8 |
+| **Conscript** | 8.6 | 7.1 | 257.1 | 35.7 | — |
+| **Flame Trooper** | 2.1 | 1.7 | 75 | 11.6 | — |
+| **Heavy Tank** | 11.6 | 9.6 | 23.4 | 10.8 | — |
+| **Siege Tank** | 13.3 | 11.1 | 27 | 12.5 | — |
+| **Flak Truck** | 6 | 5 | 90 | 15.6 | 5.8 |
 

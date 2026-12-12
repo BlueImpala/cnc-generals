@@ -28,6 +28,7 @@ const GRID_CELL := 9.0               # must cover the furthest two touching unit
 const SEPARATION_ITERATIONS := 3
 const OVERLAP_FACTOR := 0.9        # infantry may touch a little
 const VEHICLE_SPACING := 1.08      # vehicle hulls are longer than their footprint radius suggests
+const CROWD_PENALTY := 18.0       # see best_oil_field_for
 const PLACE_GAP := 1.0             # metres kept free between buildings
 const PLACE_OIL_CLEARANCE := 6.0   # no building this close to an oil derrick
 const PLACE_MAX_SLOPE := 2.0       # height difference allowed under a footprint
@@ -258,25 +259,39 @@ func _cell(p: Vector2) -> Vector2i:
 ## ones, and units standing still give way to moving ones. Big vehicles are also kept off obstacles a
 ## little more than the navigation mesh (built for 1 m-radius units) does.
 func _separate(units: Array[Unit]) -> void:
+	# per-unit values that don't change during separation
+	var n := units.size()
+	var flying := PackedByteArray()
+	var reach := PackedFloat32Array()      # radius + capsule half length: nothing of it sticks out further
+	flying.resize(n)
+	reach.resize(n)
+	for i in n:
+		var u := units[i]
+		flying[i] = 1 if u.is_flying() else 0
+		reach[i] = u.radius * VEHICLE_SPACING + u.half_length
 	for iteration in SEPARATION_ITERATIONS:
 		var grid := {}
-		for i in units.size():
+		for i in n:
 			var u := units[i]
 			grid.get_or_add(_cell(Vector2(u.global_position.x, u.global_position.z)), []).append(i)
-		for i in units.size():
+		for i in n:
 			var a := units[i]
-			var pa := Vector2(a.global_position.x, a.global_position.z)
-			var c := _cell(pa)
+			var pa := a.global_position
+			var c := _cell(Vector2(pa.x, pa.z))
 			for x in range(c.x - 1, c.x + 2):
 				for y in range(c.y - 1, c.y + 2):
 					for j in grid.get(Vector2i(x, y), []):
-						if j <= i:
+						if j <= i or flying[i] != flying[j]:
 							continue
-						var b := units[j]
-						if a.is_flying() != b.is_flying():
-							continue
-						_push_apart(a, b)
-			if not a.is_flying() and a.radius > GameMap.NAV_AGENT_RADIUS:
+						var pb := units[j].global_position
+						var r := reach[i] + reach[j]
+						var dx := pb.x - pa.x
+						var dz := pb.z - pa.z
+						if dx * dx + dz * dz >= r * r:
+							continue      # too far apart to touch, whichever way they face
+						_push_apart(a, units[j])
+						pa = a.global_position
+			if flying[i] == 0 and a.radius > GameMap.NAV_AGENT_RADIUS:
 				_push_off_obstacles(a)
 
 
@@ -509,6 +524,25 @@ func nearest_oil_field(p: Vector3, with_oil := true) -> OilField:
 	return best
 
 
+## The field a player's truck should work: near, but fields that already have trucks count as further
+## away (CROWD_PENALTY metres per truck), so trucks spread out instead of jamming one derrick.
+func best_oil_field_for(truck: Unit, from: Vector3) -> OilField:
+	var best: OilField = null
+	var best_score := INF
+	for f in oil_fields:
+		if f.is_empty():
+			continue
+		var crowd := 0
+		for e in entities:
+			if e != truck and e is Unit and e.player == truck.player and e.harvester and e.harvester.field == f:
+				crowd += 1
+		var score := Vector2(f.position.x - from.x, f.position.z - from.z).length() + crowd * CROWD_PENALTY
+		if score < best_score:
+			best_score = score
+			best = f
+	return best
+
+
 func buildings_of(p: Player, role := "", complete_only := false) -> Array[Building]:
 	var out: Array[Building] = []
 	for e in entities:
@@ -720,7 +754,7 @@ func produce_unit(b: Building, unit_id: String) -> Unit:
 		return null
 	b.player.units_built += 1
 	if u.harvester:
-		var field := nearest_oil_field(exit, true)
+		var field := best_oil_field_for(u, exit)
 		if field:
 			u.give_order(Order.make(Order.Type.HARVEST, field.position))
 			return u

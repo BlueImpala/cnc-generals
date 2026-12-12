@@ -87,6 +87,7 @@ func _refresh(rebuild: bool) -> void:
 		key = "bld:%d" % b.get_instance_id()
 	elif not units.is_empty():
 		key = "units"
+	visible = key != ""
 	if rebuild or key != _key:
 		_key = key
 		for c in _grid.get_children():

@@ -25,7 +25,7 @@ Harvest oil, build a base, train units, fight. A side loses when all its buildin
 | 11 | HUD and interface | ✅ Done |
 | 12 | AI opponent | ✅ Done |
 | 13 | Game flow | ✅ Done |
-| 14 | Testing, balance and export | 🔄 In progress |
+| 14 | Testing, balance and export | ✅ Done |
 
 Legend: ⬜ Not started · 🔄 In progress · ✅ Done
 
@@ -135,10 +135,10 @@ Legend: ⬜ Not started · 🔄 In progress · ✅ Done
 - **Done when:** several games can be played in a row from the menu
 
 ### Module 14: Testing, balance and export
-- [ ] Automated tests: economy, combat matchups, AI game outcomes
-- [ ] Performance check with 100 units on screen
-- [ ] Balance passes on costs, health and damage
-- [ ] Export builds for Windows, Linux and web (if supported)
+- [x] Automated tests: economy, combat matchups, AI game outcomes
+- [x] Performance check with 100 units on screen
+- [x] Balance passes on costs, health and damage
+- [x] Export builds for Windows, Linux and web (if supported)
 - **Done when:** downloadable, playable builds exist
 
 ---
@@ -245,3 +245,15 @@ Legend: ⬜ Not started · 🔄 In progress · ✅ Done
   explosions in 3D, interface beeps for alerts/construction/units ready, and a looping music pad.
   4 new tests (103 total, all passing), including playing three games in a row from the menu with pause,
   victory and restart. Screenshots: `docs/screenshots/module13_menu.png`, `module13_end_screen.png`.
+- **Module 14 done. Version 1 complete.** Whole-game tests: computer vs computer to the end (Hard beats
+  Easy with either faction, ~10–14 min), Normal vs Normal on both sides of the map (both games end after
+  long fights where the loser fights back), plus the economy, matchup and AI tests from earlier modules.
+  Performance: a 100-unit battle steps in ~5 ms on average (was ~9 ms; separation now skips pairs that are
+  too far apart to touch). Fixed: Oil Trucks jammed one derrick when there were many (they now spread over
+  fields and pump/unload when blocked close by), and the AI built its second Refinery at the same field.
+  Balance pass (Alliance): Missile Trooper $300→250, Hunter Tank health 480→540 and $900→850, Rocket
+  Artillery $1200→1000, Attack Helicopter $1400→1200, Missile Turret $800→650; Federation Conscript
+  $100→120. **Known:** the Federation still wins both Normal-vs-Normal test games, so the factions
+  need more balancing after playtesting. Exports for Linux, Windows and Web (`tools/export.sh`). The Linux
+  build and the web build were run (the web build plays a full game in headless Chromium); the Windows
+  build was not run here (no Windows or Wine available). 3 new tests (106 total, all passing).

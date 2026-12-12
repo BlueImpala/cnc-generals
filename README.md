@@ -30,6 +30,14 @@ tools/gallery.sh units  # render a model gallery (units | buildings | props, opt
 
 To play or edit, open the folder in the Godot 4.5 editor (or run `.tools/godot/Godot_v4.5-stable_linux.x86_64 --path .`).
 
+## Builds
+`tools/export.sh` builds release versions for Linux, Windows and the web into `export/` and zips them into
+`export/dist/` (needs the Godot 4.5 export templates in `~/.local/share/godot/export_templates/4.5.stable`).
+- Linux: unzip and run `IronFront.x86_64`.
+- Windows: unzip and run `IronFront.exe` (not code-signed, so Windows may warn the first time).
+- Web: unzip and serve the folder with any web server (opening `index.html` from disk doesn't work in
+  browsers), e.g. `python3 -m http.server`, then open `http://localhost:8000`. Click once to enable sound.
+
 ## Game data
 Every number in the game lives in `data/` — nothing is hard-coded. The `GameData` autoload
 (`scripts/core/game_db.gd`) loads it, fills in defaults and checks it (unknown ids, wrong types,

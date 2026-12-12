@@ -156,9 +156,16 @@ func _spot_for(id: String) -> Vector3:
 	var near := _home + _toward * 16.0
 	var role: String = GameData.building(id).get("role", "")
 	if role == "refinery":
-		var field := session.nearest_oil_field(_home + _toward * 10.0, true)
-		if field:
-			near = _home.lerp(field.position, 0.6)
+		# the nearest field with oil that doesn't have one of our refineries yet
+		var best_d := INF
+		for f in session.oil_fields:
+			if f.is_empty():
+				continue
+			var served := session.buildings_of(player, "refinery").any(func(r): return r.surface_distance(f.position) < 20.0)
+			var d := f.position.distance_to(_home)
+			if not served and d < best_d:
+				best_d = d
+				near = f.position + (_home - f.position).normalized() * 13.0
 	elif role == "defense":
 		var side := Vector3(-_toward.z, 0, _toward.x) * (float(_count(id)) - 0.5) * 14.0
 		near = _home + _toward * 28.0 + side
@@ -210,7 +217,7 @@ func _manage_trucks() -> void:
 	var trucks := _trucks()
 	for t in trucks:
 		if t.order.type == Order.Type.NONE:
-			var f := session.nearest_oil_field(t.global_position, true)
+			var f := session.best_oil_field_for(t, t.global_position)
 			if f:
 				t.give_order(Order.make(Order.Type.HARVEST, f.position))
 	var refineries := session.buildings_of(player, "refinery", true)

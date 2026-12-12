@@ -10,6 +10,8 @@ const STEP_NAMES := {Step.TO_FIELD: "to field", Step.PUMPING: "pumping", Step.TO
 	Step.UNLOADING: "unloading", Step.WAITING: "waiting"}
 const FIELD_REACH := 5.0       # pump when this close to the field centre
 const DOCK_REACH := 2.5        # unload when this close to the refinery's dock point
+const CROWD_SLACK := 5.0       # ...or this much further when other trucks block the way
+const STALL_TIME := 1.0
 const RETRY := 2.0             # seconds between looks for a refinery / field when there is none
 
 var unit: Unit
@@ -20,6 +22,7 @@ var cargo := 0
 var trips := 0                 # loads delivered
 var _timer := 0.0
 var _dock_point := Vector3.ZERO
+var _stall := 0.0
 
 
 func _init(p_unit: Unit) -> void:
@@ -38,7 +41,7 @@ func step_name() -> String:
 func start(pos: Vector3) -> void:
 	field = unit.session.oil_field_near(pos) if unit.session else null
 	if field == null or field.is_empty():
-		field = unit.session.nearest_oil_field(pos, true) if unit.session else null
+		field = unit.session.best_oil_field_for(unit, pos) if unit.session else null
 	if cargo >= capacity():
 		_go_unload()
 	else:
@@ -49,12 +52,13 @@ func tick(delta: float) -> void:
 	match step:
 		Step.TO_FIELD:
 			if field == null or field.is_empty():
-				field = unit.session.nearest_oil_field(unit.global_position, true)
+				field = unit.session.best_oil_field_for(unit, unit.global_position)
 				if field == null:
 					_wait()
 					return
 				_go_to_field()
-			if _flat(unit.global_position, field.position) <= FIELD_REACH:
+			var fd := _flat(unit.global_position, field.position)
+			if fd <= FIELD_REACH or (fd <= FIELD_REACH + CROWD_SLACK and _stalled(delta)):
 				unit._clear_path()
 				step = Step.PUMPING
 				_timer = float(GameData.rule("economy.harvest_time", 3.0))
@@ -72,7 +76,9 @@ func tick(delta: float) -> void:
 			if not _refinery_ok():
 				_go_unload()
 				return
-			if _flat(unit.global_position, _dock_point) <= DOCK_REACH or refinery.surface_distance(unit.global_position) <= 1.5:
+			var dd := _flat(unit.global_position, _dock_point)
+			if dd <= DOCK_REACH or refinery.surface_distance(unit.global_position) <= 1.5 \
+					or (dd <= DOCK_REACH + CROWD_SLACK and _stalled(delta)):
 				unit._clear_path()
 				step = Step.UNLOADING
 				_timer = float(GameData.rule("economy.unload_time", 1.5))
@@ -94,7 +100,7 @@ func tick(delta: float) -> void:
 				if cargo >= capacity() or (cargo > 0 and (field == null or field.is_empty())):
 					_go_unload()
 				else:
-					field = field if field and not field.is_empty() else unit.session.nearest_oil_field(unit.global_position, true)
+					field = field if field and not field.is_empty() else unit.session.best_oil_field_for(unit, unit.global_position)
 					if field:
 						_go_to_field()
 					else:
@@ -106,6 +112,7 @@ func _go_to_field() -> void:
 		_wait()
 		return
 	step = Step.TO_FIELD
+	_stall = 0.0
 	unit._move_to(unit.session.reachable_point(unit.global_position, field.position))
 
 
@@ -115,8 +122,18 @@ func _go_unload() -> void:
 		_wait()
 		return
 	step = Step.TO_REFINERY
+	_stall = 0.0
 	_dock_point = refinery.approach_point("Dock", unit.global_position)
 	unit._move_to(_dock_point)
+
+
+## True after the truck has barely moved for STALL_TIME (blocked by other trucks).
+func _stalled(delta: float) -> bool:
+	if unit.current_speed < 0.6:
+		_stall += delta
+	else:
+		_stall = 0.0
+	return _stall >= STALL_TIME
 
 
 func _wait() -> void:

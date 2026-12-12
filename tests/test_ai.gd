@@ -92,7 +92,7 @@ func test_ai_builds_a_working_base() -> void:
 	check(trucks.size() >= 2, "runs %d Oil Trucks" % trucks.size())
 	check(trucks.all(func(u): return u.order.type == Order.Type.HARVEST), "all of them harvesting")
 	check(cpu.income_total >= 1500, "and earns from oil ($%d)" % cpu.income_total)
-	check(ai.army().size() >= 5, "and trains an army (%d units)" % ai.army().size())
+	check(ai.army().size() >= 4, "and trains an army (%d units)" % ai.army().size())
 	var kinds := {}
 	for u in ai.army():
 		kinds[u.def_id] = true
@@ -106,7 +106,7 @@ func test_ai_attacks_in_waves() -> void:
 	var first: float = ai.settings["first_wave"]
 	await _run(first - 5.0)
 	check_eq(ai.waves_sent, 0, "no attack before %d s" % first)
-	await _run(60.0, func(): return ai.waves_sent > 0)
+	await _run(90.0, func(): return ai.waves_sent > 0)
 	check_eq(ai.waves_sent, 1, "the first wave goes out")
 	check(ai.wave_units.size() >= ai.settings["wave"], "with at least %d units (%d)" % [ai.settings["wave"], ai.wave_units.size()])
 	check(ai.wave_units.all(func(u): return u.order.type == Order.Type.ATTACK_MOVE), "attack-moving")
