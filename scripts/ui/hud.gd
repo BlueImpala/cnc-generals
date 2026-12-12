@@ -5,6 +5,8 @@ extends CanvasLayer
 ##   alerts       short messages under the top bar ("Our base is under attack"); Space jumps to the last one
 ##   bottom bar   selection info | command panel (build / train / orders) | minimap
 
+signal menu_pressed
+
 const ALERT_TIME := 4.0
 const MONEY_SPEED := 4000.0           # $/s the counter rolls at
 
@@ -74,6 +76,11 @@ func _build() -> void:
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(spacer)
 	time_label = _label(row, 16)
+	var menu_btn := Button.new()
+	menu_btn.text = "Menu (F10)"
+	menu_btn.focus_mode = Control.FOCUS_NONE
+	menu_btn.pressed.connect(func(): menu_pressed.emit())
+	row.add_child(menu_btn)
 	# alerts
 	alert_label = Label.new()
 	alert_label.set_anchors_preset(Control.PRESET_CENTER_TOP)

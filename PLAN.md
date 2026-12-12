@@ -24,8 +24,8 @@ Harvest oil, build a base, train units, fight. A side loses when all its buildin
 | 10 | Buildings and construction | ✅ Done |
 | 11 | HUD and interface | ✅ Done |
 | 12 | AI opponent | ✅ Done |
-| 13 | Game flow | 🔄 In progress |
-| 14 | Testing, balance and export | ⬜ Not started |
+| 13 | Game flow | ✅ Done |
+| 14 | Testing, balance and export | 🔄 In progress |
 
 Legend: ⬜ Not started · 🔄 In progress · ✅ Done
 
@@ -129,9 +129,9 @@ Legend: ⬜ Not started · 🔄 In progress · ✅ Done
 - **Done when:** the AI plays a full game against an idle player and wins
 
 ### Module 13: Game flow
-- [ ] Main menu → skirmish setup (faction, AI difficulty, color) → game
-- [ ] Pause menu, win/lose screens, end-of-game stats
-- [ ] Basic sound effects and music placeholders
+- [x] Main menu → skirmish setup (faction, AI difficulty, color) → game
+- [x] Pause menu, win/lose screens, end-of-game stats
+- [x] Basic sound effects and music placeholders
 - **Done when:** several games can be played in a row from the menu
 
 ### Module 14: Testing, balance and export
@@ -236,3 +236,12 @@ Legend: ⬜ Not started · 🔄 In progress · ✅ Done
   options). 7 new tests (99 total, all passing): a Normal AI destroys an idle player's base in about
   5.5 minutes of game time (both factions), builds a working base, attacks in waves, defends, rebuilds,
   and Hard is stronger than Easy.
+- **Module 13 done.** The project now starts at a main menu → Skirmish setup (faction, color, computer
+  difficulty) → game, through a `Game` autoload that keeps the settings and swaps scenes. Pause menu (P /
+  F10 / Menu button: resume, restart, main menu, quit). A player is defeated with no buildings and no
+  Builders left (their other units give up); the last team standing wins and a Victory/Defeat screen shows
+  stats for both players (units and buildings built/lost/destroyed, oil income, money spent) with Play
+  again / Main menu. Placeholder sound, all synthesized in code: gunfire, cannons, rockets, missiles, flame,
+  explosions in 3D, interface beeps for alerts/construction/units ready, and a looping music pad.
+  4 new tests (103 total, all passing), including playing three games in a row from the menu with pause,
+  victory and restart. Screenshots: `docs/screenshots/module13_menu.png`, `module13_end_screen.png`.

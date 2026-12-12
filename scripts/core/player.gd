@@ -12,6 +12,14 @@ var is_ai := false
 var money := 0
 var income_total := 0      # all money ever earned from oil (for end-of-game stats)
 var spent_total := 0
+# end-of-game stats
+var units_built := 0
+var units_lost := 0
+var units_killed := 0
+var buildings_built := 0
+var buildings_lost := 0
+var buildings_destroyed := 0
+var defeated := false
 
 signal money_changed(player: Player)
 

@@ -105,6 +105,7 @@ func add_build_progress(amount: float) -> bool:
 		if session:
 			session.building_completed(self)
 			session.send_alert(player, "construction_complete", global_position)
+			player.buildings_built += 1
 		else:
 			is_complete = true
 		_update_construction_look()

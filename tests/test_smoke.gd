@@ -10,7 +10,7 @@ const REQUIRED_ACTIONS := [
 
 func test_project_config() -> void:
 	var main_scene: String = ProjectSettings.get_setting("application/run/main_scene")
-	check_eq(main_scene, "res://scenes/main.tscn", "main scene")
+	check_eq(main_scene, "res://scenes/menu.tscn", "main scene (the menu)")
 	check(ResourceLoader.exists(main_scene), "main scene file exists")
 	for dir in ["res://models", "res://tools", "res://scenes", "res://scripts", "res://data", "res://ui", "res://tests"]:
 		check(DirAccess.dir_exists_absolute(dir), "folder exists: " + dir)
@@ -54,4 +54,4 @@ func test_main_scene_runs() -> void:
 		check_eq(map.get_start_positions().size(), 2, "start positions")
 		check(map.get_viewport().get_camera_3d() != null, "a camera is active")
 	main.queue_free()
-	await wait_frames(2)
+	await wait_frames(10)     # let the audio server let go of the stopped music

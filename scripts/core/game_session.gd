@@ -9,6 +9,13 @@ signal entity_removed(entity: Entity)
 ## Messages for a player's HUD and sounds: kind is one of base_attacked, units_attacked, low_power,
 ## construction_complete, unit_ready, building_lost, unit_lost.
 signal alert(player: Player, kind: String, text: String, pos: Vector3)
+## For sound: a weapon fired from / hit at a position.
+signal shot_fired(weapon: Weapon, pos: Vector3)
+signal impact(kind: String, splash: float, pos: Vector3)
+## A player has no buildings and no Builders left.
+signal player_defeated(player: Player)
+## Only one team is left (winner_team = -1 if nobody is).
+signal game_over(winner_team: int)
 
 const ALERT_TEXT := {
 	"base_attacked": "Our base is under attack", "units_attacked": "Our units are under attack",
@@ -42,6 +49,10 @@ var ais: Array[AIPlayer] = []                # computer players, ticked every st
 var _alert_times := {}                       # "player_id:kind" -> sim_time last sent
 var _low_power := {}                         # player id -> was low last check
 var _power_check := 0.0
+var _defeat_check := 0.0
+var is_over := false
+var check_victory := false                   # the real game turns this on; unit-only test setups leave it off
+var winner_team := -1
 var _pending_free_units: Array = []          # [building, unit_id]: spawned once the footprint is cut out             # Vector2i -> Array of obstacle dicts (static, built once)
 
 
@@ -150,6 +161,16 @@ func _register(e: Entity) -> void:
 
 func _on_entity_died(e: Entity) -> void:
 	if e.player and not (e is Building and e.sold):
+		var killer: Player = e.last_attacker.player if is_instance_valid(e.last_attacker) and e.last_attacker is Entity else null
+		if e is Building:
+			e.player.buildings_lost += 1
+			if killer and killer.is_enemy_of(e.player):
+				killer.buildings_destroyed += 1
+		else:
+			e.player.units_lost += 1
+			if killer and killer.is_enemy_of(e.player):
+				killer.units_killed += 1
+	if e.player and not (e is Building and e.sold):
 		send_alert(e.player, "building_lost" if e is Building else "unit_lost", e.global_position)
 	if e in entities:
 		entities.erase(e)
@@ -218,6 +239,7 @@ func step(delta: float) -> void:
 	for f in oil_fields:
 		f.animate(delta)
 	_check_power_alerts(delta)
+	_check_defeat(delta)
 	for u in dying.duplicate():
 		if is_instance_valid(u):
 			u.tick(delta)
@@ -353,6 +375,7 @@ func fire(weapon: Weapon, shooter: Node3D, target: Entity, point: Vector3) -> Pr
 	p.shooter = shooter
 	add_child(p)
 	projectiles.append(p)
+	shot_fired.emit(weapon, from)
 	match weapon.projectile:
 		"bullet":
 			effects.muzzle_flash(from, 0.5)
@@ -370,6 +393,7 @@ func fire(weapon: Weapon, shooter: Node3D, target: Entity, point: Vector3) -> Pr
 ## (less at the edge). Damage = weapon damage x damage chart % for the target's armor.
 func resolve_hit(p: Projectile) -> void:
 	var point := p.aim_point
+	impact.emit(p.kind, p.splash, point)
 	var direct: Entity = p.target if (p.homing and is_instance_valid(p.target) and p.target.is_alive()) else null
 	if direct:
 		_damage(direct, p, 1.0)
@@ -409,6 +433,37 @@ func send_alert(p: Player, kind: String, pos := Vector3.INF) -> void:
 		return
 	_alert_times[key] = sim_time
 	alert.emit(p, kind, ALERT_TEXT.get(kind, kind), pos)
+
+
+## A player is out when they have no buildings and no Builders (nothing left to rebuild with). The game
+## ends when the players left are all on one team.
+func _check_defeat(delta: float) -> void:
+	_defeat_check -= delta
+	if not check_victory or _defeat_check > 0.0 or is_over or entities.is_empty():
+		return
+	_defeat_check = 1.0
+	for p in players:
+		if p.defeated:
+			continue
+		var alive := false
+		for e in entities:
+			if e.player == p and e.is_alive() and (e is Building or (e is Unit and e.has_ability("build"))):
+				alive = true
+				break
+		if not alive:
+			p.defeated = true
+			for e in entities.duplicate():
+				if e.player == p and e is Unit:
+					e.die()      # leftover units give up
+			player_defeated.emit(p)
+	var teams := {}
+	for p in players:
+		if not p.defeated:
+			teams[p.team] = true
+	if teams.size() <= 1:
+		is_over = true
+		winner_team = teams.keys()[0] if teams.size() == 1 else -1
+		game_over.emit(winner_team)
 
 
 func _check_power_alerts(delta: float) -> void:
@@ -663,6 +718,7 @@ func produce_unit(b: Building, unit_id: String) -> Unit:
 	var u := spawn_unit(unit_id, b.player, exit, b.rotation.y)
 	if u == null:
 		return null
+	b.player.units_built += 1
 	if u.harvester:
 		var field := nearest_oil_field(exit, true)
 		if field:

@@ -12,12 +12,13 @@ config_version=5
 
 config/name="Iron Front"
 config/description="Modern-warfare RTS. 3D models are generated in Blender (tools/blender)."
-run/main_scene="res://scenes/main.tscn"
+run/main_scene="res://scenes/menu.tscn"
 config/features=PackedStringArray("4.5", "GL Compatibility")
 
 [autoload]
 
 GameData="*res://scripts/core/game_db.gd"
+Game="*res://scripts/core/game_flow.gd"
 
 [display]
 

@@ -6,6 +6,8 @@ extends Node
 ##   army                (with sandbox) three times as many Alliance units, starting in the base
 ##   select_all          (with sandbox) start with your squad selected and heading toward the enemy
 ##   base                start with a built Alliance base, a building going up and the Builder placing a turret
+##   endscreen           show the victory screen right away (screenshots)
+##   nomusic             no music
 ##   noai                the enemy does nothing (default: computer player on Normal)
 ##   ai=easy|normal|hard computer difficulty
 ##   sandbox             spawn mixed squads for both sides near the middle of the map (testing orders)
@@ -25,6 +27,8 @@ var selection: SelectionManager
 var placer: BuildPlacer
 var command_panel: CommandPanel
 var hud: Hud
+var sfx: Sfx
+var menus: GameMenus
 var _debug_label: Label
 
 
@@ -72,18 +76,32 @@ func _start_session(sandbox: bool) -> void:
 	session = GameSession.new()
 	session.name = "Session"
 	add_child(session)
+	var st: Dictionary = Game.settings
 	var players: Array[Player] = [
-		Player.new(0, "Player", "alliance", 0, true),
-		Player.new(1, "Enemy", "federation", 1),
+		Player.new(0, "Player", st["faction"], 0, true),
+		Player.new(1, "Computer", st["enemy_faction"], 1),
 	]
+	players[0].color = Game.player_color()
+	players[1].color = Game.enemy_color()
 	session.setup(map, players)
 	var args := OS.get_cmdline_user_args()
 	if not sandbox and not "noai" in args and not "base" in args:
-		var level := "normal"
+		var level: String = st["difficulty"]
 		for a in args:
 			if a.begins_with("ai="):
 				level = a.get_slice("=", 1)
 		session.add_ai(players[1], level)
+		session.check_victory = true
+	sfx = Sfx.new()
+	sfx.name = "Sfx"
+	add_child(sfx)
+	sfx.listen_to(session)
+	if not "nomusic" in args:
+		sfx.play_music()
+	menus = GameMenus.new()
+	menus.name = "Menus"
+	add_child(menus)
+	menus.setup(session, sfx)
 	if rts_camera:
 		selection = SelectionManager.new()
 		selection.name = "Selection"
@@ -98,6 +116,7 @@ func _start_session(sandbox: bool) -> void:
 		hud.name = "Hud"
 		add_child(hud)
 		hud.setup(session, selection, rts_camera, placer)
+		hud.menu_pressed.connect(func(): menus.toggle_pause())
 		command_panel = hud.command_panel
 	if map.is_navigation_ready:
 		_spawn_start_units(sandbox)
@@ -121,6 +140,8 @@ func _spawn_start_units(sandbox: bool) -> void:
 		_spawn_sandbox()
 	if "base" in OS.get_cmdline_user_args():
 		_spawn_demo_base()
+	if "endscreen" in OS.get_cmdline_user_args():
+		menus.show_end(true)     # screenshots of the end screen
 
 
 ## A built-up Alliance base for screenshots: finished buildings, a Helipad under construction and the
