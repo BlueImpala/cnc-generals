@@ -1,13 +1,18 @@
 extends Node
 ## Entry point. Loads the map and an on-screen debug overlay (F3).
 ## Later modules add the game session (players, economy, units) here.
-## Command-line options (after --): overview = top-down camera over the whole map,
-## showpaths = draw computed routes from base 1 to base 2 and to every oil field.
+## Command-line options (after --):
+##   overview            fixed top-down camera over the whole map (screenshots)
+##   showpaths           draw computed routes from base 1 to base 2 and to every oil field
+##   cam_zoom=0.5        start zoom (0 = closest, 1 = farthest)
+##   cam_yaw=45          start rotation in degrees
+##   cam_focus=x,z       start looking at this map position instead of the home base
 
 @export_file("*.tscn") var map_path := "res://scenes/maps/desert_crossing.tscn"
 
 var map: GameMap
-var camera: Camera3D
+var camera: Camera3D          # the active camera
+var rts_camera: RTSCamera     # null in overview mode
 var _debug_label: Label
 
 
@@ -25,21 +30,29 @@ func _ready() -> void:
 	print("Iron Front: loaded '%s' (%d start positions)" % [map.map_name, map.get_start_positions().size()])
 
 
-## Temporary fixed camera; replaced by the RTS camera in Module 5.
 func _place_camera(overview: bool) -> void:
-	camera = Camera3D.new()
-	camera.far = 600.0
-	add_child(camera)
 	if overview:
+		camera = Camera3D.new()
+		camera.far = 600.0
 		camera.fov = 60
+		add_child(camera)
 		camera.position = Vector3(0, 190, 40)
 		camera.look_at(Vector3(0, 0, 4))
-	else:
-		var start := map.get_start_positions()[0]
-		camera.fov = 50
-		camera.position = start + Vector3(0, 38, 34)
-		camera.look_at(start + Vector3(0, 0, -6))
-	camera.current = true
+		camera.current = true
+		return
+	rts_camera = RTSCamera.new()
+	rts_camera.name = "RTSCamera"
+	add_child(rts_camera)
+	rts_camera.setup(map, map.get_start_positions()[0])
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("cam_zoom="):
+			rts_camera.set_zoom(float(arg.get_slice("=", 1)), true)
+		elif arg.begins_with("cam_yaw="):
+			rts_camera.set_yaw_degrees(float(arg.get_slice("=", 1)), true)
+		elif arg.begins_with("cam_focus="):
+			var xz := arg.get_slice("=", 1).split(",")
+			rts_camera.focus_on(map.ground(Vector2(float(xz[0]), float(xz[1]))), true)
+	camera = rts_camera.camera
 
 
 func _build_debug_overlay() -> void:
@@ -64,8 +77,12 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _process(_delta: float) -> void:
 	if _debug_label.visible:
-		_debug_label.text = "IRON FRONT  |  %s  |  FPS %d  |  data: %d units, %d buildings, %d weapons%s  |  F3: debug  F5: reload data" % [
-			map.map_name, Engine.get_frames_per_second(), GameData.units.size(), GameData.buildings.size(),
+		var cam_info := ""
+		if rts_camera:
+			var f := rts_camera.focus_point()
+			cam_info = "  |  camera (%.0f, %.0f) zoom %d%% yaw %d°" % [f.x, f.z, rts_camera.zoom_fraction() * 100, wrapi(roundi(rad_to_deg(rts_camera.yaw)), 0, 360)]
+		_debug_label.text = "IRON FRONT  |  %s  |  FPS %d%s  |  data: %d units, %d buildings, %d weapons%s  |  F3: debug  F5: reload data" % [
+			map.map_name, Engine.get_frames_per_second(), cam_info, GameData.units.size(), GameData.buildings.size(),
 			GameData.weapons.size(), "" if GameData.errors.is_empty() else "  (%d DATA ERRORS)" % GameData.errors.size()]
 
 

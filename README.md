@@ -48,6 +48,7 @@ flags, props and seeded scatter (trees/rocks, drawn with MultiMesh), and bakes a
 Move a ridge or an oil field in the JSON and the terrain, collision and pathfinding all follow.
 
 Debug views: run with `-- overview` (top-down camera) and `-- showpaths` (draw routes from base 1).
+Camera start options: `-- cam_zoom=0.5 cam_yaw=45 cam_focus=0,0`.
 
 ## Model conventions (Blender)
 - 1 unit = 1 metre, models stand on the ground and face **-Y** in Blender (becomes +Z in Godot).
@@ -63,7 +64,7 @@ Debug views: run with `-- overview` (top-down camera) and `-- showpaths` (draw r
 ## Default controls
 | Action | Keys |
 |--------|------|
-| Pan camera | WASD / arrow keys |
+| Pan camera | WASD / arrow keys / mouse at the screen edge |
 | Rotate camera | Q / E, middle mouse drag |
 | Zoom | Mouse wheel, Page Up / Page Down |
 | Jump to base | H |

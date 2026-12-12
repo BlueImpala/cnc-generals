@@ -16,7 +16,7 @@ Harvest oil, build a base, train units, fight. A side loses when all its buildin
 | 2 | Data and stats | ✅ Done |
 | 3 | 3D models (Blender) | ✅ Done |
 | 4 | Map and terrain | ✅ Done |
-| 5 | RTS camera and controls | ⬜ Not started |
+| 5 | RTS camera and controls | ✅ Done |
 | 6 | Selection and orders | ⬜ Not started |
 | 7 | Units: movement and behavior | ⬜ Not started |
 | 8 | Combat and weapons | ⬜ Not started |
@@ -70,10 +70,12 @@ Legend: ⬜ Not started · 🔄 In progress · ✅ Done
 - [x] `GameMap` API: `height_at`, `ground`, `find_path`, `closest_walkable`, `get_bounds`, start/oil positions
 - **Done when:** a test unit can reach any open spot on the map ✔ (grid of 800 open spots, all reachable)
 
-### Module 5: RTS camera and controls
-- [ ] Angled top-down camera; WASD / screen-edge pan, mouse-wheel zoom, rotation
-- [ ] Camera stays inside the map edges
-- **Done when:** the whole map is easy to reach and look around
+### Module 5: RTS camera and controls — ✅ Done
+- [x] Angled top-down camera (`RTSCamera`); WASD / arrows / screen-edge pan, mouse-wheel / Page Up-Down zoom
+      (view gets steeper as you zoom out), Q/E and middle-mouse-drag rotation, H jumps home; all smoothed
+- [x] Camera stays inside the map edges and above the terrain
+- [x] `screen_to_ground()` turns a screen position into a map point (used for clicks in Module 6)
+- **Done when:** the whole map is easy to reach and look around ✔ (all corners reachable, map crossed in < 5 s)
 
 ### Module 6: Selection and orders
 - [ ] Click select, drag box-select, Shift to add, double-click selects all of a type
@@ -160,3 +162,6 @@ Legend: ⬜ Not started · 🔄 In progress · ✅ Done
   connected, ridges/rim block, every open spot reachable, deterministic. 23 tests, all passing.
   The temporary fixed camera is replaced in Module 5. Screenshots: `docs/screenshots/module4_*.png`.
   Note: one shared navigation mesh sized for 1 m-radius units; bigger vehicles rely on avoidance (Module 7).
+- **Module 5 done.** RTS camera with pan/zoom/rotate/jump, bounds and terrain clearance, ground picking, and
+  start options for screenshots (`cam_zoom=`, `cam_yaw=`, `cam_focus=`). 8 new tests (31 total, all passing).
+  Screenshots: `docs/screenshots/module5_camera_*.png`.
