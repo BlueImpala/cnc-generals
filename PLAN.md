@@ -14,7 +14,7 @@ Harvest oil, build a base, train units, fight. A side loses when all its buildin
 |---|--------|--------|
 | 1 | Project setup | ✅ Done |
 | 2 | Data and stats | ✅ Done |
-| 3 | 3D models (Blender) | ⬜ Not started |
+| 3 | 3D models (Blender) | ✅ Done |
 | 4 | Map and terrain | ⬜ Not started |
 | 5 | RTS camera and controls | ⬜ Not started |
 | 6 | Selection and orders | ⬜ Not started |
@@ -51,14 +51,16 @@ Legend: ⬜ Not started · 🔄 In progress · ✅ Done
 - [x] Stats sheet generated from the data: `docs/STATS.md` (`tools/stats_report.sh`)
 - **Done when:** changing a number in the data changes the game without touching code ✔ (covered by tests)
 
-### Module 3: 3D models (Blender)
-- [ ] One script per faction exports `.glb` files with team-color parts
-- [ ] **Alliance:** Builder, Oil Truck, Marine, Missile Trooper, Hunter Tank, Rocket Artillery, Attack Helicopter
-- [ ] **Federation:** Builder, Oil Truck, Conscript, Flame Trooper, Heavy Tank, Siege Tank, Flak Truck
-- [ ] **Buildings (per side):** HQ, Power Plant, Barracks, War Factory, Refinery, defense (Missile Turret / Bunker), Alliance Helipad
-- [ ] **Map props:** Oil Field, rocks, trees, ruined building
-- [ ] Tank turrets are separate parts so they can rotate on their own
-- **Done when:** every model loads in Godot at the right size and facing the right way
+### Module 3: 3D models (Blender) — ✅ Done
+- [x] One script per faction exports `.glb` files with team-color parts (`tools/blender/models_*.py`, shared parts in `kit.py`)
+- [x] **Alliance:** Builder, Oil Truck, Marine, Missile Trooper, Hunter Tank, Rocket Artillery, Attack Helicopter
+- [x] **Federation:** Builder, Oil Truck, Conscript, Flame Trooper, Heavy Tank, Siege Tank, Flak Truck
+- [x] **Buildings (per side):** HQ, Power Plant, Barracks, War Factory, Refinery, defense (Missile Turret / Bunker), Alliance Helipad
+- [x] **Map props:** Oil Field (with pump arm), 2 rocks, 2 trees, ruined building
+- [x] Tank turrets are separate parts so they can rotate on their own (also rotors, radars, pump arm)
+- [x] Named attachment points: `Muzzle` (weapon tip), `Exit` (unit spawn), `Dock` (truck unload)
+- [x] `ModelUtils` (team recolor, part lookup, bounds) and a model gallery (`tools/gallery.sh`)
+- **Done when:** every model loads in Godot at the right size and facing the right way ✔ (covered by tests)
 
 ### Module 4: Map and terrain
 - [ ] One 2-player map with ground, hills, obstacles and paths
@@ -147,3 +149,7 @@ Legend: ⬜ Not started · 🔄 In progress · ✅ Done
 - **Module 2 done.** All stats for 14 units, 13 buildings and 12 weapons in JSON; `GameData` autoload with
   validation and combat math; generated stats sheet `docs/STATS.md`; 8 new tests (12 total, all passing).
   Balance is first-pass only — tuning happens in Module 14.
+- **Module 3 done.** 33 models made in Blender: 14 units, 13 buildings, 6 props, all low-poly with team-color
+  parts. Tests check every model the data refers to: loads, size vs. radius/footprint, on the ground, facing
+  forward, team color, and named parts (Turret, Muzzle, Rotor, Exit, Dock). 16 tests, all passing.
+  Screenshots: `docs/screenshots/module3_*.png`.

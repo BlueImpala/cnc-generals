@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Render a model gallery screenshot. Usage: tools/gallery.sh <section> [out.png]
+# section: units | buildings | props | units:alliance | buildings:federation ...
+set -euo pipefail
+source "$(dirname "$0")/env.sh"
+SECTION="${1:-units}"
+OUT="${2:-$ROOT/.screenshots/gallery_${SECTION//:/_}.png}"
+TMP="$(mktemp -d)"
+cd "$ROOT"
+"$GODOT" --headless --path "$ROOT" --import >/dev/null 2>&1
+xvfb-run -a -s "-screen 0 1600x900x24" "$GODOT" --path "$ROOT" --rendering-driver opengl3 \
+  --write-movie "$TMP/f.png" --fixed-fps 30 --quit-after 8 res://scenes/dev/model_gallery.tscn -- "$SECTION" 2>&1 \
+  | grep -E "ERROR|SCRIPT ERROR" || true
+mkdir -p "$(dirname "$OUT")"
+cp "$(ls "$TMP"/f*.png | tail -1)" "$OUT"
+rm -rf "$TMP"
+echo "$OUT"

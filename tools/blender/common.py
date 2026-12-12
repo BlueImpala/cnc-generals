@@ -85,6 +85,7 @@ def sphere(name, location, radius, mat=None, segments=16, scale=(1, 1, 1)):
 
 def parent(child, parent_obj):
     """Parent while keeping the child's world transform."""
+    bpy.context.view_layer.update()
     child.parent = parent_obj
     child.matrix_parent_inverse = parent_obj.matrix_world.inverted()
 

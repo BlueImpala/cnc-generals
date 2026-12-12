@@ -24,6 +24,7 @@ tools/build_models.sh   # rebuild all models from tools/blender/ and import them
 tools/run_tests.sh      # run all tests headless (non-zero exit on failure)
 tools/screenshot.sh     # render frames to .screenshots/ under a virtual display
 tools/stats_report.sh   # regenerate docs/STATS.md from the data files
+tools/gallery.sh units  # render a model gallery (units | buildings | props, optional :alliance / :federation)
 .tools/godot/Godot_v4.5-stable_linux.x86_64 --headless --path . --script res://tools/setup_input.gd  # rewrite the input map
 ```
 
@@ -42,7 +43,13 @@ missing fields, unreachable tech, incomplete damage chart). Errors are printed w
 ## Model conventions (Blender)
 - 1 unit = 1 metre, models stand on the ground and face **-Y** in Blender (becomes +Z in Godot).
 - Colors are linear values. A material named **`TeamColor`** is recolored per player in-game.
-- Parts that move on their own (turrets, rotors) are separate, named objects.
+- Parts that move on their own are separate, named objects: `Turret`, `Rotor`, `TailRotor`, `Radar`, `PumpArm`.
+- Empties mark attachment points: `Muzzle` (weapon tip, child of `Turret` if any), `Exit` (where produced
+  units appear), `Dock` (where oil trucks unload).
+- All other geometry is joined into one `Body` mesh per model, to keep draw calls low.
+- Model files live at `models/<faction>/<id without prefix>.glb` (e.g. `al_marine` → `models/alliance/marine.glb`),
+  props in `models/props/`. Shared parts (wheels, tracks, turrets, infantry, building pieces) are in
+  `tools/blender/kit.py`. `ModelUtils` (`scripts/core/model_utils.gd`) recolors team parts and finds named parts.
 
 ## Default controls
 | Action | Keys |
