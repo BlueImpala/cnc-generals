@@ -1,0 +1,46 @@
+# Iron Front
+
+A modern-warfare real-time strategy game built in **Godot 4.5**, with every 3D model generated
+by Python scripts in **Blender**. See [PLAN.md](PLAN.md) for the build plan and progress.
+
+## Folder layout
+
+| Folder | What's in it |
+|--------|--------------|
+| `scenes/` | Godot scenes (`main.tscn` is the entry point, maps in `scenes/maps/`) |
+| `scripts/` | GDScript game code (`scripts/core/` = entry point and map base) |
+| `models/` | `.glb` models exported from Blender. **Generated — rebuild, don't hand-edit** |
+| `tools/` | Tool scripts; `tools/blender/` holds the Blender model scripts |
+| `data/` | Unit, building and weapon stats (Module 2) |
+| `ui/` | HUD and menu scenes (Module 11) |
+| `tests/` | Automated tests, run headless |
+| `docs/` | Screenshots and notes |
+
+## Commands (Linux)
+
+```bash
+tools/setup.sh          # install Godot 4.5 + Blender (bpy) into .tools/
+tools/build_models.sh   # rebuild all models from tools/blender/ and import them
+tools/run_tests.sh      # run all tests headless (non-zero exit on failure)
+tools/screenshot.sh     # render frames to .screenshots/ under a virtual display
+.tools/godot/Godot_v4.5-stable_linux.x86_64 --headless --path . --script res://tools/setup_input.gd  # rewrite the input map
+```
+
+To play or edit, open the folder in the Godot 4.5 editor (or run `.tools/godot/Godot_v4.5-stable_linux.x86_64 --path .`).
+
+## Model conventions (Blender)
+- 1 unit = 1 metre, models stand on the ground and face **-Y** in Blender (becomes +Z in Godot).
+- Colors are linear values. A material named **`TeamColor`** is recolored per player in-game.
+- Parts that move on their own (turrets, rotors) are separate, named objects.
+
+## Default controls
+| Action | Keys |
+|--------|------|
+| Pan camera | WASD / arrow keys |
+| Rotate camera | Q / E, middle mouse drag |
+| Zoom | Mouse wheel, Page Up / Page Down |
+| Jump to base | H |
+| Select / command | Left click / right click (Shift adds, Ctrl modifies) |
+| Attack-move / stop / guard | F / X / G |
+| Control groups | Ctrl+1–9 assign, 1–9 recall |
+| Pause / debug overlay | P / F3 |

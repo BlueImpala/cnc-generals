@@ -1,0 +1,144 @@
+# Iron Front — First Version Build Plan
+
+A modern-warfare RTS in the style of classic base-building strategy games, with its own factions,
+units and weapons. All 3D models are made in **Blender** (Python scripts), the game is built in **Godot 4.5**.
+
+**First version goal:** a playable 1v1 skirmish on one map — you (**Alliance**) vs. an AI (**Federation**).
+Harvest oil, build a base, train units, fight. A side loses when all its buildings are destroyed.
+
+**Not in v1** (later): Rebels faction, rank & commander powers, superweapons, fog of war, multiplayer, campaign.
+
+## Progress
+
+| # | Module | Status |
+|---|--------|--------|
+| 1 | Project setup | ✅ Done |
+| 2 | Data and stats | ⬜ Not started |
+| 3 | 3D models (Blender) | ⬜ Not started |
+| 4 | Map and terrain | ⬜ Not started |
+| 5 | RTS camera and controls | ⬜ Not started |
+| 6 | Selection and orders | ⬜ Not started |
+| 7 | Units: movement and behavior | ⬜ Not started |
+| 8 | Combat and weapons | ⬜ Not started |
+| 9 | Economy | ⬜ Not started |
+| 10 | Buildings and construction | ⬜ Not started |
+| 11 | HUD and interface | ⬜ Not started |
+| 12 | AI opponent | ⬜ Not started |
+| 13 | Game flow | ⬜ Not started |
+| 14 | Testing, balance and export | ⬜ Not started |
+
+Legend: ⬜ Not started · 🔄 In progress · ✅ Done
+
+---
+
+## Modules
+
+### Module 1: Project setup — ✅ Done
+- [x] Godot project with folders: `models/`, `tools/`, `scenes/`, `scripts/`, `data/`, `ui/`, `tests/`
+- [x] Input map (camera, selection, orders, control groups, hotkeys) stored in `project.godot`
+- [x] Test map scene (ground, light, sky, fixed camera)
+- [x] Script to install the tools (Godot + Blender `bpy`): `tools/setup.sh`
+- [x] Script to rebuild the models: `tools/build_models.sh` (pipeline proven with a test model)
+- [x] Script to run the tests: `tools/run_tests.sh` (headless test runner + smoke test)
+- [x] Script to render screenshots: `tools/screenshot.sh`
+- **Done when:** an empty map opens and runs without errors ✔
+
+### Module 2: Data and stats
+- [ ] Unit, building and weapon stats in data files (`data/*.json`), not hard-coded
+- [ ] Armor types: Infantry, Light, Heavy, Building, Air
+- [ ] Weapon types: Bullet, Explosive, Fire, Anti-Air, with a damage chart against every armor type
+- **Done when:** changing a number in the data changes the game without touching code
+
+### Module 3: 3D models (Blender)
+- [ ] One script per faction exports `.glb` files with team-color parts
+- [ ] **Alliance:** Builder, Oil Truck, Marine, Missile Trooper, Hunter Tank, Rocket Artillery, Attack Helicopter
+- [ ] **Federation:** Builder, Oil Truck, Conscript, Flame Trooper, Heavy Tank, Siege Tank, Flak Truck
+- [ ] **Buildings (per side):** HQ, Power Plant, Barracks, War Factory, Refinery, defense (Missile Turret / Bunker), Alliance Helipad
+- [ ] **Map props:** Oil Field, rocks, trees, ruined building
+- [ ] Tank turrets are separate parts so they can rotate on their own
+- **Done when:** every model loads in Godot at the right size and facing the right way
+
+### Module 4: Map and terrain
+- [ ] One 2-player map with ground, hills, obstacles and paths
+- [ ] Start positions, oil fields near each base, contested oil in the middle
+- [ ] Navigation mesh for pathfinding
+- **Done when:** a test unit can reach any open spot on the map
+
+### Module 5: RTS camera and controls
+- [ ] Angled top-down camera; WASD / screen-edge pan, mouse-wheel zoom, rotation
+- [ ] Camera stays inside the map edges
+- **Done when:** the whole map is easy to reach and look around
+
+### Module 6: Selection and orders
+- [ ] Click select, drag box-select, Shift to add, double-click selects all of a type
+- [ ] Control groups (Ctrl+1–9)
+- [ ] Right-click orders: move / attack / harvest / repair depending on target
+- [ ] Attack-move, stop; selection circle and health bar on each unit
+- **Done when:** a group of units can be selected and given orders smoothly
+
+### Module 7: Units: movement and behavior
+- [ ] Pathfinding, separation so units don't overlap, rotating tank turrets
+- [ ] Unit states: idle, moving, attacking, guarding, dead
+- [ ] Helicopters fly above the ground and ignore obstacles
+- **Done when:** 30+ units move together without getting stuck
+
+### Module 8: Combat and weapons
+- [ ] Auto-targeting in range, fire rates
+- [ ] Projectiles: bullets, rockets, artillery shells, flame, anti-air missiles
+- [ ] Damage uses the damage chart from Module 2
+- [ ] Effects: muzzle flash, explosions, smoke, burning wrecks, death effects
+- **Done when:** each unit wins and loses its expected matchups
+
+### Module 9: Economy
+- [ ] Oil Fields hold a fixed amount of oil
+- [ ] Oil Trucks loop between field and Refinery automatically
+- [ ] Money counter and build costs
+- [ ] Power: buildings use or produce power; low power slows production
+- **Done when:** money goes up from harvesting and spending works
+
+### Module 10: Buildings and construction
+- [ ] Builder places buildings from a menu with a red/green ghost preview
+- [ ] Construction progress; Builder can repair damaged buildings
+- [ ] Production queues in Barracks, War Factory and Helipad, with rally points
+- [ ] Tech requirements (e.g. War Factory needs Barracks)
+- **Done when:** a full base can be built from just an HQ
+
+### Module 11: HUD and interface
+- [ ] Top bar: money and power
+- [ ] Bottom panel: selected unit/building, build buttons, queue
+- [ ] Minimap (click to move the camera)
+- [ ] Alerts ("Base under attack", "Low power") and hotkeys
+- **Done when:** a full game can be played with mouse and hotkeys, no debug keys needed
+
+### Module 12: AI opponent
+- [ ] Set build order, keeps trucks harvesting, keeps power positive
+- [ ] Trains a balanced army and attacks in waves
+- [ ] Defends its base and rebuilds lost buildings
+- [ ] Easy / Normal / Hard (speed and income)
+- **Done when:** the AI plays a full game against an idle player and wins
+
+### Module 13: Game flow
+- [ ] Main menu → skirmish setup (faction, AI difficulty, color) → game
+- [ ] Pause menu, win/lose screens, end-of-game stats
+- [ ] Basic sound effects and music placeholders
+- **Done when:** several games can be played in a row from the menu
+
+### Module 14: Testing, balance and export
+- [ ] Automated tests: economy, combat matchups, AI game outcomes
+- [ ] Performance check with 100 units on screen
+- [ ] Balance passes on costs, health and damage
+- [ ] Export builds for Windows, Linux and web (if supported)
+- **Done when:** downloadable, playable builds exist
+
+---
+
+## Build order
+1. **Foundation:** Modules 1 → 2 → 3 → 4 → 5 (map and camera working)
+2. **Units fight:** Modules 6 → 7 → 8 (first combat sandbox)
+3. **Economy and bases:** Modules 9 → 10 → 11 (playable against a target that doesn't fight back)
+4. **Full game:** Modules 12 → 13 → 14 (AI, menus, polish)
+
+## Change log
+- **Module 1 done.** Project structure, input map, test map, tool scripts (setup, models, tests, screenshots),
+  headless test runner (fails on any engine error) with 4 smoke tests, all passing.
+  Screenshot: `docs/screenshots/module1_test_map.png`. See `README.md` for how to run everything.

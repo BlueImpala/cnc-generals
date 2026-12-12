@@ -1,0 +1,8 @@
+# Godot
+.godot/
+*.import.tmp
+export/
+# Local tools and outputs
+.tools/
+.screenshots/
+__pycache__/
