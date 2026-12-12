@@ -51,6 +51,8 @@ Debug views: run with `-- overview` (top-down camera) and `-- showpaths` (draw r
 Camera start options: `-- cam_zoom=0.5 cam_yaw=45 cam_focus=0,0`.
 Order testing: `-- sandbox` spawns mixed squads for both sides between the bases (`select_all` starts with yours selected and moving, `army` triples your squad to 33 units, `battle` starts both squads near the middle fighting each other).
 
+Opponent: by default the Federation is played by the computer on Normal; `-- ai=easy` / `-- ai=hard` changes it and `-- noai` leaves the enemy idle.
+
 Base testing: `-- base` starts with a built Alliance base, a Helipad going up and the Builder placing a Missile Turret.
 
 ## Model conventions (Blender)

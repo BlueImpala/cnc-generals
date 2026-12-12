@@ -23,8 +23,8 @@ Harvest oil, build a base, train units, fight. A side loses when all its buildin
 | 9 | Economy | ✅ Done |
 | 10 | Buildings and construction | ✅ Done |
 | 11 | HUD and interface | ✅ Done |
-| 12 | AI opponent | 🔄 In progress |
-| 13 | Game flow | ⬜ Not started |
+| 12 | AI opponent | ✅ Done |
+| 13 | Game flow | 🔄 In progress |
 | 14 | Testing, balance and export | ⬜ Not started |
 
 Legend: ⬜ Not started · 🔄 In progress · ✅ Done
@@ -122,10 +122,10 @@ Legend: ⬜ Not started · 🔄 In progress · ✅ Done
 - **Done when:** a full game can be played with mouse and hotkeys, no debug keys needed
 
 ### Module 12: AI opponent
-- [ ] Set build order, keeps trucks harvesting, keeps power positive
-- [ ] Trains a balanced army and attacks in waves
-- [ ] Defends its base and rebuilds lost buildings
-- [ ] Easy / Normal / Hard (speed and income)
+- [x] Set build order, keeps trucks harvesting, keeps power positive
+- [x] Trains a balanced army and attacks in waves
+- [x] Defends its base and rebuilds lost buildings
+- [x] Easy / Normal / Hard (speed and income)
 - **Done when:** the AI plays a full game against an idle player and wins
 
 ### Module 13: Game flow
@@ -226,3 +226,13 @@ Legend: ⬜ Not started · 🔄 In progress · ✅ Done
   session (base/units under attack, throttled; low power; construction complete; unit ready; building or
   unit lost) show under the top bar, and Space jumps to the last one. The debug overlay is now off by
   default. 5 new tests (92 total, all passing). Screenshot: `docs/screenshots/module11_hud.png`.
+- **Module 12 done.** `AIPlayer` plays through the same session calls as the player's interface (no free
+  money, no extra vision). It follows a build order (rebuilding anything lost and putting up a Power Plant
+  before power would run short), keeps a Builder (trains a new one if it dies), repairs, keeps trucks
+  harvesting, trains a mixed army (picks the unit the army is shortest of across all factories and saves
+  up for it; more anti-air when the enemy has aircraft), gathers at a staging point and attacks in growing
+  waves, and pulls units back to defend the base. Easy / Normal / Hard differ in reaction time, trucks,
+  Builders, defenses, first-wave time and wave size. The game starts with a Normal AI (`ai=`/`noai`
+  options). 7 new tests (99 total, all passing): a Normal AI destroys an idle player's base in about
+  5.5 minutes of game time (both factions), builds a working base, attacks in waves, defends, rebuilds,
+  and Hard is stronger than Easy.

@@ -6,6 +6,8 @@ extends Node
 ##   army                (with sandbox) three times as many Alliance units, starting in the base
 ##   select_all          (with sandbox) start with your squad selected and heading toward the enemy
 ##   base                start with a built Alliance base, a building going up and the Builder placing a turret
+##   noai                the enemy does nothing (default: computer player on Normal)
+##   ai=easy|normal|hard computer difficulty
 ##   sandbox             spawn mixed squads for both sides near the middle of the map (testing orders)
 ##   overview            fixed top-down camera over the whole map (screenshots)
 ##   showpaths           draw computed routes from base 1 to base 2 and to every oil field
@@ -75,6 +77,13 @@ func _start_session(sandbox: bool) -> void:
 		Player.new(1, "Enemy", "federation", 1),
 	]
 	session.setup(map, players)
+	var args := OS.get_cmdline_user_args()
+	if not sandbox and not "noai" in args and not "base" in args:
+		var level := "normal"
+		for a in args:
+			if a.begins_with("ai="):
+				level = a.get_slice("=", 1)
+		session.add_ai(players[1], level)
 	if rts_camera:
 		selection = SelectionManager.new()
 		selection.name = "Selection"

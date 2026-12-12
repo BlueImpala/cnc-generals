@@ -1,0 +1,361 @@
+class_name AIPlayer
+extends RefCounted
+## Computer opponent. Plays through the same GameSession calls the human's interface uses (place_building,
+## queue_unit, unit orders) and never gets free money or vision.
+##
+##   Base     follows a build order (rebuilding anything lost), keeps power positive, keeps a Builder,
+##            repairs damaged buildings
+##   Economy  keeps Oil Trucks harvesting
+##   Army     trains a mix of units (more anti-air when the enemy has aircraft), gathers them at a staging
+##            point and attacks in waves that grow over time; pulls everything back to defend the base
+
+const DIFFICULTY := {
+	"easy":   {"think": 2.5, "trucks": 1, "builders": 1, "first_wave": 420.0, "wave": 5, "wave_growth": 1, "queue": 1, "defenses": 1},
+	"normal": {"think": 1.0, "trucks": 2, "builders": 1, "first_wave": 270.0, "wave": 8, "wave_growth": 2, "queue": 2, "defenses": 2},
+	"hard":   {"think": 0.5, "trucks": 3, "builders": 2, "first_wave": 200.0, "wave": 8, "wave_growth": 3, "queue": 2, "defenses": 3},
+}
+## Build order by building name (the faction prefix is added); entries the faction doesn't have are skipped.
+## Counts are cumulative: the second "power_plant" means "have two".
+const BUILD_ORDER := ["power_plant", "refinery", "barracks", "power_plant", "war_factory", "refinery",
+	"DEFENSE", "helipad", "power_plant", "war_factory", "DEFENSE", "power_plant", "DEFENSE", "barracks"]
+const BASE_RADIUS := 45.0           # enemies this close to the HQ mean the base is under attack
+const MAX_TRUCKS := 5
+const CORE_STEPS := 5               # the first build order steps get money before the army
+const POWER_MARGIN := 2             # build a Power Plant before power would drop below this
+
+var session: GameSession
+var player: Player
+var difficulty := "normal"
+var settings: Dictionary
+var waves_sent := 0
+var wave_units: Array[Unit] = []    # the attack in progress
+var defending := false
+var decisions: Array[String] = []   # what the AI decided, for tests and debugging
+
+var _prefix := ""
+var _think_timer := 0.0
+var _home := Vector3.ZERO
+var _toward := Vector3.FORWARD      # from the base toward the middle of the map
+var _staging := Vector3.ZERO
+
+
+func _init(p_session: GameSession, p_player: Player, p_difficulty := "normal") -> void:
+	session = p_session
+	player = p_player
+	player.is_ai = true
+	difficulty = p_difficulty if DIFFICULTY.has(p_difficulty) else "normal"
+	settings = DIFFICULTY[difficulty]
+	_prefix = GameData.faction(player.faction_id).get("builder", "").get_slice("_", 0) + "_"
+	_think_timer = float(player.id) * 0.13      # don't think on the same step as other AIs
+
+
+func tick(delta: float) -> void:
+	_think_timer -= delta
+	if _think_timer > 0.0:
+		return
+	_think_timer = settings["think"]
+	_update_home()
+	if hq() == null and _builders().is_empty():
+		return        # nothing left to run a base with
+	_manage_builders()
+	_manage_base()
+	_manage_trucks()
+	_manage_production()
+	_manage_army()
+
+
+# ------------------------------------------------------------------ helpers
+
+func hq() -> Building:
+	var list := session.buildings_of(player, "hq")
+	return list[0] if not list.is_empty() else null
+
+
+func _update_home() -> void:
+	var h := hq()
+	if h:
+		_home = h.global_position
+	elif not _builders().is_empty():
+		_home = _builders()[0].global_position
+	var c := Vector3(-_home.x, 0, -_home.z)
+	_toward = c.normalized() if c.length() > 1.0 else Vector3.FORWARD
+	_staging = session.map.closest_walkable(_home + _toward * 30.0) if session.map else _home
+
+
+func _id(name: String) -> String:
+	if name == "DEFENSE":
+		for d in GameData.buildings_of(player.faction_id):
+			if d.get("role", "") == "defense":
+				return d["id"]
+		return ""
+	var id := _prefix + name
+	return id if not GameData.building(id).is_empty() else ""
+
+
+func _builders() -> Array[Unit]:
+	return _units_where(func(u): return u.has_ability("build"))
+
+
+func _trucks() -> Array[Unit]:
+	return _units_where(func(u): return u.harvester != null)
+
+
+func army() -> Array[Unit]:
+	return _units_where(func(u): return u.can_attack() and not u.has_ability("build") and u.harvester == null)
+
+
+func _units_where(cond: Callable) -> Array[Unit]:
+	var out: Array[Unit] = []
+	for u in session.units_of(player):
+		if cond.call(u):
+			out.append(u)
+	return out
+
+
+func _count(building_id: String, include_sites := true) -> int:
+	return session.buildings_of(player, "", not include_sites).filter(func(b): return b.def_id == building_id).size()
+
+
+func _yaw() -> float:
+	return snappedf(atan2(_toward.x, _toward.z), PI / 2.0)
+
+
+func _note(text: String) -> void:
+	decisions.append("%.0fs %s" % [session.sim_time, text])
+
+
+## The next building the build order wants (power first if it would run short), or "".
+func next_building() -> String:
+	var pw := session.power_of(player)
+	var sites_power := 0
+	for b in session.buildings_of(player):
+		if not b.is_complete:
+			sites_power += b.power
+	var want := {}
+	var defenses := 0
+	for name in BUILD_ORDER:
+		var id := _id(name)
+		if id == "":
+			continue
+		if name == "DEFENSE":
+			defenses += 1
+			if defenses > settings["defenses"]:
+				continue
+		want[id] = want.get(id, 0) + 1
+		if _count(id) < want[id]:
+			if id != _id("power_plant"):
+				var after: int = pw.x - pw.y + sites_power + int(GameData.building(id).get("power", 0))
+				if after < POWER_MARGIN and _count(_id("power_plant")) == _count(_id("power_plant"), false):
+					return _id("power_plant")
+			return id
+	return ""
+
+
+## Where a new building goes: refineries near oil, defenses out front, the rest around the HQ.
+func _spot_for(id: String) -> Vector3:
+	var near := _home + _toward * 16.0
+	var role: String = GameData.building(id).get("role", "")
+	if role == "refinery":
+		var field := session.nearest_oil_field(_home + _toward * 10.0, true)
+		if field:
+			near = _home.lerp(field.position, 0.6)
+	elif role == "defense":
+		var side := Vector3(-_toward.z, 0, _toward.x) * (float(_count(id)) - 0.5) * 14.0
+		near = _home + _toward * 28.0 + side
+	return session.find_building_spot(id, near, _yaw(), 50.0)
+
+
+# ------------------------------------------------------------------ base
+
+func _manage_builders() -> void:
+	var h := hq()
+	if h == null or not h.is_complete:
+		return
+	var have := _builders().size() + h.queue.count(GameData.faction(player.faction_id)["builder"])
+	if have < settings["builders"]:
+		var problem := session.queue_unit(h, GameData.faction(player.faction_id)["builder"])
+		if problem == "":
+			_note("train builder")
+
+
+func _manage_base() -> void:
+	var builders := _builders()
+	if builders.is_empty():
+		return
+	var idle := builders.filter(func(u): return u.order.type == Order.Type.NONE)
+	if idle.is_empty():
+		return
+	# finish construction sites first (their builder may have died)
+	for b in session.buildings_of(player):
+		if not b.is_complete:
+			idle[0].give_order(Order.make(Order.Type.BUILD, b.global_position, b))
+			return
+	var id := next_building()
+	if id != "" and session.build_problem(player, id) == "":
+		var spot := _spot_for(id)
+		if spot != Vector3.INF and session.place_building(idle[0], id, spot, _yaw()):
+			_note("build %s" % id)
+			return
+	# repair
+	for b in session.buildings_of(player, "", true):
+		if b.health < b.max_health * 0.7 and player.money > 300:
+			idle[0].give_order(Order.make(Order.Type.REPAIR, b.global_position, b))
+			return
+	# stay out of the way near the HQ
+	if idle[0].global_position.distance_to(_home) > 30.0:
+		idle[0].give_order(Order.make(Order.Type.MOVE, session.map.closest_walkable(_home + _toward * 8.0)))
+
+
+func _manage_trucks() -> void:
+	var trucks := _trucks()
+	for t in trucks:
+		if t.order.type == Order.Type.NONE:
+			var f := session.nearest_oil_field(t.global_position, true)
+			if f:
+				t.give_order(Order.make(Order.Type.HARVEST, f.position))
+	var refineries := session.buildings_of(player, "refinery", true)
+	if refineries.is_empty():
+		return
+	var queued := 0
+	for r in refineries:
+		queued += r.queue.size()
+	if trucks.size() + queued < mini(settings["trucks"] * refineries.size(), MAX_TRUCKS):
+		if session.queue_unit(refineries[0], GameData.faction(player.faction_id)["harvester"]) == "":
+			_note("train truck")
+
+
+# ------------------------------------------------------------------ army
+
+## Money to keep back from the army: for a new Builder, or the next core building (power, refinery,
+## barracks, war factory). Extras (defenses, more factories) wait until the army has what it needs.
+func _reserve() -> int:
+	if _builders().is_empty():
+		return int(GameData.unit(GameData.faction(player.faction_id)["builder"]).get("cost", 0))
+	var id := next_building()
+	if id == "" or session.build_problem(player, id).begins_with("Needs"):
+		return 0
+	if army().size() >= wave_size():
+		return int(GameData.building(id).get("cost", 0))     # army is big enough: grow the base
+	var core := id == _id("power_plant")
+	for name in BUILD_ORDER.slice(0, CORE_STEPS):
+		if _id(name) == id and _count(id) == 0:
+			core = true
+	return int(GameData.building(id).get("cost", 0)) if core else 0
+
+
+func _manage_production() -> void:
+	var enemy_air := 0
+	for e in session.entities:
+		if e is Unit and e.player and e.player.is_enemy_of(player) and e.is_flying():
+			enemy_air += 1
+	var mine := army()
+	var reserve := _reserve()
+	var factories := session.buildings_of(player, "production", true)
+	for b in factories:
+		b.rally_point = _staging
+	# pick the unit the army needs most across all factories, and save up for it rather than
+	# filling up on whatever is cheapest
+	for i in factories.size():
+		var best := ""
+		var best_b: Building = null
+		var best_score := INF
+		for b in factories:
+			if b.queue.size() >= settings["queue"]:
+				continue
+			for d in GameData.units_built_at(b.def_id):
+				var id: String = d["id"]
+				if d.get("weapons", []).is_empty() or session.production_problem(b, id) in ["Not ready", "Not built here", "Queue full"] \
+						or session.production_problem(b, id).begins_with("Needs"):
+					continue
+				var weight := 1.0
+				var anti_air: bool = d["weapons"].any(func(w): return "air" in GameData.weapon(w).get("targets", []))
+				if anti_air:
+					weight = 3.0 if enemy_air >= 2 else 0.5
+				var have := 0
+				for u in mine:
+					if u.def_id == id:
+						have += 1
+				for f in factories:
+					have += f.queue.count(id)
+				var score := (have + 1.0) / weight
+				if score < best_score:
+					best_score = score
+					best = id
+					best_b = b
+		if best == "" or player.money - reserve < int(GameData.unit(best).get("cost", 0)):
+			return
+		session.queue_unit(best_b, best)
+
+
+func _enemies_near(p: Vector3, r: float) -> Array[Entity]:
+	var out: Array[Entity] = []
+	for e in session.entities:
+		if e.player and e.player.is_enemy_of(player) and e.is_alive() \
+				and Vector2(e.global_position.x - p.x, e.global_position.z - p.z).length() < r:
+			out.append(e)
+	return out
+
+
+## The enemy thing to attack next: the closest enemy building to our base, else the closest unit.
+func attack_target() -> Entity:
+	var best: Entity = null
+	var best_d := INF
+	for e in session.entities:
+		if not (e.player and e.player.is_enemy_of(player) and e.is_alive()):
+			continue
+		var d := e.global_position.distance_to(_home) + (0.0 if e is Building else 1000.0)
+		if d < best_d:
+			best_d = d
+			best = e
+	return best
+
+
+func wave_size() -> int:
+	return int(settings["wave"]) + waves_sent * int(settings["wave_growth"])
+
+
+func _manage_army() -> void:
+	wave_units.assign(wave_units.filter(func(u): return is_instance_valid(u) and u.is_alive()))
+	var units := army()
+	# defend: everything near home goes for intruders
+	var intruders := _enemies_near(_home, BASE_RADIUS)
+	if not intruders.is_empty():
+		var at := intruders[0].global_position
+		for u in units:
+			if u in wave_units and u.global_position.distance_to(_home) > BASE_RADIUS * 2.0:
+				continue
+			if u.order.type != Order.Type.ATTACK_MOVE or u.order.target_pos.distance_to(at) > 15.0:
+				u.give_order(Order.make(Order.Type.ATTACK_MOVE, at))
+		if not defending:
+			_note("defend against %d" % intruders.size())
+		defending = true
+		return
+	if defending:
+		defending = false
+		for u in units:
+			if not u in wave_units:
+				u.give_order(Order.make(Order.Type.MOVE, _staging))
+	# keep the current wave pushing
+	if not wave_units.is_empty():
+		var target := attack_target()
+		if target == null:
+			return
+		for u in wave_units:
+			if u.order.type == Order.Type.NONE or u.order.type == Order.Type.MOVE:
+				u.give_order(Order.make(Order.Type.ATTACK_MOVE, target.global_position))
+		if wave_units.size() >= 3 or units.size() - wave_units.size() < wave_size() / 2:
+			return
+		wave_units.clear()      # wave mostly gone: start gathering the next one
+	# gather and launch
+	var home_army := units.filter(func(u): return not u in wave_units)
+	for u in home_army:
+		if u.order.type == Order.Type.NONE and u.global_position.distance_to(_staging) > 18.0:
+			u.give_order(Order.make(Order.Type.MOVE, _staging))
+	if session.sim_time >= settings["first_wave"] and home_army.size() >= wave_size():
+		var target := attack_target()
+		if target:
+			waves_sent += 1
+			wave_units.assign(home_army)
+			for u in wave_units:
+				u.give_order(Order.make(Order.Type.ATTACK_MOVE, target.global_position))
+			_note("wave %d: %d units -> %s" % [waves_sent, wave_units.size(), target.def_id])

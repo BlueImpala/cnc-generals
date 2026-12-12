@@ -38,6 +38,7 @@ var sim_time := 0.0
 
 var _obstacle_grid := {}
 var _obstructions_dirty := false
+var ais: Array[AIPlayer] = []                # computer players, ticked every step
 var _alert_times := {}                       # "player_id:kind" -> sim_time last sent
 var _low_power := {}                         # player id -> was low last check
 var _power_check := 0.0
@@ -114,6 +115,13 @@ func spawn_building(building_id: String, owner: Player, pos: Vector3, yaw := 0.0
 	return b
 
 
+## Hand a player to the computer.
+func add_ai(p: Player, difficulty := "normal") -> AIPlayer:
+	var ai := AIPlayer.new(self, p, difficulty)
+	ais.append(ai)
+	return ai
+
+
 ## Called when a building finishes (at once for complete spawns; Module 10 calls it after construction).
 func building_completed(b: Building) -> void:
 	b.is_complete = true
@@ -187,6 +195,8 @@ func _physics_process(delta: float) -> void:
 ## Advance the simulation by `delta` seconds (tests call this directly with physics processing off).
 func step(delta: float) -> void:
 	sim_time += delta
+	for ai in ais:
+		ai.tick(delta)
 	var units: Array[Unit] = []
 	for e in entities:
 		if e is Unit:
