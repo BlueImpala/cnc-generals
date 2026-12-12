@@ -1,14 +1,25 @@
 class_name GameSession
 extends Node3D
 ## One match: the map, the players, and every entity on the battlefield.
+## Steps the simulation on physics frames: every unit moves, then overlapping units are pushed apart
+## (heavier and moving units push lighter and idle ones), then units are put back on walkable ground.
 
 signal entity_added(entity: Entity)
 signal entity_removed(entity: Entity)
 
+const GRID_CELL := 4.0
+const SEPARATION_ITERATIONS := 3
+const OVERLAP_FACTOR := 0.9        # infantry may touch a little
+const VEHICLE_SPACING := 1.08      # vehicle hulls are longer than their footprint radius suggests
+
 var map: GameMap
 var players: Array[Player] = []
 var local_player: Player
-var entities: Array[Entity] = []
+var entities: Array[Entity] = []     # alive entities
+var dying: Array[Unit] = []          # playing their death animation
+var sim_time := 0.0
+
+var _obstacle_grid := {}             # Vector2i -> Array of obstacle dicts (static, built once)
 
 
 func setup(p_map: GameMap, p_players: Array[Player]) -> void:
@@ -17,6 +28,14 @@ func setup(p_map: GameMap, p_players: Array[Player]) -> void:
 	for p in players:
 		if p.is_local:
 			local_player = p
+	_obstacle_grid.clear()
+	if map:
+		for o in map.obstacles:
+			var c := _cell(o["pos"])
+			var reach := int(ceil(o["radius"] / GRID_CELL))
+			for x in range(c.x - reach, c.x + reach + 1):
+				for y in range(c.y - reach, c.y + reach + 1):
+					_obstacle_grid.get_or_add(Vector2i(x, y), []).append(o)
 
 
 func spawn_unit(unit_id: String, owner: Player, pos: Vector3, yaw := 0.0) -> Unit:
@@ -27,24 +46,160 @@ func spawn_unit(unit_id: String, owner: Player, pos: Vector3, yaw := 0.0) -> Uni
 	var u := Unit.new()
 	u.setup(d, owner)
 	u.map = map
+	u.session = self
 	add_child(u)
 	var ground := map.closest_walkable(pos) if (map and not u.is_flying()) else pos
 	u.global_position = Vector3(ground.x, 0, ground.z)
 	u.rotation.y = yaw
-	u._snap_height()
+	u.snap_to_ground()
 	_register(u)
 	return u
 
 
 func _register(e: Entity) -> void:
 	entities.append(e)
+	e.died.connect(_on_entity_died)
 	e.tree_exiting.connect(_on_entity_exiting.bind(e))
 	entity_added.emit(e)
 
 
+func _on_entity_died(e: Entity) -> void:
+	if e in entities:
+		entities.erase(e)
+		if e is Unit:
+			dying.append(e)
+		entity_removed.emit(e)
+
+
 func _on_entity_exiting(e: Entity) -> void:
-	entities.erase(e)
-	entity_removed.emit(e)
+	dying.erase(e)
+	if e in entities:
+		entities.erase(e)
+		entity_removed.emit(e)
+
+
+func _physics_process(delta: float) -> void:
+	step(delta)
+
+
+## Advance the simulation by `delta` seconds (tests call this directly with physics processing off).
+func step(delta: float) -> void:
+	sim_time += delta
+	var units: Array[Unit] = []
+	for e in entities:
+		if e is Unit:
+			units.append(e)
+	for u in units:
+		u.tick(delta)
+	units = units.filter(func(u): return u.state != Unit.State.DEAD)
+	_separate(units)
+	for u in units:
+		u.post_move(delta)
+	for u in dying.duplicate():
+		if is_instance_valid(u):
+			u.tick(delta)
+
+
+# ------------------------------------------------------------------ separation
+
+func _cell(p: Vector2) -> Vector2i:
+	return Vector2i(floori(p.x / GRID_CELL), floori(p.y / GRID_CELL))
+
+
+## Push overlapping units apart. Ground and air units are separate layers. Heavier units push lighter
+## ones, and units standing still give way to moving ones. Big vehicles are also kept off obstacles a
+## little more than the navigation mesh (built for 1 m-radius units) does.
+func _separate(units: Array[Unit]) -> void:
+	for iteration in SEPARATION_ITERATIONS:
+		var grid := {}
+		for i in units.size():
+			var u := units[i]
+			grid.get_or_add(_cell(Vector2(u.global_position.x, u.global_position.z)), []).append(i)
+		for i in units.size():
+			var a := units[i]
+			var pa := Vector2(a.global_position.x, a.global_position.z)
+			var c := _cell(pa)
+			for x in range(c.x - 1, c.x + 2):
+				for y in range(c.y - 1, c.y + 2):
+					for j in grid.get(Vector2i(x, y), []):
+						if j <= i:
+							continue
+						var b := units[j]
+						if a.is_flying() != b.is_flying():
+							continue
+						_push_apart(a, b)
+			if not a.is_flying() and a.radius > GameMap.NAV_AGENT_RADIUS:
+				_push_off_obstacles(a)
+
+
+## How close the centres of two units may get.
+static func spacing(a: Unit, b: Unit) -> float:
+	var f := OVERLAP_FACTOR if (a.is_infantry() or b.is_infantry()) else VEHICLE_SPACING
+	return (a.radius + b.radius) * f
+
+
+func _push_apart(a: Unit, b: Unit) -> void:
+	var d := Vector2(b.global_position.x - a.global_position.x, b.global_position.z - a.global_position.z)
+	var min_dist := spacing(a, b)
+	var dist := d.length()
+	if dist >= min_dist:
+		return
+	var n: Vector2
+	if dist < 0.001:
+		# exactly on top of each other: split along a direction that is stable for this pair
+		var ang := float((a.get_instance_id() * 7 + b.get_instance_id() * 13) % 628) / 100.0
+		n = Vector2(cos(ang), sin(ang))
+	else:
+		n = d / dist
+	var ma := a.mass * _yield_factor(a, b)
+	var mb := b.mass * _yield_factor(b, a)
+	var overlap := (min_dist - dist) * 0.5     # resolve gradually over the iterations
+	var move_a := -_step_aside(a, b, -n) * overlap * (mb / (ma + mb))
+	var move_b := _step_aside(b, a, n) * overlap * (ma / (ma + mb))
+	a.global_position -= Vector3(move_a.x, 0, move_a.y)
+	b.global_position += Vector3(move_b.x, 0, move_b.y)
+
+
+## Direction a standing unit `u` is pushed in when `other` bumps it along `n`. If `other` is driving past,
+## `u` steps sideways out of its way instead of being shoved ahead of it all the way to its destination.
+func _step_aside(u: Unit, other: Unit, n: Vector2) -> Vector2:
+	if u.is_moving() or not other.is_moving() or other.velocity.length() < 0.3:
+		return n
+	var v := Vector2(other.velocity.x, other.velocity.z).normalized()
+	var side := Vector2(-v.y, v.x)
+	if side.dot(n) < 0.0:
+		side = -side
+	return (side * 0.85 + n * 0.15).normalized()
+
+
+## Standing units step aside for units passing through, but not for units arriving at a spot right next to
+## them (those should settle where they are instead of bulldozing the units that got there first).
+func _yield_factor(u: Unit, other: Unit) -> float:
+	if u.is_moving() or (other.is_moving() and other.is_near_goal()):
+		return 1.0
+	return 0.4
+
+
+func _push_off_obstacles(u: Unit) -> void:
+	var p := Vector2(u.global_position.x, u.global_position.z)
+	var extra := (u.radius - GameMap.NAV_AGENT_RADIUS) * 0.7
+	for o in _obstacle_grid.get(_cell(p), []):
+		var d: Vector2 = p - o["pos"]
+		var want: float = o["radius"] + GameMap.NAV_AGENT_RADIUS + extra
+		var dist := d.length()
+		if dist < want and dist > 0.001:
+			var push := d / dist * (want - dist) * 0.3
+			u.global_position += Vector3(push.x, 0, push.y)
+			p += push
+
+
+## Units near a point, for queries (Module 8 target search uses this too).
+func units_near(p: Vector3, r: float) -> Array[Unit]:
+	var out: Array[Unit] = []
+	for e in entities:
+		if e is Unit and Vector2(e.global_position.x - p.x, e.global_position.z - p.z).length() <= r:
+			out.append(e)
+	return out
 
 
 func units_of(p: Player) -> Array[Unit]:
@@ -102,5 +257,15 @@ func formation_points(units: Array, target: Vector3) -> Array[Vector3]:
 	for i in n:
 		var slot := slots[slot_order[i]]
 		var u: Unit = units[order[i]]
-		out[order[i]] = slot if (u.is_flying() or map == null) else map.closest_walkable(slot)
+		out[order[i]] = slot if (u.is_flying() or map == null) else reachable_point(u.global_position, slot)
 	return out
+
+
+## The walkable point closest to `to` that can actually be reached from `from`. (A slot can snap onto a
+## small separate piece of navigation mesh, e.g. on top of a prop; then the path ends short of it.)
+func reachable_point(from: Vector3, to: Vector3) -> Vector3:
+	var p := map.closest_walkable(to)
+	var path := map.find_path(from, p)
+	if not path.is_empty() and Vector2(path[-1].x - p.x, path[-1].z - p.z).length() > 0.5:
+		return path[-1]
+	return p

@@ -26,6 +26,10 @@ var obstacles: Array[Dictionary] = []
 var oil_field_nodes: Array[Node3D] = []
 
 var _static_body: StaticBody3D
+const WALK_CELL := 0.5
+var _walk_grid := PackedByteArray()
+var _walk_origin := Vector2.ZERO
+var _walk_size := Vector2i.ZERO
 
 
 func _ready() -> void:
@@ -109,6 +113,12 @@ func navigation_map() -> RID:
 ## Closest point units can stand on.
 func closest_walkable(p: Vector3) -> Vector3:
 	return NavigationServer3D.map_get_closest_point(navigation_map(), p)
+
+
+## Closest walkable point to the vertical line through `p`. Unlike closest_walkable() this doesn't slide
+## sideways where the navigation mesh floats above or below the terrain; xz only changes when `p` is off it.
+func walkable_below(p: Vector3) -> Vector3:
+	return NavigationServer3D.map_get_closest_point_to_segment(navigation_map(), p + Vector3(0, 6, 0), p - Vector3(0, 6, 0))
 
 
 func find_path(from: Vector3, to: Vector3) -> PackedVector3Array:
@@ -312,4 +322,56 @@ func _bake_navigation() -> void:
 	nav_region.name = "Navigation"
 	nav_region.navigation_mesh = nm
 	add_child(nav_region)
+	_build_walk_grid(nm)
 	bake_time_ms = Time.get_ticks_msec() - t0
+
+
+## Rasterize the navigation mesh into a grid of walkable cells, so units can check "am I on walkable
+## ground?" every step without a navigation server query. Pieces of mesh well above the terrain (tops of
+## props) are left out.
+func _build_walk_grid(nm: NavigationMesh) -> void:
+	_walk_origin = -map_size / 2.0
+	_walk_size = Vector2i(ceili(map_size.x / WALK_CELL), ceili(map_size.y / WALK_CELL))
+	_walk_grid = PackedByteArray()
+	_walk_grid.resize(_walk_size.x * _walk_size.y)
+	var verts := nm.get_vertices()
+	for i in nm.get_polygon_count():
+		var poly := nm.get_polygon(i)
+		var pts := PackedVector2Array()
+		var avg_y := 0.0
+		for vi in poly:
+			pts.append(Vector2(verts[vi].x, verts[vi].z))
+			avg_y += verts[vi].y
+		avg_y /= poly.size()
+		var c := _polygon_center(pts)
+		if avg_y > height_at(c.x, c.y) + 1.5:
+			continue
+		var lo := _walk_cell(Vector2(INF, INF).min(pts[0]))
+		var hi := lo
+		for pt in pts:
+			lo = lo.min(_walk_cell(pt))
+			hi = hi.max(_walk_cell(pt))
+		for y in range(maxi(lo.y, 0), mini(hi.y, _walk_size.y - 1) + 1):
+			for x in range(maxi(lo.x, 0), mini(hi.x, _walk_size.x - 1) + 1):
+				var centre := _walk_origin + (Vector2(x, y) + Vector2(0.5, 0.5)) * WALK_CELL
+				if Geometry2D.is_point_in_polygon(centre, pts):
+					_walk_grid[y * _walk_size.x + x] = 1
+
+
+func _walk_cell(p: Vector2) -> Vector2i:
+	return Vector2i(floori((p.x - _walk_origin.x) / WALK_CELL), floori((p.y - _walk_origin.y) / WALK_CELL))
+
+
+static func _polygon_center(pts: PackedVector2Array) -> Vector2:
+	var c := Vector2.ZERO
+	for p in pts:
+		c += p
+	return c / pts.size()
+
+
+## True if (x, z) is on the walkable part of the navigation mesh (0.5 m grid; see _build_walk_grid).
+func is_walkable(x: float, z: float) -> bool:
+	var c := _walk_cell(Vector2(x, z))
+	if c.x < 0 or c.y < 0 or c.x >= _walk_size.x or c.y >= _walk_size.y:
+		return false
+	return _walk_grid[c.y * _walk_size.x + c.x] == 1

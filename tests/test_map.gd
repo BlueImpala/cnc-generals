@@ -165,3 +165,35 @@ func test_map_is_deterministic() -> void:
 
 func _def() -> Dictionary:
 	return JSON.parse_string(FileAccess.get_file_as_string("res://data/maps/desert_crossing.json"))
+
+
+func test_walkable_grid_matches_navigation_mesh() -> void:
+	var map: GameMap = await _spawn_map()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var b := map.get_bounds()
+	var on_mesh := func(x: float, z: float) -> bool:
+		var q: Vector3 = map.walkable_below(Vector3(x, map.height_at(x, z), z))
+		return Vector2(q.x - x, q.z - z).length() < 0.05
+	var agree := 0
+	var n := 0
+	while n < 2000:
+		var x := rng.randf_range(b.position.x, b.end.x)
+		var z := rng.randf_range(b.position.y, b.end.y)
+		var inside: bool = on_mesh.call(x, z)
+		# skip samples near a mesh edge, where a 0.5 m cell can go either way
+		var clear := true
+		for off in [Vector2(0.75, 0), Vector2(-0.75, 0), Vector2(0, 0.75), Vector2(0, -0.75)]:
+			if on_mesh.call(x + off.x, z + off.y) != inside:
+				clear = false
+		if not clear:
+			continue
+		n += 1
+		if inside == map.is_walkable(x, z):
+			agree += 1
+	check(float(agree) / n > 0.99, "walkable grid agrees with the navigation mesh (%d of %d samples)" % [agree, n])
+	for sp in map.get_start_positions():
+		check(map.is_walkable(sp.x, sp.z), "start position is walkable")
+	check(not map.is_walkable(-50, 16.5), "ridge top is not walkable")
+	check(not map.is_walkable(-200, 0), "outside the map is not walkable")
+	await _free(map)

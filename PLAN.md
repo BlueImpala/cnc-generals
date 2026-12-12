@@ -18,7 +18,7 @@ Harvest oil, build a base, train units, fight. A side loses when all its buildin
 | 4 | Map and terrain | ✅ Done |
 | 5 | RTS camera and controls | ✅ Done |
 | 6 | Selection and orders | ✅ Done |
-| 7 | Units: movement and behavior | ⬜ Not started |
+| 7 | Units: movement and behavior | ✅ Done |
 | 8 | Combat and weapons | ⬜ Not started |
 | 9 | Economy | ⬜ Not started |
 | 10 | Buildings and construction | ⬜ Not started |
@@ -85,10 +85,12 @@ Legend: ⬜ Not started · 🔄 In progress · ✅ Done
 - [x] Players, game session, units with orders and a simple path-following mover (replaced in Module 7)
 - **Done when:** a group of units can be selected and given orders smoothly
 
-### Module 7: Units: movement and behavior
-- [ ] Pathfinding, separation so units don't overlap, rotating tank turrets
-- [ ] Unit states: idle, moving, attacking, guarding, dead
-- [ ] Helicopters fly above the ground and ignore obstacles
+### Module 7: Units: movement and behavior — ✅ Done
+- [x] Pathfinding, separation so units don't overlap, rotating tank turrets
+- [x] Unit states: idle, moving, attacking, guarding, dead
+- [x] Helicopters fly above the ground and ignore obstacles
+- [x] Vehicles turn before driving, accelerate and brake, lean with slopes; stuck units repath or settle
+- [x] Death animation (infantry fall, vehicles tip and sink, helicopters crash), then removal
 - **Done when:** 30+ units move together without getting stuck
 
 ### Module 8: Combat and weapons
@@ -173,3 +175,13 @@ Legend: ⬜ Not started · 🔄 In progress · ✅ Done
   Units follow navmesh paths with a temporary mover (no unit-to-unit avoidance yet — Module 7).
   Start option `-- sandbox` (mixed squads for both sides, add `select_all`). 13 new tests (44 total, all passing).
   Screenshots: `docs/screenshots/module6_*.png`.
+- **Module 7 done.** `GameSession.step()` runs the simulation: units steer along navmesh paths, then
+  overlapping units are pushed apart on a spatial grid (heavy pushes light; standing units step sideways
+  for units passing through; arriving units settle instead of bulldozing), then units are kept on
+  walkable ground using a 0.5 m walkability grid rasterized from the navmesh (no per-unit server query).
+  Unreachable formation slots are moved to the reachable end of the path. Tracks turn on the spot, all
+  vehicles brake for corners and goals; helicopters fly straight at fly height with tilt/roll and spinning
+  rotors; turrets track attack targets; guard units return to their post; states idle/moving/attacking/
+  guarding/dead with signals. 36 mixed units cross to the map centre in ~23 s game time, ~1.2 ms per step.
+  `-- sandbox army` spawns 33 Alliance units. 12 new tests (56 total, all passing).
+  Screenshots: `docs/screenshots/module7_*.png`.

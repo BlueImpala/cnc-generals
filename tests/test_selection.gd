@@ -25,6 +25,7 @@ func _setup() -> void:
 	tree.root.add_child(cam)
 	cam.set_process(false)
 	session = GameSession.new()
+	session.set_physics_process(false)   # stepped manually
 	tree.root.add_child(session)
 	me = Player.new(0, "Me", "alliance", 0, true)
 	enemy = Player.new(1, "Enemy", "federation", 1)
@@ -55,9 +56,7 @@ func _spot(x: float, z: float) -> Vector3:
 
 
 func _spawn(id: String, owner: Player, x: float, z: float) -> Unit:
-	var u := session.spawn_unit(id, owner, _spot(x, z))
-	u.set_physics_process(false)     # stepped manually
-	return u
+	return session.spawn_unit(id, owner, _spot(x, z))
 
 
 func _screen(e: Entity) -> Vector2:
@@ -70,8 +69,7 @@ func _ground_screen(p: Vector3) -> Vector2:
 
 func _step(seconds: float) -> void:
 	for i in int(ceil(seconds / DT)):
-		for u in session.units_of(me) + session.units_of(enemy):
-			u._physics_process(DT)
+		session.step(DT)
 
 
 func _squad() -> Array[Unit]:
@@ -160,7 +158,7 @@ func test_enemy_can_be_selected_but_not_ordered() -> void:
 	var before := foe.global_position
 	sel.command(_ground_screen(_spot(10, 10)))
 	_step(2.0)
-	check(foe.global_position.distance_to(before) < 0.01, "enemy did not move")
+	check(foe.global_position.distance_to(before) < 0.01, "enemy did not move (%.3f)" % foe.global_position.distance_to(before))
 	check_eq(foe.order.type, Order.Type.NONE, "enemy has no order")
 	await _teardown()
 
@@ -273,6 +271,7 @@ func test_attack_move_stop_guard_cancel() -> void:
 	for u in squad:
 		check_eq(u.order.type, Order.Type.NONE, "%s stopped" % u.def_id)
 		check(not u.is_moving(), "%s has no path after stop" % u.def_id)
+	_step(1.0)                                   # brake to a halt
 	var where := squad[0].global_position
 	_step(1.0)
 	check(squad[0].global_position.distance_to(where) < 0.01, "stopped units stay put")

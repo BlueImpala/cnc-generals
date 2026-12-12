@@ -2,6 +2,7 @@ extends Node
 ## Entry point. Loads the map, starts a game session (players + starting units),
 ## the selection/order controls and an on-screen debug overlay (F3).
 ## Command-line options (after --):
+##   army                (with sandbox) three times as many Alliance units, starting in the base
 ##   select_all          (with sandbox) start with your squad selected and heading toward the enemy
 ##   sandbox             spawn mixed squads for both sides near the middle of the map (testing orders)
 ##   overview            fixed top-down camera over the whole map (screenshots)
@@ -103,15 +104,19 @@ func _spawn_sandbox() -> void:
 		1: ["fd_conscript", "fd_conscript", "fd_conscript", "fd_conscript", "fd_flame_trooper",
 			"fd_heavy_tank", "fd_heavy_tank", "fd_siege_tank", "fd_flak_truck", "fd_oil_truck"],
 	}
+	var army := "army" in OS.get_cmdline_user_args()
+	if army:
+		squads[0] = squads[0] + squads[0] + squads[0]
 	for i in squads:
 		var p := session.players[i]
 		var base := starts[i]
 		var toward := (-base).normalized()
 		var right := toward.cross(Vector3.UP)
-		var origin := base + toward * 26.0
 		var list: Array = squads[i]
+		var cols := 6 if list.size() > 16 else 4
+		var origin := base + toward * (4.0 if list.size() > 16 else 26.0)
 		for k in list.size():
-			var pos := origin + right * ((k % 4) - 1.5) * 4.5 + toward * floorf(k / 4.0) * 4.5
+			var pos := origin + right * ((k % cols) - (cols - 1) / 2.0) * 4.5 + toward * floorf(float(k) / cols) * 4.5
 			session.spawn_unit(list[k], p, pos, atan2(toward.x, toward.z))
 	var hurt := session.units_of(session.players[0])
 	if hurt.size() > 2:
