@@ -1,0 +1,61 @@
+{
+	"_about": "Map definition. Coordinates are [x, z] in metres, map centred on 0,0 (x right/east, z down/south). Point-symmetric for fairness.",
+	"name": "Desert Crossing",
+	"players": 2,
+	"size": [200, 200],
+	"seed": 1207,
+	"base_radius": 30,
+	"oil_radius": 11,
+	"edge": { "width": 8, "height": 10 },
+	"noise_height": 0.45,
+
+	"start_positions": [[-65, 65], [65, -65]],
+
+	"oil_fields": [
+		[-82, 40], [-40, 82],
+		[82, -40], [40, -82],
+		[0, 0],
+		[-55, -55], [55, 55]
+	],
+
+	"ridges": [
+		{ "from": [-70, 5],   "to": [-30, 28],  "width": 10, "height": 7 },
+		{ "from": [70, -5],   "to": [30, -28],  "width": 10, "height": 7 },
+		{ "from": [0, 48],    "to": [25, 75],   "width": 10, "height": 7 },
+		{ "from": [0, -48],   "to": [-25, -75], "width": 10, "height": 7 },
+		{ "from": [-45, -38], "to": [-45, -38], "width": 14, "height": 6 },
+		{ "from": [45, 38],   "to": [45, 38],   "width": 14, "height": 6 }
+	],
+
+	"hills": [
+		{ "pos": [-20, -20], "radius": 18, "height": 3.0 },
+		{ "pos": [20, 20],   "radius": 18, "height": 3.0 },
+		{ "pos": [-80, -30], "radius": 12, "height": 2.5 },
+		{ "pos": [80, 30],   "radius": 12, "height": 2.5 },
+		{ "pos": [-30, 70],  "radius": 9,  "height": 1.5 },
+		{ "pos": [30, -70],  "radius": 9,  "height": 1.5 }
+	],
+
+	"roads": [
+		[[-65, 65], [-45, 45], [-15, 38], [0, 0], [15, -38], [45, -45], [65, -65]],
+		[[-65, 65], [-82, 40], [-80, 0], [-55, -55], [-35, -85], [0, -86], [40, -82], [65, -65]],
+		[[65, -65], [82, -40], [80, 0], [55, 55], [35, 85], [0, 86], [-40, 82], [-65, 65]]
+	],
+	"road_width": 7,
+
+	"props": [
+		{ "model": "ruined_building", "pos": [14, 14],   "rot": 30 },
+		{ "model": "ruined_building", "pos": [-14, -14], "rot": 210 },
+		{ "model": "ruined_building", "pos": [-60, -15], "rot": 75 },
+		{ "model": "ruined_building", "pos": [60, 15],   "rot": 255 },
+		{ "model": "rock_b", "pos": [-5, 62],  "rot": 10 },
+		{ "model": "rock_b", "pos": [5, -62],  "rot": 190 }
+	],
+
+	"scatter": [
+		{ "model": "tree_pine",  "count": 70, "radius": 0.6, "min_scale": 0.8, "max_scale": 1.4, "clump": 0.15 },
+		{ "model": "tree_broad", "count": 35, "radius": 0.6, "min_scale": 0.8, "max_scale": 1.3, "clump": 0.15 },
+		{ "model": "rock_a",     "count": 40, "radius": 1.3, "min_scale": 0.6, "max_scale": 1.4, "clump": -1 },
+		{ "model": "rock_b",     "count": 14, "radius": 2.0, "min_scale": 0.7, "max_scale": 1.2, "clump": -1 }
+	]
+}

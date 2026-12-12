@@ -15,7 +15,7 @@ Harvest oil, build a base, train units, fight. A side loses when all its buildin
 | 1 | Project setup | ✅ Done |
 | 2 | Data and stats | ✅ Done |
 | 3 | 3D models (Blender) | ✅ Done |
-| 4 | Map and terrain | ⬜ Not started |
+| 4 | Map and terrain | ✅ Done |
 | 5 | RTS camera and controls | ⬜ Not started |
 | 6 | Selection and orders | ⬜ Not started |
 | 7 | Units: movement and behavior | ⬜ Not started |
@@ -62,11 +62,13 @@ Legend: ⬜ Not started · 🔄 In progress · ✅ Done
 - [x] `ModelUtils` (team recolor, part lookup, bounds) and a model gallery (`tools/gallery.sh`)
 - **Done when:** every model loads in Godot at the right size and facing the right way ✔ (covered by tests)
 
-### Module 4: Map and terrain
-- [ ] One 2-player map with ground, hills, obstacles and paths
-- [ ] Start positions, oil fields near each base, contested oil in the middle
-- [ ] Navigation mesh for pathfinding
-- **Done when:** a test unit can reach any open spot on the map
+### Module 4: Map and terrain — ✅ Done
+- [x] One 2-player map, **Desert Crossing** (200 × 200 m, point-symmetric): hills, rocky ridges, rim, roads,
+      ruins, ~150 scattered trees and rocks. Defined in `data/maps/desert_crossing.json`, built at load time
+- [x] Start positions, 2 oil fields near each base, 3 contested fields (centre and two flank corners)
+- [x] Navigation mesh baked at load (~70 ms); ridges, rim and obstacles block movement
+- [x] `GameMap` API: `height_at`, `ground`, `find_path`, `closest_walkable`, `get_bounds`, start/oil positions
+- **Done when:** a test unit can reach any open spot on the map ✔ (grid of 800 open spots, all reachable)
 
 ### Module 5: RTS camera and controls
 - [ ] Angled top-down camera; WASD / screen-edge pan, mouse-wheel zoom, rotation
@@ -153,3 +155,8 @@ Legend: ⬜ Not started · 🔄 In progress · ✅ Done
   parts. Tests check every model the data refers to: loads, size vs. radius/footprint, on the ground, facing
   forward, team color, and named parts (Turret, Muzzle, Rotor, Exit, Dock). 16 tests, all passing.
   Screenshots: `docs/screenshots/module3_*.png`.
+- **Module 4 done.** Data-driven map builder (terrain heights, vertex-colored mesh, collision, props, scatter,
+  navigation). Map loads in ~0.25 s. Tests: flat bases/oil, height matches collision, bases and all oil fields
+  connected, ridges/rim block, every open spot reachable, deterministic. 23 tests, all passing.
+  The temporary fixed camera is replaced in Module 5. Screenshots: `docs/screenshots/module4_*.png`.
+  Note: one shared navigation mesh sized for 1 m-radius units; bigger vehicles rely on avoidance (Module 7).

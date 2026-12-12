@@ -1,19 +1,315 @@
 class_name GameMap
 extends Node3D
-## Root script for every map scene. Holds map metadata; later modules add navigation and spawn logic.
+## A playable map, built at load time from a definition file in data/maps/.
+##
+## Builds: terrain (mesh + collision), lighting, oil fields, start markers, fixed props, scattered trees and
+## rocks, then bakes a navigation mesh over everything. `navigation_ready` fires once paths can be queried.
 
-@export var map_name := "Unnamed Map"
-@export var map_size := Vector2(128, 128)   # playable area in metres, centred on the origin
+signal navigation_ready
 
+const NAV_AGENT_RADIUS := 1.0
+const NAV_MAX_SLOPE := 35.0
+const PROP_DIR := "res://models/props/"
+
+@export_file("*.json") var definition_path := "res://data/maps/desert_crossing.json"
+
+var def: Dictionary = {}
+var map_name := "Unnamed Map"
+var map_size := Vector2(200, 200)
+var terrain: TerrainBuilder
+var nav_region: NavigationRegion3D
+var is_navigation_ready := false
+var build_time_ms := 0
+var bake_time_ms := 0
+## Everything that blocks movement: [{pos: Vector2, radius: float, kind: String}]
+var obstacles: Array[Dictionary] = []
+var oil_field_nodes: Array[Node3D] = []
+
+var _static_body: StaticBody3D
+
+
+func _ready() -> void:
+	var t0 := Time.get_ticks_msec()
+	def = _load_definition(definition_path)
+	if def.is_empty():
+		return
+	map_name = def.get("name", map_name)
+	map_size = Vector2(def["size"][0], def["size"][1])
+	terrain = TerrainBuilder.new(def)
+	terrain.build()
+	_build_environment()
+	_build_terrain()
+	_place_oil_fields()
+	_place_start_markers()
+	_place_props()
+	_scatter()
+	build_time_ms = Time.get_ticks_msec() - t0
+	_bake_navigation()
+	print("Map '%s' built in %d ms, navigation baked in %d ms (%d polygons, %d obstacles)" % [
+		map_name, build_time_ms, bake_time_ms, nav_region.navigation_mesh.get_polygon_count(), obstacles.size()])
+	# The navigation map merges new regions on physics frames, possibly over several updates on a worker
+	# thread. Wait until a query at a start position actually lands on our navigation mesh.
+	var probe := get_start_positions()[0]
+	var frames := 0
+	while NavigationServer3D.map_get_iteration_id(navigation_map()) == 0 and frames < 600:
+		await get_tree().physics_frame
+		frames += 1
+	while closest_walkable(probe).distance_to(probe) > 2.0 and frames < 600:
+		await get_tree().physics_frame
+		frames += 1
+	if frames >= 600:
+		push_error("GameMap: navigation map did not update")
+	is_navigation_ready = true
+	navigation_ready.emit()
+
+
+func _load_definition(path: String) -> Dictionary:
+	var json := JSON.new()
+	if json.parse(FileAccess.get_file_as_string(path)) != OK or not json.data is Dictionary:
+		push_error("GameMap: cannot read map definition %s: %s" % [path, json.get_error_message()])
+		return {}
+	return json.data
+
+
+# ------------------------------------------------------------------ queries
 
 func get_start_positions() -> Array[Vector3]:
 	var out: Array[Vector3] = []
-	var holder := get_node_or_null("StartPositions")
-	if holder:
-		for child in holder.get_children():
-			out.append((child as Node3D).global_position)
+	for sp in def.get("start_positions", []):
+		out.append(ground(Vector2(sp[0], sp[1])))
 	return out
 
 
+func get_oil_field_positions() -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	for of in def.get("oil_fields", []):
+		out.append(ground(Vector2(of[0], of[1])))
+	return out
+
+
+## Playable area (inside the edge rim), centred on the origin.
 func get_bounds() -> Rect2:
-	return Rect2(-map_size / 2.0, map_size)
+	var ew: float = def.get("edge", {}).get("width", 0.0)
+	return Rect2(-map_size / 2.0 + Vector2(ew, ew), map_size - Vector2(ew, ew) * 2.0)
+
+
+func height_at(x: float, z: float) -> float:
+	return terrain.height_at(x, z) if terrain else 0.0
+
+
+## A point on the ground at (x, z).
+func ground(p: Vector2) -> Vector3:
+	return Vector3(p.x, height_at(p.x, p.y), p.y)
+
+
+func navigation_map() -> RID:
+	return get_world_3d().navigation_map
+
+
+## Closest point units can stand on.
+func closest_walkable(p: Vector3) -> Vector3:
+	return NavigationServer3D.map_get_closest_point(navigation_map(), p)
+
+
+func find_path(from: Vector3, to: Vector3) -> PackedVector3Array:
+	return NavigationServer3D.map_get_path(navigation_map(), from, to, true)
+
+
+# ------------------------------------------------------------------ building
+
+func _build_environment() -> void:
+	var sky_mat := ProceduralSkyMaterial.new()
+	sky_mat.sky_top_color = Color(0.33, 0.47, 0.66)
+	sky_mat.sky_horizon_color = Color(0.76, 0.7, 0.6)
+	sky_mat.ground_horizon_color = Color(0.76, 0.7, 0.6)
+	sky_mat.ground_bottom_color = Color(0.3, 0.25, 0.2)
+	var sky := Sky.new()
+	sky.sky_material = sky_mat
+	var env := Environment.new()
+	env.background_mode = Environment.BG_SKY
+	env.sky = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.ambient_light_energy = 0.55
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.glow_enabled = true
+	env.glow_intensity = 0.35
+	env.fog_enabled = true
+	env.fog_light_color = Color(0.78, 0.7, 0.58)
+	env.fog_density = 0.0015
+	var we := WorldEnvironment.new()
+	we.name = "WorldEnvironment"
+	we.environment = env
+	add_child(we)
+	var sun := DirectionalLight3D.new()
+	sun.name = "Sun"
+	sun.rotation_degrees = Vector3(-52, -38, 0)
+	sun.light_color = Color(1.0, 0.95, 0.85)
+	sun.light_energy = 1.1
+	sun.shadow_enabled = true
+	sun.directional_shadow_max_distance = 160.0
+	add_child(sun)
+
+
+func _build_terrain() -> void:
+	_static_body = StaticBody3D.new()
+	_static_body.name = "Terrain"
+	add_child(_static_body)
+	var mi := MeshInstance3D.new()
+	mi.name = "TerrainMesh"
+	mi.mesh = terrain.build_mesh()
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://scripts/core/terrain.gdshader")
+	mi.material_override = mat
+	_static_body.add_child(mi)
+	var col := CollisionShape3D.new()
+	col.name = "TerrainCollision"
+	col.shape = terrain.build_collision()
+	_static_body.add_child(col)
+
+
+func _add_collider(shape: Shape3D, xform: Transform3D) -> void:
+	var col := CollisionShape3D.new()
+	col.shape = shape
+	col.transform = xform
+	_static_body.add_child(col)
+
+
+func _place_oil_fields() -> void:
+	var holder := Node3D.new()
+	holder.name = "OilFields"
+	add_child(holder)
+	for pos in get_oil_field_positions():
+		var m := ModelUtils.load_model(PROP_DIR + "oil_field.glb")
+		m.position = pos
+		# turn the pump jack away from the map centre so trucks approach the open side
+		m.rotation.y = atan2(pos.x, pos.z)
+		holder.add_child(m)
+		oil_field_nodes.append(m)
+		# the pump jack blocks movement; the pool itself does not
+		var pump_local := Vector3(1.8, 1.5, 1.6)
+		var box := BoxShape3D.new()
+		box.size = Vector3(1.6, 3.0, 3.6)
+		var xform := Transform3D(Basis(Vector3.UP, m.rotation.y), pos + pump_local.rotated(Vector3.UP, m.rotation.y))
+		_add_collider(box, xform)
+		var pump_pos := xform.origin
+		obstacles.append({"pos": Vector2(pump_pos.x, pump_pos.z), "radius": 2.0, "kind": "oil_pump"})
+
+
+func _place_start_markers() -> void:
+	var holder := Node3D.new()
+	holder.name = "StartPositions"
+	add_child(holder)
+	var i := 0
+	for pos in get_start_positions():
+		var flag := ModelUtils.load_model("res://models/common/start_flag.glb")
+		flag.name = "Start%d" % (i + 1)
+		flag.position = pos
+		holder.add_child(flag)
+		i += 1
+
+
+func _place_props() -> void:
+	var holder := Node3D.new()
+	holder.name = "Props"
+	add_child(holder)
+	for p in def.get("props", []):
+		var m := ModelUtils.load_model(PROP_DIR + p["model"] + ".glb")
+		if m == null:
+			continue
+		var pos := ground(Vector2(p["pos"][0], p["pos"][1]))
+		var yaw := deg_to_rad(float(p.get("rot", 0.0)))
+		m.position = pos
+		m.rotation.y = yaw
+		holder.add_child(m)
+		var b := ModelUtils.bounds(m)
+		var box := BoxShape3D.new()
+		box.size = Vector3(b.size.x, maxf(b.size.y, 2.0), b.size.z)
+		var center := b.get_center().rotated(Vector3.UP, yaw)
+		_add_collider(box, Transform3D(Basis(Vector3.UP, yaw), pos + center))
+		obstacles.append({"pos": Vector2(pos.x + center.x, pos.z + center.z),
+			"radius": Vector2(b.size.x, b.size.z).length() / 2.0, "kind": p["model"]})
+
+
+## Scatter trees and rocks with a fixed seed, away from bases, oil, roads, ridges and each other.
+## Rendered with one MultiMesh per model type; each gets a cylinder collider.
+func _scatter() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(def.get("seed", 1)) * 31
+	var clump_noise := FastNoiseLite.new()
+	clump_noise.seed = int(def.get("seed", 1)) + 5
+	clump_noise.frequency = 0.03
+	var bounds := get_bounds().grow(-2.0)
+	var base_r: float = def.get("base_radius", 30)
+	var oil_r: float = def.get("oil_radius", 10)
+	var starts: Array = def.get("start_positions", []).map(func(s): return Vector2(s[0], s[1]))
+	var oils: Array = def.get("oil_fields", []).map(func(s): return Vector2(s[0], s[1]))
+	for entry in def.get("scatter", []):
+		var model := ModelUtils.load_model(PROP_DIR + entry["model"] + ".glb")
+		var body := ModelUtils.part(model, "Body") as MeshInstance3D
+		if body == null:
+			push_error("scatter model has no Body: " + entry["model"])
+			model.free()
+			continue
+		var transforms: Array[Transform3D] = []
+		var radius: float = entry["radius"]
+		var clump: float = entry.get("clump", -1.0)
+		var tries := 0
+		while transforms.size() < int(entry["count"]) and tries < int(entry["count"]) * 40:
+			tries += 1
+			var p := Vector2(rng.randf_range(bounds.position.x, bounds.end.x), rng.randf_range(bounds.position.y, bounds.end.y))
+			var scl := rng.randf_range(entry["min_scale"], entry["max_scale"])
+			var r := radius * scl
+			if clump >= 0.0 and clump_noise.get_noise_2d(p.x, p.y) < clump:
+				continue
+			if terrain.is_blocked(p.x, p.y) or terrain.road_at(p.x, p.y) > 0.05:
+				continue
+			if terrain.normal_at(p.x, p.y).y < 0.85:
+				continue
+			if starts.any(func(s): return p.distance_to(s) < base_r + 4.0):
+				continue
+			if oils.any(func(o): return p.distance_to(o) < oil_r + 4.0):
+				continue
+			if obstacles.any(func(o): return p.distance_to(o["pos"]) < o["radius"] + r + 1.5):
+				continue
+			var yaw := rng.randf() * TAU
+			var pos := ground(p) - Vector3(0, 0.15, 0)
+			transforms.append(Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * scl), pos))
+			var cyl := CylinderShape3D.new()
+			cyl.radius = r
+			cyl.height = 3.0
+			_add_collider(cyl, Transform3D(Basis(), pos + Vector3(0, 1.5, 0)))
+			obstacles.append({"pos": p, "radius": r, "kind": entry["model"]})
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = body.mesh
+		mm.instance_count = transforms.size()
+		for i in transforms.size():
+			mm.set_instance_transform(i, transforms[i])
+		var mmi := MultiMeshInstance3D.new()
+		mmi.name = "Scatter_" + entry["model"]
+		mmi.multimesh = mm
+		add_child(mmi)
+		model.free()
+
+
+func _bake_navigation() -> void:
+	var t0 := Time.get_ticks_msec()
+	var nm := NavigationMesh.new()
+	nm.cell_size = 0.5
+	nm.cell_height = 0.25
+	nm.agent_radius = NAV_AGENT_RADIUS
+	nm.agent_height = 2.0
+	nm.agent_max_climb = 0.5
+	nm.agent_max_slope = NAV_MAX_SLOPE
+	nm.region_min_size = 8.0
+	nm.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
+	nm.geometry_source_geometry_mode = NavigationMesh.SOURCE_GEOMETRY_ROOT_NODE_CHILDREN
+	var source := NavigationMeshSourceGeometryData3D.new()
+	# ROOT_NODE_CHILDREN scans the children of the given root, so pass the map (parent of the terrain body).
+	NavigationServer3D.parse_source_geometry_data(nm, source, self)
+	NavigationServer3D.bake_from_source_geometry_data(nm, source)
+	nav_region = NavigationRegion3D.new()
+	nav_region.name = "Navigation"
+	nav_region.navigation_mesh = nm
+	add_child(nav_region)
+	bake_time_ms = Time.get_ticks_msec() - t0

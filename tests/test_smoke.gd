@@ -47,7 +47,7 @@ func test_blender_model_imports() -> void:
 func test_main_scene_runs() -> void:
 	var main: Node = (load("res://scenes/main.tscn") as PackedScene).instantiate()
 	tree.root.add_child(main)
-	await wait_frames(60)
+	await wait_frames(10)
 	var map := main.get("map") as GameMap
 	check(map != null, "map is loaded")
 	if map:

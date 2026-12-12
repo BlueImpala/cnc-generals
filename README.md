@@ -7,7 +7,7 @@ by Python scripts in **Blender**. See [PLAN.md](PLAN.md) for the build plan and 
 
 | Folder | What's in it |
 |--------|--------------|
-| `scenes/` | Godot scenes (`main.tscn` is the entry point, maps in `scenes/maps/`) |
+| `scenes/` | Godot scenes (`main.tscn` is the entry point, maps in `scenes/maps/`, dev tools in `scenes/dev/`) |
 | `scripts/` | GDScript game code (`scripts/core/` = entry point and map base) |
 | `models/` | `.glb` models exported from Blender. **Generated — rebuild, don't hand-edit** |
 | `tools/` | Tool scripts; `tools/blender/` holds the Blender model scripts |
@@ -39,6 +39,15 @@ missing fields, unreachable tech, incomplete damage chart). Errors are printed w
 - Edit a JSON file, then press **F5** in the running game to reload it, and run `tools/stats_report.sh`
   to see the new stats and 1v1 matchups in `docs/STATS.md`.
 - Add a faction by adding a file in `data/factions/`. Ids use a faction prefix (`al_`, `fd_`).
+
+## Maps
+A map is a JSON file in `data/maps/` plus a tiny scene in `scenes/maps/` that points to it. At load time
+`GameMap` (`scripts/core/map.gd`) builds the terrain with `TerrainBuilder`: noise, hills (walkable), ridges
+(steep, impassable), a border rim, flattened bases and oil fields, and roads. It then places oil fields, start
+flags, props and seeded scatter (trees/rocks, drawn with MultiMesh), and bakes a navigation mesh.
+Move a ridge or an oil field in the JSON and the terrain, collision and pathfinding all follow.
+
+Debug views: run with `-- overview` (top-down camera) and `-- showpaths` (draw routes from base 1).
 
 ## Model conventions (Blender)
 - 1 unit = 1 metre, models stand on the ground and face **-Y** in Blender (becomes +Z in Godot).
