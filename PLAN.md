@@ -20,8 +20,8 @@ Harvest oil, build a base, train units, fight. A side loses when all its buildin
 | 6 | Selection and orders | ✅ Done |
 | 7 | Units: movement and behavior | ✅ Done |
 | 8 | Combat and weapons | ✅ Done |
-| 9 | Economy | ⬜ Not started |
-| 10 | Buildings and construction | ⬜ Not started |
+| 9 | Economy | ✅ Done |
+| 10 | Buildings and construction | 🔄 In progress |
 | 11 | HUD and interface | ⬜ Not started |
 | 12 | AI opponent | ⬜ Not started |
 | 13 | Game flow | ⬜ Not started |
@@ -101,10 +101,10 @@ Legend: ⬜ Not started · 🔄 In progress · ✅ Done
 - **Done when:** each unit wins and loses its expected matchups
 
 ### Module 9: Economy
-- [ ] Oil Fields hold a fixed amount of oil
-- [ ] Oil Trucks loop between field and Refinery automatically
-- [ ] Money counter and build costs
-- [ ] Power: buildings use or produce power; low power slows production
+- [x] Oil Fields hold a fixed amount of oil
+- [x] Oil Trucks loop between field and Refinery automatically
+- [x] Money counter and build costs
+- [x] Power: buildings use or produce power; low power slows production (the slowdown is applied by the production queues in Module 10)
 - **Done when:** money goes up from harvesting and spending works
 
 ### Module 10: Buildings and construction
@@ -197,3 +197,11 @@ Legend: ⬜ Not started · 🔄 In progress · ✅ Done
   pushed off walkable ground (no more piles at edges). `-- sandbox battle` starts a fight in the middle.
   14 new tests (70 total, all passing).
   Screenshots: `docs/screenshots/module8_*.png`.
+- **Module 9 done.** Buildings are now real entities with health, footprints and death (explode, burn,
+  sink); their footprints are cut out of the navigation mesh at runtime (one quick rebuild per change), so units path
+  around bases and the ground is freed when a building dies. Oil Fields hold a fixed amount and their pumps
+  stop when empty. Oil Trucks loop field → Refinery dock on their own, move to the next field when one runs
+  dry, and wait when there is no Refinery. Each Refinery comes with a free truck. Players have money
+  (start 5000), `spend`/`earn`, and power (produced vs. used, low-power check). 7 new tests (77 total, all
+  passing). Fixed: Godot syncs navigation asynchronously, so a rebuild now waits until queries answer from
+  the new mesh before anything uses it.

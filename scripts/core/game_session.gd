@@ -16,13 +16,16 @@ var map: GameMap
 var players: Array[Player] = []
 var local_player: Player
 var entities: Array[Entity] = []     # alive entities
-var dying: Array[Unit] = []          # playing their death animation
+var dying: Array[Entity] = []        # playing their death animation
 var projectiles: Array[Projectile] = []
+var oil_fields: Array[OilField] = []
 var effects: Effects
 var rng := RandomNumberGenerator.new()   # simulation randomness (rocket scatter); seeded for repeatability
 var sim_time := 0.0
 
-var _obstacle_grid := {}             # Vector2i -> Array of obstacle dicts (static, built once)
+var _obstacle_grid := {}
+var _obstructions_dirty := false
+var _pending_free_units: Array = []          # [building, unit_id]: spawned once the footprint is cut out             # Vector2i -> Array of obstacle dicts (static, built once)
 
 
 func _ready() -> void:
@@ -37,6 +40,14 @@ func setup(p_map: GameMap, p_players: Array[Player]) -> void:
 	for p in players:
 		if p.is_local:
 			local_player = p
+	oil_fields.clear()
+	if map:
+		var amount := int(GameData.rule("economy.oil_field_amount", 10000))
+		var positions := map.get_oil_field_positions()
+		for i in positions.size():
+			oil_fields.append(OilField.new(positions[i], amount, map.oil_field_nodes[i] if i < map.oil_field_nodes.size() else null))
+		if not map.navigation_changed.is_connected(_on_navigation_changed):
+			map.navigation_changed.connect(_on_navigation_changed)
 	_obstacle_grid.clear()
 	if map:
 		for o in map.obstacles:
@@ -65,6 +76,53 @@ func spawn_unit(unit_id: String, owner: Player, pos: Vector3, yaw := 0.0) -> Uni
 	return u
 
 
+## Place a building (complete by default). Its footprint is cut out of the navigation mesh on the next step.
+func spawn_building(building_id: String, owner: Player, pos: Vector3, yaw := 0.0, complete := true) -> Building:
+	var d := GameData.building(building_id)
+	if d.is_empty():
+		push_error("GameSession: unknown building '%s'" % building_id)
+		return null
+	var b := Building.new()
+	b.setup(d, owner)
+	b.session = self
+	b.map = map
+	b.is_complete = complete
+	b.build_progress = 1.0 if complete else 0.0
+	add_child(b)
+	b.global_position = Vector3(pos.x, map.height_at(pos.x, pos.z) if map else pos.y, pos.z)
+	b.rotation.y = yaw
+	_register(b)
+	_obstructions_dirty = true
+	if complete:
+		building_completed(b)
+	return b
+
+
+## Called when a building finishes (at once for complete spawns; Module 10 calls it after construction).
+func building_completed(b: Building) -> void:
+	b.is_complete = true
+	b.build_progress = 1.0
+	b.completed.emit(b)
+	var free_unit: String = b.def.get("free_unit", "")
+	if free_unit != "":
+		if _obstructions_dirty:
+			# the navmesh is about to be rebuilt; spawn after that so the unit lands outside the footprint
+			_pending_free_units.append([b, free_unit])
+		else:
+			_spawn_free_unit(b, free_unit)
+
+
+func _spawn_free_unit(b: Building, free_unit: String) -> void:
+	if not is_instance_valid(b) or not b.is_alive():
+		return
+	var exit := b.approach_point("Exit", b.global_position + b.global_transform.basis.z * 20.0)
+	var u := spawn_unit(free_unit, b.player, exit, b.rotation.y)
+	if u and u.harvester:
+		var field := nearest_oil_field(exit, true)
+		if field:
+			u.give_order(Order.make(Order.Type.HARVEST, field.position))
+
+
 func _register(e: Entity) -> void:
 	entities.append(e)
 	e.died.connect(_on_entity_died)
@@ -75,9 +133,32 @@ func _register(e: Entity) -> void:
 func _on_entity_died(e: Entity) -> void:
 	if e in entities:
 		entities.erase(e)
-		if e is Unit:
-			dying.append(e)
+		dying.append(e)
+		if e is Building:
+			_obstructions_dirty = true
 		entity_removed.emit(e)
+
+
+func _building_footprints() -> Array:
+	var out := []
+	for e in entities:
+		if e is Building:
+			out.append(e.footprint_polygon())
+	return out
+
+
+## The navmesh changed under the units: moving ground units find new routes.
+func _on_navigation_changed() -> void:
+	for e in entities:
+		if e is Unit and not e.is_flying():
+			e._settled_pos = Vector3.INF   # re-check the ground: a new building may cover it
+			if e.is_moving():
+				e._move_to(e.goal)
+	if not _obstructions_dirty:
+		var pending := _pending_free_units
+		_pending_free_units = []
+		for entry in pending:
+			_spawn_free_unit(entry[0], entry[1])
 
 
 func _on_entity_exiting(e: Entity) -> void:
@@ -109,9 +190,17 @@ func step(delta: float) -> void:
 			projectiles.erase(p)
 			resolve_hit(p)
 			p.queue_free()
+	for e in entities:
+		if e is Building:
+			e.tick(delta)
+	for f in oil_fields:
+		f.animate(delta)
 	for u in dying.duplicate():
 		if is_instance_valid(u):
 			u.tick(delta)
+	if _obstructions_dirty and map and map.is_navigation_ready:
+		_obstructions_dirty = false
+		map.set_obstructions(_building_footprints())
 
 
 # ------------------------------------------------------------------ separation
@@ -294,6 +383,65 @@ func units_near(p: Vector3, r: float) -> Array[Unit]:
 		if e is Unit and Vector2(e.global_position.x - p.x, e.global_position.z - p.z).length() <= r:
 			out.append(e)
 	return out
+
+
+# ------------------------------------------------------------------ economy
+
+func oil_field_near(p: Vector3, reach := 8.0) -> OilField:
+	for f in oil_fields:
+		if Vector2(f.position.x - p.x, f.position.z - p.z).length() <= reach:
+			return f
+	return null
+
+
+func nearest_oil_field(p: Vector3, with_oil := true) -> OilField:
+	var best: OilField = null
+	var best_d := INF
+	for f in oil_fields:
+		if with_oil and f.is_empty():
+			continue
+		var d := Vector2(f.position.x - p.x, f.position.z - p.z).length()
+		if d < best_d:
+			best_d = d
+			best = f
+	return best
+
+
+func buildings_of(p: Player, role := "", complete_only := false) -> Array[Building]:
+	var out: Array[Building] = []
+	for e in entities:
+		if e is Building and e.player == p and (role == "" or e.role == role) and (not complete_only or e.is_complete):
+			out.append(e)
+	return out
+
+
+func nearest_building(p: Player, from: Vector3, role := "") -> Building:
+	var best: Building = null
+	var best_d := INF
+	for b in buildings_of(p, role, true):
+		var d := b.surface_distance(from)
+		if d < best_d:
+			best_d = d
+			best = b
+	return best
+
+
+## Power produced and used by a player's complete buildings.
+func power_of(p: Player) -> Vector2i:
+	var produced := 0
+	var used := 0
+	for b in buildings_of(p, "", true):
+		var pw := b.power_output()
+		if pw > 0:
+			produced += pw
+		else:
+			used -= pw
+	return Vector2i(produced, used)
+
+
+func is_low_power(p: Player) -> bool:
+	var pw := power_of(p)
+	return pw.y > pw.x
 
 
 func units_of(p: Player) -> Array[Unit]:

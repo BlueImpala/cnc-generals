@@ -47,6 +47,7 @@ var accel := 8.0
 var mass := 1.0
 var fly_height := 0.0
 var weapons: Array[Weapon] = []
+var harvester: Harvester           # oil trucks only
 var target: Entity                 # current combat target (ordered or picked automatically)
 var sight := 20.0
 var muzzle: Node3D
@@ -82,6 +83,7 @@ func setup(p_def: Dictionary, p_player: Player) -> void:
 	weapons.clear()
 	for wid in def.get("weapons", []):
 		weapons.append(Weapon.new(wid))
+	harvester = Harvester.new(self) if "harvest" in def.get("abilities", []) else null
 	match def.get("category", ""):
 		"infantry":
 			accel = 18.0
@@ -191,7 +193,7 @@ func min_range_vs(t: Entity) -> float:
 
 ## Distance used for weapon range: flat distance to the target's centre minus half its footprint.
 func distance_to_target(t: Entity) -> float:
-	return maxf(_flat_distance(t.global_position) - t.radius * 0.5, 0.0)
+	return t.surface_distance(global_position)
 
 
 ## Can some weapon fire at `t` from here right now (range only, not aim or reload)?
@@ -239,8 +241,13 @@ func give_order(new_order: Order) -> void:
 	_retaliating = false
 	_chasing = false
 	match order.type:
-		Order.Type.MOVE, Order.Type.ATTACK_MOVE, Order.Type.HARVEST:
+		Order.Type.MOVE, Order.Type.ATTACK_MOVE:
 			_move_to(order.target_pos)
+		Order.Type.HARVEST:
+			if harvester and session:
+				harvester.start(order.target_pos)
+			else:
+				_move_to(order.target_pos)
 		Order.Type.GUARD:
 			_guard_pos = order.target_pos
 			_move_to(order.target_pos)
@@ -325,7 +332,9 @@ func tick(delta: float) -> void:
 		return
 	for w in weapons:
 		w.tick(delta, self, session)
-	if order.type == Order.Type.REPAIR:
+	if order.type == Order.Type.HARVEST and harvester and session:
+		harvester.tick(delta)
+	elif order.type == Order.Type.REPAIR:
 		_repath_timer -= delta
 		if _repath_timer <= 0.0 or not _target_valid() or (is_moving() and _in_reach()):
 			_repath_timer = REPATH_INTERVAL
@@ -419,7 +428,7 @@ func _find_target(r: float) -> Entity:
 		var d := distance_to_target(e)
 		if d > r or not can_attack_target(e):
 			continue
-		var score := d - (100.0 if in_fire_range(e) else 0.0)
+		var score := d - (100.0 if in_fire_range(e) else 0.0) + (30.0 if e.is_building() else 0.0)   # units first
 		if score < best_score:
 			best_score = score
 			best = e

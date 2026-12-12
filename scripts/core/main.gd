@@ -88,6 +88,8 @@ func _spawn_start_units(sandbox: bool) -> void:
 		var p := session.players[i]
 		var base := starts[i]
 		var toward := (-base).normalized()
+		for bid in GameData.faction(p.faction_id).get("start_buildings", []):
+			session.spawn_building(bid, p, base, atan2(toward.x, toward.z))
 		var j := 0
 		for uid in GameData.faction(p.faction_id).get("start_units", []):
 			session.spawn_unit(uid, p, base + toward * (10.0 + j * 4.0), atan2(toward.x, toward.z))

@@ -117,6 +117,11 @@ func die() -> void:
 	queue_free()
 
 
+## Distance from a point to this entity's edge, for weapon ranges (buildings override with their footprint).
+func surface_distance(from: Vector3) -> float:
+	return maxf(Vector2(from.x - global_position.x, from.z - global_position.z).length() - radius * 0.5, 0.0)
+
+
 ## Centre of the model, for picking and aiming.
 func center() -> Vector3:
 	return global_position + Vector3(0, height * 0.5, 0)

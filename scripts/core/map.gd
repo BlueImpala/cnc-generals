@@ -6,6 +6,7 @@ extends Node3D
 ## rocks, then bakes a navigation mesh over everything. `navigation_ready` fires once paths can be queried.
 
 signal navigation_ready
+signal navigation_changed      # after buildings were added/removed and the navmesh was rebaked
 
 const NAV_AGENT_RADIUS := 1.0
 const NAV_MAX_SLOPE := 35.0
@@ -28,6 +29,10 @@ var oil_field_nodes: Array[Node3D] = []
 var _static_body: StaticBody3D
 const WALK_CELL := 0.5
 var _walk_grid := PackedByteArray()
+var _source_vertices := PackedFloat32Array()
+var _source_indices := PackedInt32Array()
+var obstruction_count := 0
+var last_rebake_ms := 0
 var _walk_origin := Vector2.ZERO
 var _walk_size := Vector2i.ZERO
 
@@ -317,6 +322,8 @@ func _bake_navigation() -> void:
 	var source := NavigationMeshSourceGeometryData3D.new()
 	# ROOT_NODE_CHILDREN scans the children of the given root, so pass the map (parent of the terrain body).
 	NavigationServer3D.parse_source_geometry_data(nm, source, self)
+	_source_vertices = source.get_vertices()
+	_source_indices = source.get_indices()
 	NavigationServer3D.bake_from_source_geometry_data(nm, source)
 	nav_region = NavigationRegion3D.new()
 	nav_region.name = "Navigation"
@@ -324,6 +331,40 @@ func _bake_navigation() -> void:
 	add_child(nav_region)
 	_build_walk_grid(nm)
 	bake_time_ms = Time.get_ticks_msec() - t0
+
+
+## Rebake the navigation mesh with these footprints (ground polygons, x/z) cut out. Used when buildings are
+## placed or destroyed. Reuses the terrain geometry parsed at load, so only the bake itself runs (~50 ms).
+## Emits navigation_changed once the navigation server uses the new mesh.
+func set_obstructions(polygons: Array) -> void:
+	var t0 := Time.get_ticks_msec()
+	var nm := nav_region.navigation_mesh.duplicate() as NavigationMesh
+	nm.clear_polygons()
+	var source := NavigationMeshSourceGeometryData3D.new()
+	source.set_vertices(_source_vertices)
+	source.set_indices(_source_indices)
+	for poly in polygons:
+		var verts := PackedVector3Array()
+		var low := INF
+		for p in poly:
+			verts.append(Vector3(p.x, 0, p.y))
+			low = minf(low, height_at(p.x, p.y))
+		source.add_projected_obstruction(verts, low - 2.0, 14.0, false)
+	NavigationServer3D.bake_from_source_geometry_data(nm, source)
+	obstruction_count = polygons.size()
+	nav_region.navigation_mesh = nm
+	_build_walk_grid(nm)
+	last_rebake_ms = Time.get_ticks_msec() - t0
+	var before := NavigationServer3D.map_get_iteration_id(navigation_map())
+	var frames := 0
+	# the server syncs regions asynchronously: the map's iteration id can move before the new mesh is in,
+	# so also wait until a query near a walkable vertex answers from the new mesh
+	var probe := nm.get_vertices()[nm.get_polygon(0)[0]] if nm.get_polygon_count() > 0 else Vector3.ZERO
+	while frames < 120 and (NavigationServer3D.map_get_iteration_id(navigation_map()) == before
+			or closest_walkable(probe).distance_to(probe) > 1.0):
+		await get_tree().physics_frame
+		frames += 1
+	navigation_changed.emit()
 
 
 ## Rasterize the navigation mesh into a grid of walkable cells, so units can check "am I on walkable
