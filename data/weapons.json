@@ -1,0 +1,17 @@
+{
+	"_about": "Weapons. reload = seconds between shots (or bursts); range/min_range/splash in metres; projectile: instant|bullet|rocket|shell|flame|missile; targets: ground and/or air.",
+
+	"al_rifle":            { "name": "Assault Rifle",      "type": "bullet",    "damage": 9,  "reload": 0.5, "range": 14, "projectile": "bullet",  "projectile_speed": 80, "targets": ["ground"] },
+	"al_missile_launcher": { "name": "Missile Launcher",   "type": "explosive", "damage": 40, "reload": 2.5, "range": 18, "projectile": "missile", "projectile_speed": 30, "targets": ["ground", "air"] },
+	"al_tank_cannon":      { "name": "105mm Cannon",       "type": "explosive", "damage": 45, "reload": 2.0, "range": 18, "projectile": "shell",   "projectile_speed": 60, "targets": ["ground"] },
+	"al_rocket_barrage":   { "name": "Rocket Barrage",     "type": "explosive", "damage": 30, "reload": 7.0, "range": 42, "min_range": 10, "splash": 3.5, "burst": 6, "burst_delay": 0.2, "projectile": "rocket", "projectile_speed": 28, "targets": ["ground"] },
+	"al_heli_missiles":    { "name": "Hellstrike Missiles","type": "explosive", "damage": 45, "reload": 2.2, "range": 18, "burst": 2, "burst_delay": 0.3, "projectile": "missile", "projectile_speed": 40, "targets": ["ground"] },
+	"al_turret_missiles":  { "name": "Turret Missiles",    "type": "explosive", "damage": 40, "reload": 1.8, "range": 24, "burst": 2, "burst_delay": 0.25, "projectile": "missile", "projectile_speed": 35, "targets": ["ground", "air"] },
+
+	"fd_rifle":            { "name": "Battle Rifle",       "type": "bullet",    "damage": 7,  "reload": 0.5, "range": 13, "projectile": "bullet",  "projectile_speed": 80, "targets": ["ground"] },
+	"fd_flamethrower":     { "name": "Flamethrower",       "type": "fire",      "damage": 9,  "reload": 0.25,"range": 8,  "splash": 1.5, "projectile": "flame", "projectile_speed": 20, "targets": ["ground"] },
+	"fd_tank_cannon":      { "name": "125mm Cannon",       "type": "explosive", "damage": 60, "reload": 2.6, "range": 17, "projectile": "shell",   "projectile_speed": 55, "targets": ["ground"] },
+	"fd_siege_cannon":     { "name": "Siege Cannon",       "type": "explosive", "damage": 110,"reload": 5.5, "range": 44, "min_range": 12, "splash": 4.5, "projectile": "shell", "projectile_speed": 35, "targets": ["ground"] },
+	"fd_flak_cannon":      { "name": "Flak Cannon",        "type": "anti_air",  "damage": 14, "reload": 0.35,"range": 22, "splash": 1.5, "projectile": "bullet", "projectile_speed": 90, "targets": ["ground", "air"] },
+	"fd_bunker_mg":        { "name": "Heavy Machine Gun",  "type": "bullet",    "damage": 12, "reload": 0.25,"range": 20, "projectile": "bullet",  "projectile_speed": 90, "targets": ["ground"] }
+}

@@ -11,7 +11,7 @@ by Python scripts in **Blender**. See [PLAN.md](PLAN.md) for the build plan and 
 | `scripts/` | GDScript game code (`scripts/core/` = entry point and map base) |
 | `models/` | `.glb` models exported from Blender. **Generated — rebuild, don't hand-edit** |
 | `tools/` | Tool scripts; `tools/blender/` holds the Blender model scripts |
-| `data/` | Unit, building and weapon stats (Module 2) |
+| `data/` | All game stats as JSON: `rules.json` (economy, power, damage chart), `weapons.json`, `factions/*.json` (units and buildings) |
 | `ui/` | HUD and menu scenes (Module 11) |
 | `tests/` | Automated tests, run headless |
 | `docs/` | Screenshots and notes |
@@ -23,10 +23,21 @@ tools/setup.sh          # install Godot 4.5 + Blender (bpy) into .tools/
 tools/build_models.sh   # rebuild all models from tools/blender/ and import them
 tools/run_tests.sh      # run all tests headless (non-zero exit on failure)
 tools/screenshot.sh     # render frames to .screenshots/ under a virtual display
+tools/stats_report.sh   # regenerate docs/STATS.md from the data files
 .tools/godot/Godot_v4.5-stable_linux.x86_64 --headless --path . --script res://tools/setup_input.gd  # rewrite the input map
 ```
 
 To play or edit, open the folder in the Godot 4.5 editor (or run `.tools/godot/Godot_v4.5-stable_linux.x86_64 --path .`).
+
+## Game data
+Every number in the game lives in `data/` — nothing is hard-coded. The `GameData` autoload
+(`scripts/core/game_db.gd`) loads it, fills in defaults and checks it (unknown ids, wrong types,
+missing fields, unreachable tech, incomplete damage chart). Errors are printed with the file and entry.
+
+- Damage dealt = weapon damage × `damage_chart[weapon type][armor type]` %.
+- Edit a JSON file, then press **F5** in the running game to reload it, and run `tools/stats_report.sh`
+  to see the new stats and 1v1 matchups in `docs/STATS.md`.
+- Add a faction by adding a file in `data/factions/`. Ids use a faction prefix (`al_`, `fd_`).
 
 ## Model conventions (Blender)
 - 1 unit = 1 metre, models stand on the ground and face **-Y** in Blender (becomes +Z in Godot).
@@ -43,4 +54,4 @@ To play or edit, open the folder in the Godot 4.5 editor (or run `.tools/godot/G
 | Select / command | Left click / right click (Shift adds, Ctrl modifies) |
 | Attack-move / stop / guard | F / X / G |
 | Control groups | Ctrl+1–9 assign, 1–9 recall |
-| Pause / debug overlay | P / F3 |
+| Pause / debug overlay / reload data | P / F3 / F5 |

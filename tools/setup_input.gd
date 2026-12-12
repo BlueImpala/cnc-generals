@@ -34,6 +34,7 @@ var ACTIONS := {
 	# game
 	"pause": [[K, KEY_P]],
 	"debug_toggle": [[K, KEY_F3]],
+	"debug_reload_data": [[K, KEY_F5]],
 }
 
 

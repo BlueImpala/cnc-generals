@@ -1,0 +1,25 @@
+{
+	"_about": "Global game rules. Percentages in damage_chart: 100 = full damage.",
+	"economy": {
+		"starting_money": 5000,
+		"oil_field_amount": 10000,
+		"truck_capacity": 100,
+		"harvest_time": 3.0,
+		"unload_time": 1.5,
+		"sell_refund": 0.5,
+		"repair_cost_factor": 0.3,
+		"repair_rate": 0.04
+	},
+	"power": {
+		"low_power_production_factor": 0.5,
+		"low_power_disables_defenses": true
+	},
+	"armor_types": ["infantry", "light", "heavy", "building", "air"],
+	"weapon_types": ["bullet", "explosive", "fire", "anti_air"],
+	"damage_chart": {
+		"bullet":    { "infantry": 100, "light": 50,  "heavy": 15,  "building": 20,  "air": 40 },
+		"explosive": { "infantry": 45,  "light": 100, "heavy": 100, "building": 100, "air": 80 },
+		"fire":      { "infantry": 160, "light": 60,  "heavy": 20,  "building": 80,  "air": 0 },
+		"anti_air":  { "infantry": 50,  "light": 40,  "heavy": 15,  "building": 10,  "air": 150 }
+	}
+}

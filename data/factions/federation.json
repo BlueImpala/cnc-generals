@@ -1,0 +1,29 @@
+{
+	"id": "federation",
+	"name": "The Federation",
+	"description": "Big armies, heavy armor and artillery. Wins with armor and numbers.",
+	"color": "#c8302a",
+	"start_buildings": ["fd_hq"],
+	"start_units": ["fd_builder"],
+	"builder": "fd_builder",
+	"harvester": "fd_oil_truck",
+
+	"units": {
+		"fd_builder":       { "name": "Builder",       "category": "vehicle",  "movement": "wheels", "armor": "light",    "health": 350, "speed": 5.5, "turn_speed": 160, "sight": 20, "radius": 1.5, "cost": 800,  "build_time": 10, "built_at": "fd_hq",          "requires": [], "weapons": [],                   "abilities": ["build", "repair"] },
+		"fd_oil_truck":     { "name": "Oil Truck",     "category": "vehicle",  "movement": "wheels", "armor": "light",    "health": 450, "speed": 6.0, "turn_speed": 150, "sight": 18, "radius": 1.6, "cost": 600,  "build_time": 8,  "built_at": "fd_refinery",    "requires": [], "weapons": [],                   "abilities": ["harvest"] },
+		"fd_conscript":     { "name": "Conscript",     "category": "infantry", "movement": "foot",   "armor": "infantry", "health": 100, "speed": 4.5, "turn_speed": 360, "sight": 17, "radius": 0.5, "cost": 100,  "build_time": 4,  "built_at": "fd_barracks",    "requires": [], "weapons": ["fd_rifle"] },
+		"fd_flame_trooper": { "name": "Flame Trooper", "category": "infantry", "movement": "foot",   "armor": "infantry", "health": 130, "speed": 4.2, "turn_speed": 360, "sight": 16, "radius": 0.5, "cost": 250,  "build_time": 6,  "built_at": "fd_barracks",    "requires": [], "weapons": ["fd_flamethrower"] },
+		"fd_heavy_tank":    { "name": "Heavy Tank",    "category": "vehicle",  "movement": "tracks", "armor": "heavy",    "health": 620, "speed": 6.5, "turn_speed": 90,  "sight": 21, "radius": 2.0, "cost": 1000, "build_time": 14, "built_at": "fd_war_factory", "requires": [], "weapons": ["fd_tank_cannon"],  "turret": true },
+		"fd_siege_tank":    { "name": "Siege Tank",    "category": "vehicle",  "movement": "tracks", "armor": "light",    "health": 340, "speed": 5.0, "turn_speed": 80,  "sight": 20, "radius": 2.0, "cost": 1300, "build_time": 16, "built_at": "fd_war_factory", "requires": [], "weapons": ["fd_siege_cannon"], "turret": true },
+		"fd_flak_truck":    { "name": "Flak Truck",    "category": "vehicle",  "movement": "wheels", "armor": "light",    "health": 300, "speed": 7.0, "turn_speed": 140, "sight": 24, "radius": 1.6, "cost": 700,  "build_time": 10, "built_at": "fd_war_factory", "requires": [], "weapons": ["fd_flak_cannon"],  "turret": true }
+	},
+
+	"buildings": {
+		"fd_hq":          { "name": "Headquarters", "role": "hq",         "armor": "building", "health": 3500, "power": 0,  "footprint": [12, 12], "sight": 30, "cost": 2000, "build_time": 45, "requires": [],                               "weapons": [] },
+		"fd_power_plant": { "name": "Power Plant",  "role": "power",      "armor": "building", "health": 1200, "power": 10, "footprint": [8, 8],   "sight": 16, "cost": 650,  "build_time": 12, "requires": ["fd_hq"],                      "weapons": [] },
+		"fd_barracks":    { "name": "Barracks",     "role": "production", "armor": "building", "health": 1400, "power": -1, "footprint": [10, 8],  "sight": 18, "cost": 500,  "build_time": 12, "requires": ["fd_power_plant"],             "weapons": [] },
+		"fd_refinery":    { "name": "Oil Refinery", "role": "refinery",   "armor": "building", "health": 1700, "power": -1, "footprint": [12, 10], "sight": 18, "cost": 1200, "build_time": 18, "requires": ["fd_power_plant"],             "weapons": [], "free_unit": "fd_oil_truck" },
+		"fd_war_factory": { "name": "War Factory",  "role": "production", "armor": "building", "health": 2300, "power": -3, "footprint": [14, 12], "sight": 18, "cost": 1500, "build_time": 24, "requires": ["fd_barracks", "fd_refinery"], "weapons": [] },
+		"fd_bunker":      { "name": "Bunker",       "role": "defense",    "armor": "building", "health": 1500, "power": 0,  "footprint": [5, 5],   "sight": 24, "cost": 700,  "build_time": 12, "requires": ["fd_barracks"],                "weapons": ["fd_bunker_mg"] }
+	}
+}

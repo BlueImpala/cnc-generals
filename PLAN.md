@@ -13,7 +13,7 @@ Harvest oil, build a base, train units, fight. A side loses when all its buildin
 | # | Module | Status |
 |---|--------|--------|
 | 1 | Project setup | ✅ Done |
-| 2 | Data and stats | ⬜ Not started |
+| 2 | Data and stats | ✅ Done |
 | 3 | 3D models (Blender) | ⬜ Not started |
 | 4 | Map and terrain | ⬜ Not started |
 | 5 | RTS camera and controls | ⬜ Not started |
@@ -43,11 +43,13 @@ Legend: ⬜ Not started · 🔄 In progress · ✅ Done
 - [x] Script to render screenshots: `tools/screenshot.sh`
 - **Done when:** an empty map opens and runs without errors ✔
 
-### Module 2: Data and stats
-- [ ] Unit, building and weapon stats in data files (`data/*.json`), not hard-coded
-- [ ] Armor types: Infantry, Light, Heavy, Building, Air
-- [ ] Weapon types: Bullet, Explosive, Fire, Anti-Air, with a damage chart against every armor type
-- **Done when:** changing a number in the data changes the game without touching code
+### Module 2: Data and stats — ✅ Done
+- [x] Unit, building and weapon stats in data files (`data/rules.json`, `data/weapons.json`, `data/factions/*.json`), not hard-coded
+- [x] Armor types: Infantry, Light, Heavy, Building, Air
+- [x] Weapon types: Bullet, Explosive, Fire, Anti-Air, with a damage chart against every armor type
+- [x] `GameData` autoload: loads, fills defaults, validates, combat math (damage, DPS, time-to-kill), F5 reload in game
+- [x] Stats sheet generated from the data: `docs/STATS.md` (`tools/stats_report.sh`)
+- **Done when:** changing a number in the data changes the game without touching code ✔ (covered by tests)
 
 ### Module 3: 3D models (Blender)
 - [ ] One script per faction exports `.glb` files with team-color parts
@@ -142,3 +144,6 @@ Legend: ⬜ Not started · 🔄 In progress · ✅ Done
 - **Module 1 done.** Project structure, input map, test map, tool scripts (setup, models, tests, screenshots),
   headless test runner (fails on any engine error) with 4 smoke tests, all passing.
   Screenshot: `docs/screenshots/module1_test_map.png`. See `README.md` for how to run everything.
+- **Module 2 done.** All stats for 14 units, 13 buildings and 12 weapons in JSON; `GameData` autoload with
+  validation and combat math; generated stats sheet `docs/STATS.md`; 8 new tests (12 total, all passing).
+  Balance is first-pass only — tuning happens in Module 14.

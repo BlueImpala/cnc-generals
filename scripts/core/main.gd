@@ -30,8 +30,13 @@ func _build_debug_overlay() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("debug_toggle"):
 		_debug_label.visible = not _debug_label.visible
+	elif event.is_action_pressed("debug_reload_data"):
+		var ok := GameData.reload()
+		print("GameData reloaded: ", "OK" if ok else "%d error(s)" % GameData.errors.size())
 
 
 func _process(_delta: float) -> void:
 	if _debug_label.visible:
-		_debug_label.text = "IRON FRONT  |  %s  |  FPS %d  |  F3: toggle debug" % [map.map_name, Engine.get_frames_per_second()]
+		_debug_label.text = "IRON FRONT  |  %s  |  FPS %d  |  data: %d units, %d buildings, %d weapons%s  |  F3: debug  F5: reload data" % [
+			map.map_name, Engine.get_frames_per_second(), GameData.units.size(), GameData.buildings.size(),
+			GameData.weapons.size(), "" if GameData.errors.is_empty() else "  (%d DATA ERRORS)" % GameData.errors.size()]
