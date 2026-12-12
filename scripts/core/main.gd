@@ -1,7 +1,9 @@
 extends Node
-## Entry point. Loads the map and an on-screen debug overlay (F3).
-## Later modules add the game session (players, economy, units) here.
+## Entry point. Loads the map, starts a game session (players + starting units),
+## the selection/order controls and an on-screen debug overlay (F3).
 ## Command-line options (after --):
+##   select_all          (with sandbox) start with your squad selected and heading toward the enemy
+##   sandbox             spawn mixed squads for both sides near the middle of the map (testing orders)
 ##   overview            fixed top-down camera over the whole map (screenshots)
 ##   showpaths           draw computed routes from base 1 to base 2 and to every oil field
 ##   cam_zoom=0.5        start zoom (0 = closest, 1 = farthest)
@@ -13,6 +15,8 @@ extends Node
 var map: GameMap
 var camera: Camera3D          # the active camera
 var rts_camera: RTSCamera     # null in overview mode
+var session: GameSession
+var selection: SelectionManager
 var _debug_label: Label
 
 
@@ -26,6 +30,7 @@ func _ready() -> void:
 		env.fog_enabled = false
 	if "showpaths" in args:
 		map.navigation_ready.connect(_draw_debug_paths)
+	_start_session("sandbox" in args)
 	_build_debug_overlay()
 	print("Iron Front: loaded '%s' (%d start positions)" % [map.map_name, map.get_start_positions().size()])
 
@@ -55,6 +60,68 @@ func _place_camera(overview: bool) -> void:
 	camera = rts_camera.camera
 
 
+func _start_session(sandbox: bool) -> void:
+	session = GameSession.new()
+	session.name = "Session"
+	add_child(session)
+	var players: Array[Player] = [
+		Player.new(0, "Player", "alliance", 0, true),
+		Player.new(1, "Enemy", "federation", 1),
+	]
+	session.setup(map, players)
+	if rts_camera:
+		selection = SelectionManager.new()
+		selection.name = "Selection"
+		add_child(selection)
+		selection.setup(session, rts_camera)
+	if map.is_navigation_ready:
+		_spawn_start_units(sandbox)
+	else:
+		map.navigation_ready.connect(_spawn_start_units.bind(sandbox), CONNECT_ONE_SHOT)
+
+
+func _spawn_start_units(sandbox: bool) -> void:
+	var starts := map.get_start_positions()
+	for i in session.players.size():
+		var p := session.players[i]
+		var base := starts[i]
+		var toward := (-base).normalized()
+		var j := 0
+		for uid in GameData.faction(p.faction_id).get("start_units", []):
+			session.spawn_unit(uid, p, base + toward * (10.0 + j * 4.0), atan2(toward.x, toward.z))
+			j += 1
+	if sandbox:
+		_spawn_sandbox()
+
+
+## Two mixed squads facing each other between the bases, plus a damaged unit to show health bars.
+func _spawn_sandbox() -> void:
+	var starts := map.get_start_positions()
+	var squads := {
+		0: ["al_marine", "al_marine", "al_marine", "al_marine", "al_missile_trooper", "al_missile_trooper",
+			"al_hunter_tank", "al_hunter_tank", "al_rocket_artillery", "al_oil_truck", "al_attack_helicopter"],
+		1: ["fd_conscript", "fd_conscript", "fd_conscript", "fd_conscript", "fd_flame_trooper",
+			"fd_heavy_tank", "fd_heavy_tank", "fd_siege_tank", "fd_flak_truck", "fd_oil_truck"],
+	}
+	for i in squads:
+		var p := session.players[i]
+		var base := starts[i]
+		var toward := (-base).normalized()
+		var right := toward.cross(Vector3.UP)
+		var origin := base + toward * 26.0
+		var list: Array = squads[i]
+		for k in list.size():
+			var pos := origin + right * ((k % 4) - 1.5) * 4.5 + toward * floorf(k / 4.0) * 4.5
+			session.spawn_unit(list[k], p, pos, atan2(toward.x, toward.z))
+	var hurt := session.units_of(session.players[0])
+	if hurt.size() > 2:
+		hurt[2].take_damage(hurt[2].max_health * 0.45)
+	if selection and "select_all" in OS.get_cmdline_user_args():
+		var mine := hurt.filter(func(u): return u.def_id != "al_builder")
+		selection.set_selection(mine)
+		selection.move(mine, map.ground(Vector2.ZERO).lerp(starts[0], 0.45))
+
+
 func _build_debug_overlay() -> void:
 	var layer := CanvasLayer.new()
 	layer.layer = 100
@@ -81,6 +148,11 @@ func _process(_delta: float) -> void:
 		if rts_camera:
 			var f := rts_camera.focus_point()
 			cam_info = "  |  camera (%.0f, %.0f) zoom %d%% yaw %d°" % [f.x, f.z, rts_camera.zoom_fraction() * 100, wrapi(roundi(rad_to_deg(rts_camera.yaw)), 0, 360)]
+		if selection:
+			var sel := selection.selected
+			cam_info += "  |  selected %d%s" % [sel.size(), "  [ATTACK-MOVE]" if selection.mode == SelectionManager.Mode.ATTACK_MOVE else ""]
+			if sel.size() == 1 and sel[0] is Unit:
+				cam_info += " (%s, %s)" % [sel[0].def.get("name", ""), sel[0].order.type_name()]
 		_debug_label.text = "IRON FRONT  |  %s  |  FPS %d%s  |  data: %d units, %d buildings, %d weapons%s  |  F3: debug  F5: reload data" % [
 			map.map_name, Engine.get_frames_per_second(), cam_info, GameData.units.size(), GameData.buildings.size(),
 			GameData.weapons.size(), "" if GameData.errors.is_empty() else "  (%d DATA ERRORS)" % GameData.errors.size()]

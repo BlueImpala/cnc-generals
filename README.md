@@ -49,6 +49,7 @@ Move a ridge or an oil field in the JSON and the terrain, collision and pathfind
 
 Debug views: run with `-- overview` (top-down camera) and `-- showpaths` (draw routes from base 1).
 Camera start options: `-- cam_zoom=0.5 cam_yaw=45 cam_focus=0,0`.
+Order testing: `-- sandbox` spawns mixed squads for both sides between the bases (`select_all` starts with yours selected and moving).
 
 ## Model conventions (Blender)
 - 1 unit = 1 metre, models stand on the ground and face **-Y** in Blender (becomes +Z in Godot).
@@ -68,7 +69,9 @@ Camera start options: `-- cam_zoom=0.5 cam_yaw=45 cam_focus=0,0`.
 | Rotate camera | Q / E, middle mouse drag |
 | Zoom | Mouse wheel, Page Up / Page Down |
 | Jump to base | H |
-| Select / command | Left click / right click (Shift adds, Ctrl modifies) |
+| Select | Left click, drag a box; Shift adds/removes; double-click selects that type on screen |
+| Order | Right click: enemy = attack, oil field = harvest (oil trucks), damaged own building = repair (builders), ground = move |
 | Attack-move / stop / guard | F / X / G |
-| Control groups | Ctrl+1–9 assign, 1–9 recall |
+| Control groups | Ctrl+1–9 assign, 1–9 recall (twice = centre camera) |
+| Cancel | Esc: leave attack-move mode, then clear the selection |
 | Pause / debug overlay / reload data | P / F3 / F5 |

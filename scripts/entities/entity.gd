@@ -1,0 +1,185 @@
+class_name Entity
+extends Node3D
+## Anything on the map that a player owns and can select: units now, buildings in Module 10.
+## Handles the shared parts: data definition, owner, health, model with team color, selection ring and health bar.
+
+signal died(entity: Entity)
+signal health_changed(entity: Entity)
+
+const RING_COLORS := {"own": Color(0.25, 1.0, 0.35), "ally": Color(0.3, 0.7, 1.0), "enemy": Color(1.0, 0.25, 0.2), "neutral": Color(1.0, 0.9, 0.3)}
+
+static var _ring_meshes := {}      # radius (rounded) -> ArrayMesh
+static var _ring_materials := {}   # relation -> material
+
+var def: Dictionary = {}
+var def_id := ""
+var player: Player
+var health := 1.0
+var max_health := 1.0
+var radius := 1.0          # footprint radius for picking and the selection ring
+var height := 2.0          # model height for picking and the health bar
+var is_selected := false
+var is_hovered := false
+var model: Node3D
+
+var _ring: MeshInstance3D
+var _bar: MeshInstance3D
+var _bar_material: ShaderMaterial
+
+
+## Call before adding to the tree.
+func setup(p_def: Dictionary, p_player: Player) -> void:
+	def = p_def
+	def_id = def.get("id", "")
+	player = p_player
+	max_health = float(def.get("health", 100.0))
+	health = max_health
+	name = "%s_%d" % [def_id, get_instance_id()]
+
+
+func _ready() -> void:
+	add_to_group("entities")
+	model = ModelUtils.load_model(def.get("model", ""))
+	if model:
+		model.name = "Model"
+		add_child(model)
+		if player:
+			ModelUtils.apply_team_color(model, player.color)
+		var b := ModelUtils.bounds(model)
+		height = maxf(b.end.y, 1.0)
+	radius = _footprint_radius()
+	_build_ring()
+	_build_health_bar()
+	_refresh_markers()
+
+
+func _footprint_radius() -> float:
+	return float(def.get("radius", 1.0))
+
+
+func is_alive() -> bool:
+	return health > 0.0 and is_inside_tree() and not is_queued_for_deletion()
+
+
+func is_unit() -> bool:
+	return false
+
+
+func is_building() -> bool:
+	return false
+
+
+## "own", "ally", "enemy" or "neutral", seen from `viewer`.
+func relation_to(viewer: Player) -> String:
+	if player == null or viewer == null:
+		return "neutral"
+	if player == viewer:
+		return "own"
+	return "enemy" if player.is_enemy_of(viewer) else "ally"
+
+
+func set_selected(value: bool, viewer: Player = null) -> void:
+	is_selected = value
+	if value and viewer:
+		_ring.material_override = _ring_material(relation_to(viewer))
+	_refresh_markers()
+
+
+func set_hovered(value: bool) -> void:
+	if is_hovered != value:
+		is_hovered = value
+		_refresh_markers()
+
+
+func take_damage(amount: float) -> void:
+	if health <= 0.0:
+		return
+	health = maxf(health - amount, 0.0)
+	health_changed.emit(self)
+	_refresh_markers()
+	if health <= 0.0:
+		die()
+
+
+func heal(amount: float) -> void:
+	health = minf(health + amount, max_health)
+	health_changed.emit(self)
+	_refresh_markers()
+
+
+func die() -> void:
+	health = 0.0
+	died.emit(self)
+	queue_free()
+
+
+## Centre of the model, for picking and aiming.
+func center() -> Vector3:
+	return global_position + Vector3(0, height * 0.5, 0)
+
+
+func _refresh_markers() -> void:
+	if _ring == null:
+		return
+	_ring.visible = is_selected
+	_bar.visible = is_selected or is_hovered or health < max_health
+	_bar_material.set_shader_parameter("fill", health / max_health)
+
+
+func _build_ring() -> void:
+	_ring = MeshInstance3D.new()
+	_ring.name = "SelectionRing"
+	_ring.mesh = _ring_mesh(radius * 1.15)
+	_ring.material_override = _ring_material("own")
+	_ring.position.y = 0.12
+	_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_ring)
+
+
+func _build_health_bar() -> void:
+	_bar = MeshInstance3D.new()
+	_bar.name = "HealthBar"
+	var quad := QuadMesh.new()
+	quad.size = Vector2(1, 1)
+	_bar.mesh = quad
+	_bar_material = ShaderMaterial.new()
+	_bar_material.shader = preload("res://scripts/entities/health_bar.gdshader")
+	_bar.material_override = _bar_material
+	var w := clampf(radius * 1.6, 1.2, 8.0)
+	_bar.scale = Vector3(w, w * 0.14, 1.0)
+	_bar.position.y = height + 0.8
+	_bar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_bar)
+
+
+static func _ring_mesh(r: float) -> ArrayMesh:
+	var key := snappedf(r, 0.1)
+	if _ring_meshes.has(key):
+		return _ring_meshes[key]
+	var thickness := clampf(r * 0.08, 0.08, 0.35)
+	var segments := 40
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in segments:
+		var a0 := TAU * i / segments
+		var a1 := TAU * (i + 1) / segments
+		var o0 := Vector3(cos(a0), 0, sin(a0)) * key
+		var o1 := Vector3(cos(a1), 0, sin(a1)) * key
+		var i0 := Vector3(cos(a0), 0, sin(a0)) * (key - thickness)
+		var i1 := Vector3(cos(a1), 0, sin(a1)) * (key - thickness)
+		for v in [i0, o0, o1, i0, o1, i1]:
+			st.add_vertex(v)
+	var mesh := st.commit()
+	_ring_meshes[key] = mesh
+	return mesh
+
+
+static func _ring_material(relation: String) -> StandardMaterial3D:
+	if _ring_materials.has(relation):
+		return _ring_materials[relation]
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.albedo_color = RING_COLORS[relation]
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_ring_materials[relation] = m
+	return m

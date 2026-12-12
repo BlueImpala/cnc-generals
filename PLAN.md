@@ -17,7 +17,7 @@ Harvest oil, build a base, train units, fight. A side loses when all its buildin
 | 3 | 3D models (Blender) | ✅ Done |
 | 4 | Map and terrain | ✅ Done |
 | 5 | RTS camera and controls | ✅ Done |
-| 6 | Selection and orders | ⬜ Not started |
+| 6 | Selection and orders | ✅ Done |
 | 7 | Units: movement and behavior | ⬜ Not started |
 | 8 | Combat and weapons | ⬜ Not started |
 | 9 | Economy | ⬜ Not started |
@@ -77,11 +77,12 @@ Legend: ⬜ Not started · 🔄 In progress · ✅ Done
 - [x] `screen_to_ground()` turns a screen position into a map point (used for clicks in Module 6)
 - **Done when:** the whole map is easy to reach and look around ✔ (all corners reachable, map crossed in < 5 s)
 
-### Module 6: Selection and orders
-- [ ] Click select, drag box-select, Shift to add, double-click selects all of a type
-- [ ] Control groups (Ctrl+1–9)
-- [ ] Right-click orders: move / attack / harvest / repair depending on target
-- [ ] Attack-move, stop; selection circle and health bar on each unit
+### Module 6: Selection and orders — ✅ Done
+- [x] Click select, drag box-select, Shift to add, double-click selects all of a type
+- [x] Control groups (Ctrl+1–9; press the number twice to centre the camera)
+- [x] Right-click orders: move / attack / harvest / repair depending on target
+- [x] Attack-move, stop, guard; selection circle and health bar on each unit
+- [x] Players, game session, units with orders and a simple path-following mover (replaced in Module 7)
 - **Done when:** a group of units can be selected and given orders smoothly
 
 ### Module 7: Units: movement and behavior
@@ -165,3 +166,10 @@ Legend: ⬜ Not started · 🔄 In progress · ✅ Done
 - **Module 5 done.** RTS camera with pan/zoom/rotate/jump, bounds and terrain clearance, ground picking, and
   start options for screenshots (`cam_zoom=`, `cam_yaw=`, `cam_focus=`). 8 new tests (31 total, all passing).
   Screenshots: `docs/screenshots/module5_camera_*.png`.
+- **Module 6 done.** Players and a game session that spawns units; `Entity`/`Unit` with team color,
+  selection ring (green own / red enemy) and health bar (shown when selected, hovered or damaged);
+  `SelectionManager` with click, box, Shift-add, double-click-by-type, control groups, context right-click
+  (attack / harvest / repair / move in formation), attack-move, stop, guard, Esc; order markers and cursors.
+  Units follow navmesh paths with a temporary mover (no unit-to-unit avoidance yet — Module 7).
+  Start option `-- sandbox` (mixed squads for both sides, add `select_all`). 13 new tests (44 total, all passing).
+  Screenshots: `docs/screenshots/module6_*.png`.
