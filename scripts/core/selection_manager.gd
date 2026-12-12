@@ -255,7 +255,7 @@ func move(units: Array, ground: Vector3, order_type := Order.Type.MOVE) -> void:
 
 
 func attack(target: Entity) -> void:
-	var units := commandable().filter(func(u): return u.can_attack())
+	var units := commandable().filter(func(u): return u.can_attack_target(target))
 	if units.is_empty():
 		return
 	_issue(units, Order.Type.ATTACK, target.global_position, target)

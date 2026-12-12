@@ -138,7 +138,8 @@ func test_two_groups_pass_through_each_other() -> void:
 	var a_pos := map.ground(Vector2(-74, 70))
 	var b_pos := map.ground(Vector2(-54, 56))
 	var group_a := _army(me, a_pos, _mixed_ids(12))
-	var group_b := _army(enemy, b_pos, ["fd_conscript", "fd_conscript", "fd_heavy_tank", "fd_flak_truck", "fd_conscript", "fd_siege_tank",
+	var ally := Player.new(2, "Ally", "federation", 0)     # same team: the groups must pass, not fight
+	var group_b := _army(ally, b_pos, ["fd_conscript", "fd_conscript", "fd_heavy_tank", "fd_flak_truck", "fd_conscript", "fd_siege_tank",
 		"fd_conscript", "fd_flame_trooper", "fd_heavy_tank", "fd_oil_truck", "fd_conscript", "fd_builder"])
 	var slots_a := _order_move(group_a, b_pos)
 	var slots_b := _order_move(group_b, a_pos)
@@ -249,6 +250,8 @@ func test_turret_tracks_target_and_returns() -> void:
 	var p := map.ground(Vector2(-62, 62))
 	var tank := session.spawn_unit("al_hunter_tank", me, p, 0.0)
 	var foe := session.spawn_unit("fd_conscript", enemy, p + Vector3(12, 0, 0))   # to the side, in range
+	foe.max_health = 1e6
+	foe.health = 1e6
 	check(tank.turret != null, "tank has a turret")
 	tank.give_order(Order.make(Order.Type.ATTACK, foe.global_position, foe))
 	check_eq(tank.state, Unit.State.ATTACKING, "target in range: attacking")
@@ -256,14 +259,15 @@ func test_turret_tracks_target_and_returns() -> void:
 	check(_flat(tank.global_position, p) < 0.1, "tank holds position while its target is in range")
 	check(absf(tank.rotation.y) < 0.01, "hull does not turn")
 	check(tank.is_aimed_at(foe.global_position), "turret aimed at the target (turret yaw %.2f)" % tank.turret_yaw)
-	tank.give_order(Order.make(Order.Type.STOP))
-	_step(1.5)
-	check(absf(tank.turret_yaw) < 0.01, "turret returns to the front")
 	# a unit without a turret turns its whole body
 	var marine := session.spawn_unit("al_marine", me, p + Vector3(0, 0, -6), 0.0)
 	marine.give_order(Order.make(Order.Type.ATTACK, foe.global_position, foe))
 	_step(1.0)
 	check(marine.is_aimed_at(foe.global_position), "infantry face their target")
+	foe.die()      # nothing left to shoot at (idle units would pick it again)
+	tank.give_order(Order.make(Order.Type.STOP))
+	_step(1.5)
+	check(absf(tank.turret_yaw) < 0.01, "turret returns to the front")
 	await _teardown()
 
 
@@ -280,6 +284,8 @@ func test_unit_states() -> void:
 	_step(0.1)
 	check_eq(u.state, Unit.State.IDLE, "idle after arriving")
 	var foe := session.spawn_unit("fd_conscript", enemy, map.ground(Vector2(10, -10)))
+	foe.max_health = 1e6      # survives being shot for this test
+	foe.health = 1e6
 	u.give_order(Order.make(Order.Type.ATTACK, foe.global_position, foe))
 	check_eq(u.state, Unit.State.MOVING, "moves toward a far target")
 	_step(12.0)
@@ -328,9 +334,38 @@ func test_death() -> void:
 	check_eq(other.order.type, Order.Type.NONE, "attackers give up on a dead target")
 	_step(1.0)
 	check(heli.global_position.y < map.height_at(heli.global_position.x, heli.global_position.z) + heli.fly_height - 1.0, "helicopter falls")
-	_step(Unit.DEATH_TIME + 1.0)
+	_step(tank.death_time() + 1.0)
 	await wait_frames(1)
 	check(not is_instance_valid(tank), "wreck removed after the animation")
 	check(not is_instance_valid(marine), "infantry removed after the animation")
 	check(session.dying.is_empty(), "nothing left dying")
+	await _teardown()
+
+
+func test_separation_grid_fits_the_biggest_units() -> void:
+	await _setup()
+	var biggest := 0.0
+	var who := ""
+	for id in GameData.units:
+		var u := session.spawn_unit(id, me, map.ground(Vector2(-62, 62)))
+		var reach := u.extent() * 2.0 * GameSession.VEHICLE_SPACING
+		if reach > biggest:
+			biggest = reach
+			who = id
+		u.queue_free()
+	check(biggest <= GameSession.GRID_CELL,
+		"separation grid cell (%.1f m) covers the widest unit pair (%s: %.1f m)" % [GameSession.GRID_CELL, who, biggest])
+	await _teardown()
+
+
+func test_parallel_tanks_do_not_overlap() -> void:
+	await _setup()
+	var a := session.spawn_unit("fd_heavy_tank", enemy, map.ground(Vector2(-62, 62)), 0.0)
+	var b := session.spawn_unit("fd_heavy_tank", enemy, map.ground(Vector2(-62, 62)) + Vector3(2.5, 0, 3.0), 0.0)
+	_step(2.0)
+	var sa := a.capsule()
+	var sb := b.capsule()
+	var pts := Geometry2D.get_closest_points_between_segments(sa[0], sa[1], sb[0], sb[1])
+	check(pts[0].distance_to(pts[1]) > (a.radius + b.radius) * 0.95, "side-by-side tanks offset front-to-back are pushed apart (hull gap %.2f m)" % (pts[0].distance_to(pts[1]) - a.radius - b.radius))
+	check(a.half_length > 1.0, "tanks have a capsule shape (half length %.1f m)" % a.half_length)
 	await _teardown()

@@ -7,7 +7,7 @@ extends Node3D
 signal entity_added(entity: Entity)
 signal entity_removed(entity: Entity)
 
-const GRID_CELL := 4.0
+const GRID_CELL := 9.0               # must cover the furthest two touching units can be apart (see test)
 const SEPARATION_ITERATIONS := 3
 const OVERLAP_FACTOR := 0.9        # infantry may touch a little
 const VEHICLE_SPACING := 1.08      # vehicle hulls are longer than their footprint radius suggests
@@ -17,13 +17,22 @@ var players: Array[Player] = []
 var local_player: Player
 var entities: Array[Entity] = []     # alive entities
 var dying: Array[Unit] = []          # playing their death animation
+var projectiles: Array[Projectile] = []
+var effects: Effects
+var rng := RandomNumberGenerator.new()   # simulation randomness (rocket scatter); seeded for repeatability
 var sim_time := 0.0
 
 var _obstacle_grid := {}             # Vector2i -> Array of obstacle dicts (static, built once)
 
 
+func _ready() -> void:
+	effects = Effects.new()
+	add_child(effects)
+
+
 func setup(p_map: GameMap, p_players: Array[Player]) -> void:
 	map = p_map
+	rng.seed = 20261212
 	players = p_players
 	for p in players:
 		if p.is_local:
@@ -95,6 +104,11 @@ func step(delta: float) -> void:
 	_separate(units)
 	for u in units:
 		u.post_move(delta)
+	for p in projectiles.duplicate():
+		if p.tick(delta):
+			projectiles.erase(p)
+			resolve_hit(p)
+			p.queue_free()
 	for u in dying.duplicate():
 		if is_instance_valid(u):
 			u.tick(delta)
@@ -139,7 +153,11 @@ static func spacing(a: Unit, b: Unit) -> float:
 
 
 func _push_apart(a: Unit, b: Unit) -> void:
-	var d := Vector2(b.global_position.x - a.global_position.x, b.global_position.z - a.global_position.z)
+	# closest points of the two capsule centre lines (plain circles when half_length is 0)
+	var sa := a.capsule()
+	var sb := b.capsule()
+	var pts := Geometry2D.get_closest_points_between_segments(sa[0], sa[1], sb[0], sb[1])
+	var d: Vector2 = pts[1] - pts[0]
 	var min_dist := spacing(a, b)
 	var dist := d.length()
 	if dist >= min_dist:
@@ -154,10 +172,26 @@ func _push_apart(a: Unit, b: Unit) -> void:
 	var ma := a.mass * _yield_factor(a, b)
 	var mb := b.mass * _yield_factor(b, a)
 	var overlap := (min_dist - dist) * 0.5     # resolve gradually over the iterations
-	var move_a := -_step_aside(a, b, -n) * overlap * (mb / (ma + mb))
-	var move_b := _step_aside(b, a, n) * overlap * (ma / (ma + mb))
+	var dir_a := -_step_aside(a, b, -n)
+	var dir_b := _step_aside(b, a, n)
+	var share_a := mb / (ma + mb)
+	# Ground units can't be pushed off walkable ground (the clamp would put them straight back on top of each
+	# other). If one side is against an edge, the other one takes the whole push.
+	if map and not a.is_flying():
+		var a_ok := _walkable_after(a, -dir_a * overlap * share_a)
+		var b_ok := _walkable_after(b, dir_b * overlap * (1.0 - share_a))
+		if not a_ok and b_ok:
+			share_a = 0.0
+		elif a_ok and not b_ok:
+			share_a = 1.0
+	var move_a := dir_a * overlap * share_a
+	var move_b := dir_b * overlap * (1.0 - share_a)
 	a.global_position -= Vector3(move_a.x, 0, move_a.y)
 	b.global_position += Vector3(move_b.x, 0, move_b.y)
+
+
+func _walkable_after(u: Unit, move: Vector2) -> bool:
+	return map.is_walkable(u.global_position.x + move.x, u.global_position.z + move.y)
 
 
 ## Direction a standing unit `u` is pushed in when `other` bumps it along `n`. If `other` is driving past,
@@ -191,6 +225,66 @@ func _push_off_obstacles(u: Unit) -> void:
 			var push := d / dist * (want - dist) * 0.3
 			u.global_position += Vector3(push.x, 0, push.y)
 			p += push
+
+
+# ------------------------------------------------------------------ combat
+
+## Launch one shot from `shooter` (anything with player, center() and optionally muzzle_position()).
+func fire(weapon: Weapon, shooter: Node3D, target: Entity, point: Vector3) -> Projectile:
+	var from: Vector3 = shooter.muzzle_position() if shooter.has_method("muzzle_position") else shooter.center()
+	var scatter := Vector2.ZERO
+	if weapon.projectile == "rocket":
+		var a := rng.randf() * TAU
+		scatter = Vector2(cos(a), sin(a)) * sqrt(rng.randf()) * maxf(weapon.splash * 0.6, 1.0)
+	var p := Projectile.new()
+	p.setup(weapon, shooter.player, from, target, point, map, scatter)
+	p.shooter = shooter
+	add_child(p)
+	projectiles.append(p)
+	match weapon.projectile:
+		"bullet":
+			effects.muzzle_flash(from, 0.5)
+		"flame":
+			pass
+		"shell":
+			effects.muzzle_flash(from, 1.3)
+		_:
+			effects.muzzle_flash(from, 0.8)
+			effects.smoke_trail(p, 8.0)
+	return p
+
+
+## A projectile landed: damage the target it was aimed at, and every enemy within its splash radius
+## (less at the edge). Damage = weapon damage x damage chart % for the target's armor.
+func resolve_hit(p: Projectile) -> void:
+	var point := p.aim_point
+	var direct: Entity = p.target if (p.homing and is_instance_valid(p.target) and p.target.is_alive()) else null
+	if direct:
+		_damage(direct, p, 1.0)
+	if p.splash > 0.0:
+		for e in entities.duplicate():
+			if e == direct or not e.is_alive() or e.player == null or not e.player.is_enemy_of(p.owner_player):
+				continue
+			var d: float = e.center().distance_to(point) - e.radius * 0.5
+			if d <= p.splash:
+				_damage(e, p, 1.0 - 0.5 * clampf(d / p.splash, 0.0, 1.0))
+	match p.kind:
+		"bullet":
+			effects.spark(point)
+		"flame":
+			effects.spark(point)
+		"shell":
+			effects.explosion(point, 1.5 if not p.homing else 0.8)
+		"rocket":
+			effects.explosion(point, 0.9)
+		"missile":
+			effects.explosion(point, 0.7)
+
+
+func _damage(e: Entity, p: Projectile, factor: float) -> void:
+	var amount := p.damage * GameData.multiplier(p.damage_type, e.def.get("armor", "")) * factor
+	if amount > 0.0:
+		e.take_damage(amount, p.shooter if is_instance_valid(p.shooter) else null)
 
 
 ## Units near a point, for queries (Module 8 target search uses this too).

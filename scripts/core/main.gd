@@ -2,6 +2,7 @@ extends Node
 ## Entry point. Loads the map, starts a game session (players + starting units),
 ## the selection/order controls and an on-screen debug overlay (F3).
 ## Command-line options (after --):
+##   battle              (with sandbox) both squads start close to the middle and attack-move at each other
 ##   army                (with sandbox) three times as many Alliance units, starting in the base
 ##   select_all          (with sandbox) start with your squad selected and heading toward the enemy
 ##   sandbox             spawn mixed squads for both sides near the middle of the map (testing orders)
@@ -105,6 +106,7 @@ func _spawn_sandbox() -> void:
 			"fd_heavy_tank", "fd_heavy_tank", "fd_siege_tank", "fd_flak_truck", "fd_oil_truck"],
 	}
 	var army := "army" in OS.get_cmdline_user_args()
+	var battle := "battle" in OS.get_cmdline_user_args()
 	if army:
 		squads[0] = squads[0] + squads[0] + squads[0]
 	for i in squads:
@@ -115,12 +117,19 @@ func _spawn_sandbox() -> void:
 		var list: Array = squads[i]
 		var cols := 6 if list.size() > 16 else 4
 		var origin := base + toward * (4.0 if list.size() > 16 else 26.0)
+		if battle:
+			origin = base * 0.3
 		for k in list.size():
 			var pos := origin + right * ((k % cols) - (cols - 1) / 2.0) * 4.5 + toward * floorf(float(k) / cols) * 4.5
 			session.spawn_unit(list[k], p, pos, atan2(toward.x, toward.z))
 	var hurt := session.units_of(session.players[0])
 	if hurt.size() > 2:
 		hurt[2].take_damage(hurt[2].max_health * 0.45)
+	if battle:
+		for i in 2:
+			for u in session.units_of(session.players[i]):
+				if u.can_attack():
+					u.give_order(Order.make(Order.Type.ATTACK_MOVE, starts[1 - i] * 0.3))
 	if selection and "select_all" in OS.get_cmdline_user_args():
 		var mine := hurt.filter(func(u): return u.def_id != "al_builder")
 		selection.set_selection(mine)

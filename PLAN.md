@@ -19,7 +19,7 @@ Harvest oil, build a base, train units, fight. A side loses when all its buildin
 | 5 | RTS camera and controls | ✅ Done |
 | 6 | Selection and orders | ✅ Done |
 | 7 | Units: movement and behavior | ✅ Done |
-| 8 | Combat and weapons | ⬜ Not started |
+| 8 | Combat and weapons | ✅ Done |
 | 9 | Economy | ⬜ Not started |
 | 10 | Buildings and construction | ⬜ Not started |
 | 11 | HUD and interface | ⬜ Not started |
@@ -93,11 +93,11 @@ Legend: ⬜ Not started · 🔄 In progress · ✅ Done
 - [x] Death animation (infantry fall, vehicles tip and sink, helicopters crash), then removal
 - **Done when:** 30+ units move together without getting stuck
 
-### Module 8: Combat and weapons
-- [ ] Auto-targeting in range, fire rates
-- [ ] Projectiles: bullets, rockets, artillery shells, flame, anti-air missiles
-- [ ] Damage uses the damage chart from Module 2
-- [ ] Effects: muzzle flash, explosions, smoke, burning wrecks, death effects
+### Module 8: Combat and weapons — ✅ Done
+- [x] Auto-targeting in range, fire rates (reload, bursts), idle units fight back, guard and attack-move engage
+- [x] Projectiles: bullets, rockets, artillery shells, flame, anti-air missiles (homing vs. ballistic arcs, splash)
+- [x] Damage uses the damage chart from Module 2; minimum range; air/ground targeting
+- [x] Effects: muzzle flash, explosions, smoke, burning wrecks, death effects
 - **Done when:** each unit wins and loses its expected matchups
 
 ### Module 9: Economy
@@ -185,3 +185,15 @@ Legend: ⬜ Not started · 🔄 In progress · ✅ Done
   guarding/dead with signals. 36 mixed units cross to the map centre in ~23 s game time, ~1.2 ms per step.
   `-- sandbox army` spawns 33 Alliance units. 12 new tests (56 total, all passing).
   Screenshots: `docs/screenshots/module7_*.png`.
+- **Module 8 done.** `Weapon` (reload, bursts, ranges), `Projectile` (homing bullets/shells/missiles/flame,
+  ballistic rockets and artillery with arcs and scatter), splash with falloff that only hurts enemies,
+  damage = weapon damage x damage chart. Targeting by order: attack (forced), attack-move and guard (within
+  sight), idle (within range, fights back within a leash and walks back), move (turrets shoot on the way).
+  Artillery backs off from inside its minimum range. CPU-particle effects: muzzle flashes, sparks,
+  explosions, smoke trails, burning wrecks, crashing helicopters. 11 designed 1v1 matchups are fought out
+  with real projectiles in the tests and all go the expected way (e.g. flame trooper beats marine,
+  helicopter beats tank, flak beats helicopter). Fixed: separation grid cells were smaller than the widest
+  unit pair. Vehicles are now capsules (hull length from the model) for separation, and units are never
+  pushed off walkable ground (no more piles at edges). `-- sandbox battle` starts a fight in the middle.
+  14 new tests (70 total, all passing).
+  Screenshots: `docs/screenshots/module8_*.png`.

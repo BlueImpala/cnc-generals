@@ -219,6 +219,8 @@ func test_right_click_enemy_attacks() -> void:
 	var squad := _squad()
 	var builder := _spawn("al_builder", me, -6, 0)
 	var foe := _spawn("fd_conscript", enemy, 6, 25)
+	foe.max_health = 1e6      # keep it alive while we check the chase
+	foe.health = 1e6
 	sel.set_selection(squad + [builder])
 	sel.command(_screen(foe))
 	for u in squad:

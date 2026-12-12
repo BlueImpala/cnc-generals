@@ -7,7 +7,12 @@ extends Entity
 ##   Ground units follow navmesh paths. Vehicles turn toward where they go before driving (tracks turn
 ##   in place, everything slows down in sharp turns); they accelerate and brake.
 ##   Aircraft fly straight to the target at fly_height above the terrain and ignore obstacles.
-## Firing comes in Module 8; this module only aims turrets at an attack target.
+##
+## Combat: each unit has Weapons. It picks a target depending on its order (see _update_target):
+##   ATTACK: the ordered target, chased anywhere.  ATTACK_MOVE / GUARD: the nearest enemy within sight.
+##   Idle: enemies within weapon range, and it fights back (within a leash) when shot from further away.
+##   MOVE: turreted units shoot at enemies in range on the way without stopping.
+## It moves into range (or out of a minimum range), aims (turret or hull) and fires when reloaded.
 
 signal order_changed(unit: Unit)
 signal state_changed(unit: Unit)
@@ -22,7 +27,8 @@ const REPATH_INTERVAL := 1.0       # while chasing a moving target
 const STUCK_TIME := 1.5            # seconds without getting closer before we repath / give up
 const GUARD_LEASH := 3.0           # guards walk back when pushed further than this
 const TURRET_TURN_SPEED := 2.6     # rad/s
-const DEATH_TIME := 2.0
+const SCAN_INTERVAL := 0.4         # seconds between target searches
+const RETALIATE_LEASH := 1.5       # idle units chase an attacker up to sight x this from where they stood
 const OFF_MESH_TOLERANCE := 0.15
 const NEAR_GOAL := 6.0
 
@@ -40,7 +46,11 @@ var turn_speed := deg_to_rad(180.0)
 var accel := 8.0
 var mass := 1.0
 var fly_height := 0.0
-var aim_target: Entity             # what the turret / body points at (Module 8 picks targets itself)
+var weapons: Array[Weapon] = []
+var target: Entity                 # current combat target (ordered or picked automatically)
+var sight := 20.0
+var muzzle: Node3D
+var half_length := 0.0             # vehicles: half the length of the straight part of their capsule shape
 var turret: Node3D
 var turret_yaw := 0.0              # relative to the hull
 var rotor: Node3D
@@ -56,6 +66,11 @@ var _tilt := Quaternion.IDENTITY
 var _death_timer := 0.0
 var _settled_pos := Vector3.INF     # where post_move last left us
 var _bob_phase := 0.0
+var _scan_timer := 0.0
+var _anchor := Vector3.ZERO         # where an idle unit stands; it returns here after fighting back
+var _retaliating := false
+var _chasing := false
+var _crashed := false
 
 
 func setup(p_def: Dictionary, p_player: Player) -> void:
@@ -63,6 +78,10 @@ func setup(p_def: Dictionary, p_player: Player) -> void:
 	speed = float(def.get("speed", 5.0))
 	turn_speed = deg_to_rad(float(def.get("turn_speed", 180.0)))
 	fly_height = float(def.get("fly_height", 0.0))
+	sight = float(def.get("sight", 20.0))
+	weapons.clear()
+	for wid in def.get("weapons", []):
+		weapons.append(Weapon.new(wid))
 	match def.get("category", ""):
 		"infantry":
 			accel = 18.0
@@ -74,6 +93,7 @@ func setup(p_def: Dictionary, p_player: Player) -> void:
 			accel = 7.0
 			mass = 6.0 if def.get("armor", "") == "heavy" else 3.5
 	_bob_phase = float(get_instance_id() % 1000) * 0.37
+	_scan_timer = float(get_instance_id() % 13) / 13.0 * SCAN_INTERVAL   # spread searches over frames
 
 
 func _ready() -> void:
@@ -83,6 +103,8 @@ func _ready() -> void:
 			turret = ModelUtils.part(model, "Turret")
 			if turret:
 				_turret_rest = turret.transform.basis
+		muzzle = ModelUtils.part(model, "Muzzle")
+		half_length = _hull_half_length()
 		rotor = ModelUtils.part(model, "Rotor")
 		tail_rotor = ModelUtils.part(model, "TailRotor")
 
@@ -103,16 +125,86 @@ func has_ability(ability: String) -> bool:
 	return ability in def.get("abilities", [])
 
 
+## Vehicles are capsules for separation: a circle of `radius` swept `half_length` forward and back.
+## Measured from the hull mesh (Body), so barrels and rotors don't count.
+func _hull_half_length() -> float:
+	if is_infantry() or is_flying():
+		return 0.0
+	var body := ModelUtils.part(model, "Body") as MeshInstance3D
+	if body == null:
+		return 0.0
+	var box := ModelUtils.relative_transform(model, body) * body.get_aabb()
+	return maxf(box.size.z * 0.5 - radius, 0.0) * 0.9
+
+
+## The capsule's centre line (two points on the ground plane, x/z).
+func capsule() -> PackedVector2Array:
+	var c := Vector2(global_position.x, global_position.z)
+	var f := Vector2(sin(rotation.y), cos(rotation.y)) * half_length
+	return PackedVector2Array([c - f, c + f])
+
+
+## Furthest a unit's shape reaches from its centre.
+func extent() -> float:
+	return radius + half_length
+
+
 func can_attack() -> bool:
-	return not def.get("weapons", []).is_empty()
+	return not weapons.is_empty()
+
+
+## Can any of our weapons shoot at `t` (air/ground) and actually hurt it?
+func can_attack_target(t: Entity) -> bool:
+	if t == null:
+		return false
+	for w in weapons:
+		if w.can_hit(t) and GameData.damage_against(w.id, t.def.get("armor", "")) > 0.0:
+			return true
+	return false
 
 
 ## Longest range of the unit's weapons (0 if unarmed).
 func attack_range() -> float:
 	var r := 0.0
-	for w in def.get("weapons", []):
-		r = maxf(r, float(GameData.weapon(w).get("range", 0.0)))
+	for w in weapons:
+		r = maxf(r, w.max_range)
 	return r
+
+
+## Longest range of the weapons that can hit `t`.
+func range_vs(t: Entity) -> float:
+	var r := 0.0
+	for w in weapons:
+		if w.can_hit(t):
+			r = maxf(r, w.max_range)
+	return r
+
+
+## Smallest minimum range of the weapons that can hit `t`.
+func min_range_vs(t: Entity) -> float:
+	var r := INF
+	for w in weapons:
+		if w.can_hit(t):
+			r = minf(r, w.min_range)
+	return 0.0 if r == INF else r
+
+
+## Distance used for weapon range: flat distance to the target's centre minus half its footprint.
+func distance_to_target(t: Entity) -> float:
+	return maxf(_flat_distance(t.global_position) - t.radius * 0.5, 0.0)
+
+
+## Can some weapon fire at `t` from here right now (range only, not aim or reload)?
+func in_fire_range(t: Entity) -> bool:
+	var d := distance_to_target(t)
+	for w in weapons:
+		if w.can_hit(t) and w.in_range(d):
+			return true
+	return false
+
+
+func muzzle_position() -> Vector3:
+	return muzzle.global_position if muzzle and muzzle.is_inside_tree() else center()
 
 
 func is_moving() -> bool:
@@ -140,21 +232,32 @@ func is_aimed_at(point: Vector3, tolerance := 0.08) -> bool:
 func give_order(new_order: Order) -> void:
 	if state == State.DEAD:
 		return
+	if new_order.type == Order.Type.ATTACK and not (_alive(new_order.target) and can_attack_target(new_order.target)):
+		return     # can't hurt that target: ignore the order
 	order = new_order
 	_repaths = 0
+	_retaliating = false
+	_chasing = false
 	match order.type:
 		Order.Type.MOVE, Order.Type.ATTACK_MOVE, Order.Type.HARVEST:
 			_move_to(order.target_pos)
 		Order.Type.GUARD:
 			_guard_pos = order.target_pos
 			_move_to(order.target_pos)
-		Order.Type.ATTACK, Order.Type.REPAIR:
+		Order.Type.ATTACK:
+			target = order.target
+			_repath_timer = 0.0
+			_engage(0.0)
+		Order.Type.REPAIR:
 			_repath_timer = REPATH_INTERVAL
 			_chase()
 		Order.Type.STOP, Order.Type.NONE:
 			_clear_path()
 			order = Order.make(Order.Type.NONE)
-	aim_target = order.target if order.type == Order.Type.ATTACK else null
+			_anchor = global_position
+	if order.type != Order.Type.ATTACK:
+		target = null
+		_scan_timer = 0.0
 	_update_state()
 	order_changed.emit(self)
 
@@ -186,16 +289,21 @@ func _finish_path() -> void:
 	_clear_path()
 	if order.type in [Order.Type.MOVE, Order.Type.ATTACK_MOVE]:
 		order = Order.make(Order.Type.NONE)
+		_anchor = global_position
 		order_changed.emit(self)
 
 
+static func _alive(e: Entity) -> bool:
+	return is_instance_valid(e) and e.is_alive()
+
+
 func _target_valid() -> bool:
-	return order.target != null and is_instance_valid(order.target) and order.target.is_alive()
+	return _alive(order.target)
 
 
+## For repair: close enough to the building to work on it.
 func _in_reach() -> bool:
-	var reach := attack_range() if order.type == Order.Type.ATTACK else 2.0
-	return _flat_distance(order.target.global_position) - order.target.radius - radius * 0.5 <= reach * 0.9
+	return _flat_distance(order.target.global_position) - order.target.radius - radius * 0.5 <= 1.8
 
 
 func _chase() -> void:
@@ -215,15 +323,16 @@ func tick(delta: float) -> void:
 	if state == State.DEAD:
 		_tick_death(delta)
 		return
-	match order.type:
-		Order.Type.ATTACK, Order.Type.REPAIR:
-			_repath_timer -= delta
-			if _repath_timer <= 0.0 or not _target_valid() or (is_moving() and _in_reach()):
-				_repath_timer = REPATH_INTERVAL
-				_chase()
-		Order.Type.GUARD:
-			if not is_moving() and _flat_distance(_guard_pos) > GUARD_LEASH:
-				_move_to(_guard_pos)
+	for w in weapons:
+		w.tick(delta, self, session)
+	if order.type == Order.Type.REPAIR:
+		_repath_timer -= delta
+		if _repath_timer <= 0.0 or not _target_valid() or (is_moving() and _in_reach()):
+			_repath_timer = REPATH_INTERVAL
+			_chase()
+	else:
+		_update_target(delta)
+		_engage(delta)
 	var desired := _desired_velocity()
 	if is_flying():
 		_move_air(desired, delta)
@@ -231,7 +340,158 @@ func tick(delta: float) -> void:
 		_move_ground(desired, delta)
 		_check_progress(delta)
 	_animate(delta)
+	_try_fire()
 	_update_state()
+
+
+# ------------------------------------------------------------------ combat
+
+## Pick (or drop) the combat target for the current order.
+func _update_target(delta: float) -> void:
+	if weapons.is_empty():
+		target = null
+		return
+	if order.type == Order.Type.ATTACK:
+		if not _alive(order.target):
+			give_order(Order.make(Order.Type.STOP))
+		else:
+			target = order.target
+		return
+	if order.type == Order.Type.HARVEST:
+		target = null
+		return
+	if target != null and not _keep_target(target):
+		target = null
+		_retaliating = false
+	_scan_timer -= delta
+	if _scan_timer > 0.0:
+		return
+	_scan_timer = SCAN_INTERVAL
+	var r := _scan_radius()
+	if r <= 0.0:
+		return
+	var best := _find_target(r)
+	if best == null:
+		return
+	# take a target if we have none, or swap to one we can shoot right now
+	if target == null or (best != target and in_fire_range(best) and not in_fire_range(target)):
+		target = best
+		_retaliating = false
+
+
+func _scan_radius() -> float:
+	match order.type:
+		Order.Type.MOVE:
+			return attack_range() if turret else 0.0     # turrets shoot on the move
+		Order.Type.NONE:
+			return attack_range() + 2.0
+		Order.Type.GUARD, Order.Type.ATTACK_MOVE:
+			return maxf(sight, attack_range())
+	return 0.0
+
+
+func _keep_target(t: Entity) -> bool:
+	if not _alive(t) or not can_attack_target(t):
+		return false
+	match order.type:
+		Order.Type.MOVE:
+			return in_fire_range(t)
+		Order.Type.NONE:
+			if _retaliating:
+				return _flat_dist(_anchor, t.global_position) <= sight * RETALIATE_LEASH
+			return distance_to_target(t) <= attack_range() + 2.0
+		Order.Type.GUARD:
+			return _flat_dist(_guard_pos, t.global_position) <= maxf(sight, attack_range()) + 4.0
+		Order.Type.ATTACK_MOVE:
+			return distance_to_target(t) <= maxf(sight, attack_range()) + 4.0
+	return true
+
+
+## Nearest enemy we can hurt within `r`; ones already in weapon range win.
+func _find_target(r: float) -> Entity:
+	if session == null:
+		return null
+	var best: Entity = null
+	var best_score := INF
+	for e in session.entities:
+		if e == self or e.player == null or not e.player.is_enemy_of(player):
+			continue
+		var d := distance_to_target(e)
+		if d > r or not can_attack_target(e):
+			continue
+		var score := d - (100.0 if in_fire_range(e) else 0.0)
+		if score < best_score:
+			best_score = score
+			best = e
+	return best
+
+
+## Move to fight the current target: close in, back off from inside a minimum range, or stop and shoot.
+## Without a target: resume an attack-move, walk back to a guard post or to where we stood.
+func _engage(delta: float) -> void:
+	if not _alive(target):
+		target = null
+		match order.type:
+			Order.Type.ATTACK_MOVE:
+				if not is_moving():
+					_move_to(order.target_pos)
+			Order.Type.GUARD:
+				if not is_moving() and _flat_distance(_guard_pos) > GUARD_LEASH:
+					_move_to(_guard_pos)
+			Order.Type.NONE:
+				if _chasing:
+					_chasing = false
+					if _flat_distance(_anchor) > GUARD_LEASH:
+						_move_to(_anchor)
+		return
+	if order.type == Order.Type.MOVE:
+		return          # keep driving; turrets shoot on the way
+	if order.type == Order.Type.NONE and not _retaliating:
+		return          # idle: turn and shoot, but don't wander off
+	var d := distance_to_target(target)
+	var r := range_vs(target)
+	var mr := min_range_vs(target)
+	if d <= r * 0.92 and d >= mr:
+		if is_moving():
+			_clear_path()      # in range: stop and shoot
+		return
+	if d < mr:
+		if not is_moving():
+			var away := _flat(global_position - target.global_position)
+			away = away.normalized() if away.length() > 0.1 else Vector3.FORWARD
+			_move_to(global_position + away * (mr + 4.0 - d))
+		return
+	_repath_timer -= delta
+	if not is_moving() or (_repath_timer <= 0.0 and target.global_position.distance_to(goal) > 1.5):
+		_repath_timer = REPATH_INTERVAL
+		_move_to(target.global_position)
+		if order.type == Order.Type.NONE:
+			_chasing = true
+
+
+func _try_fire() -> void:
+	if not _alive(target) or session == null:
+		return
+	var tol := 0.3 if (is_flying() or is_infantry()) else (0.1 if turret else 0.15)
+	if not is_aimed_at(target.global_position, tol):
+		return
+	var d := distance_to_target(target)
+	for w in weapons:
+		if w.can_hit(target) and w.in_range(d):
+			w.try_fire(target, self, session)
+
+
+## Fight back when shot while idle.
+func take_damage(amount: float, source: Node3D = null) -> void:
+	super.take_damage(amount, source)
+	if state == State.DEAD or order.type != Order.Type.NONE:
+		return
+	if _alive(target) and in_fire_range(target):
+		return     # already busy with something we can shoot
+	if source is Entity and _alive(source) and can_attack_target(source):
+		target = source
+		_retaliating = true
+		_scan_timer = SCAN_INTERVAL
 
 
 ## Where we want to go this step, as a horizontal velocity.
@@ -263,8 +523,8 @@ func _move_ground(desired: Vector3, delta: float) -> void:
 		# drive only roughly the way we face: tracks turn on the spot, everything slows in sharp turns
 		var diff := absf(angle_difference(rotation.y, want_yaw))
 		want_speed *= clampf(cos(diff), 0.0, 1.0)
-	elif aim_target and is_instance_valid(aim_target) and turret == null:
-		_face(aim_target.global_position, delta)
+	elif _alive(target) and turret == null:
+		_face(target.global_position, delta)
 	current_speed = move_toward(current_speed, want_speed, accel * (1.0 if want_speed > current_speed else 2.5) * delta)
 	velocity = Vector3(sin(rotation.y), 0, cos(rotation.y)) * current_speed
 	global_position += velocity * delta
@@ -276,8 +536,8 @@ func _move_air(desired: Vector3, delta: float) -> void:
 	var yaw_before := rotation.y
 	if velocity.length() > 1.0:
 		_face(global_position + velocity, delta)
-	elif aim_target and is_instance_valid(aim_target):
-		_face(aim_target.global_position, delta)
+	elif _alive(target):
+		_face(target.global_position, delta)
 	current_speed = velocity.length()
 	# roll into turns, nose down when flying fast
 	var yaw_rate := angle_difference(yaw_before, rotation.y) / maxf(delta, 0.001)
@@ -346,13 +606,14 @@ func post_move(delta: float) -> void:
 func snap_to_ground() -> void:
 	if map:
 		global_position.y = map.height_at(global_position.x, global_position.z) + fly_height
+	_anchor = global_position
 
 
 func _animate(delta: float) -> void:
 	if turret:
 		var want := 0.0
-		if aim_target and is_instance_valid(aim_target) and aim_target.is_alive():
-			var to := aim_target.global_position - global_position
+		if _alive(target):
+			var to := target.global_position - global_position
 			want = angle_difference(rotation.y, atan2(to.x, to.z))
 		turret_yaw = rotate_toward(turret_yaw, want, TURRET_TURN_SPEED * delta)
 		turret.transform.basis = Basis(Vector3.UP, turret_yaw) * _turret_rest
@@ -366,7 +627,7 @@ func _update_state() -> void:
 	var s := State.IDLE
 	if health <= 0.0:
 		s = State.DEAD
-	elif order.type == Order.Type.ATTACK and _target_valid() and _in_reach():
+	elif _alive(target) and in_fire_range(target) and not (is_moving() and order.type == Order.Type.MOVE):
 		s = State.ATTACKING
 	elif is_moving():
 		s = State.MOVING
@@ -379,13 +640,18 @@ func _update_state() -> void:
 
 # ------------------------------------------------------------------ death
 
+## How long the wreck stays: infantry fall and fade quickly, vehicles burn for a while.
+func death_time() -> float:
+	return 2.5 if is_infantry() else 6.0
+
+
 func die() -> void:
 	if state == State.DEAD:
 		return
 	health = 0.0
 	_clear_path()
 	order = Order.make(Order.Type.NONE)
-	aim_target = null
+	target = null
 	velocity = Vector3.ZERO
 	set_selected(false)
 	set_hovered(false)
@@ -393,8 +659,22 @@ func die() -> void:
 	_bar.visible = false
 	state = State.DEAD
 	_death_timer = 0.0
+	var fx := _effects()
+	if fx:
+		if is_infantry():
+			fx.spark(center())
+		elif is_flying():
+			fx.explosion(center(), 0.6)
+			fx.smoke_trail(self, death_time(), 1.5)
+		else:
+			fx.explosion(center(), 0.8 + radius * 0.3)
+			fx.burning(self, Vector3(0, height * 0.6, 0), death_time() * 0.8, radius * 0.6)
 	died.emit(self)
 	state_changed.emit(self)
+
+
+func _effects() -> Effects:
+	return session.effects if session and is_instance_valid(session.effects) else null
 
 
 func _refresh_markers() -> void:
@@ -403,25 +683,33 @@ func _refresh_markers() -> void:
 	super._refresh_markers()
 
 
-## Wrecks: infantry fall over, vehicles tip and sink, aircraft drop out of the sky. Then the node is freed.
+## Wrecks: infantry fall over, vehicles tip, burn and sink, aircraft crash and burn. Then the node is freed.
 func _tick_death(delta: float) -> void:
-	_death_timer += delta
 	if model == null:
 		queue_free()
 		return
-	if is_flying():
+	if is_flying() and not _crashed:
 		var ground := map.height_at(global_position.x, global_position.z) if map else 0.0
-		if global_position.y > ground + 0.2:
-			global_position.y = maxf(global_position.y - (4.0 + _death_timer * 10.0) * delta, ground)
-			rotation.y += 3.0 * delta
-			_death_timer = minf(_death_timer, DEATH_TIME * 0.5)
-	elif is_infantry():
+		_death_timer += delta
+		global_position.y = maxf(global_position.y - (3.0 + _death_timer * 9.0) * delta, ground)
+		rotation.y += 3.0 * delta
+		model.rotation.z = lerpf(model.rotation.z, 0.5, 1.0 - exp(-2.0 * delta))
+		if global_position.y <= ground + 0.05:
+			_crashed = true
+			_death_timer = 0.0
+			var fx := _effects()
+			if fx:
+				fx.explosion(global_position, 1.3)
+				fx.burning(self, Vector3(0, 1.0, 0), death_time() * 0.8, 1.2)
+		return
+	_death_timer += delta
+	if is_infantry():
 		model.rotation.x = lerpf(model.rotation.x, -PI * 0.5, 1.0 - exp(-8.0 * delta))
-	else:
-		model.rotation.z = lerpf(model.rotation.z, 0.25, 1.0 - exp(-3.0 * delta))
-	if _death_timer > DEATH_TIME * 0.5:
-		model.position.y -= delta * maxf(height, 1.0) * 0.6
-	if _death_timer >= DEATH_TIME:
+	elif not is_flying():
+		model.rotation.z = lerpf(model.rotation.z, 0.2, 1.0 - exp(-3.0 * delta))
+	if _death_timer > death_time() * 0.7:
+		model.position.y -= delta * maxf(height, 1.0) / (death_time() * 0.3)
+	if _death_timer >= death_time():
 		queue_free()
 
 
@@ -436,6 +724,10 @@ func _face(point: Vector3, delta: float) -> void:
 
 func _flat_distance(p: Vector3) -> float:
 	return Vector2(p.x - global_position.x, p.z - global_position.z).length()
+
+
+static func _flat_dist(a: Vector3, b: Vector3) -> float:
+	return Vector2(a.x - b.x, a.z - b.z).length()
 
 
 static func _flat(v: Vector3) -> Vector3:

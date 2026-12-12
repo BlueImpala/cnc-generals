@@ -21,6 +21,7 @@ var height := 2.0          # model height for picking and the health bar
 var is_selected := false
 var is_hovered := false
 var model: Node3D
+var last_attacker: Entity
 
 var _ring: MeshInstance3D
 var _bar: MeshInstance3D
@@ -91,9 +92,12 @@ func set_hovered(value: bool) -> void:
 		_refresh_markers()
 
 
-func take_damage(amount: float) -> void:
+## `source` is whoever caused the damage (a unit or building), if known.
+func take_damage(amount: float, source: Node3D = null) -> void:
 	if health <= 0.0:
 		return
+	if source is Entity:
+		last_attacker = source
 	health = maxf(health - amount, 0.0)
 	health_changed.emit(self)
 	_refresh_markers()
