@@ -5,6 +5,7 @@ extends Node
 ##   battle              (with sandbox) both squads start close to the middle and attack-move at each other
 ##   army                (with sandbox) three times as many Alliance units, starting in the base
 ##   select_all          (with sandbox) start with your squad selected and heading toward the enemy
+##   base                start with a built Alliance base, a building going up and the Builder placing a turret
 ##   sandbox             spawn mixed squads for both sides near the middle of the map (testing orders)
 ##   overview            fixed top-down camera over the whole map (screenshots)
 ##   showpaths           draw computed routes from base 1 to base 2 and to every oil field
@@ -19,6 +20,8 @@ var camera: Camera3D          # the active camera
 var rts_camera: RTSCamera     # null in overview mode
 var session: GameSession
 var selection: SelectionManager
+var placer: BuildPlacer
+var command_panel: CommandPanel
 var _debug_label: Label
 
 
@@ -76,6 +79,18 @@ func _start_session(sandbox: bool) -> void:
 		selection.name = "Selection"
 		add_child(selection)
 		selection.setup(session, rts_camera)
+		placer = BuildPlacer.new()
+		placer.name = "BuildPlacer"
+		add_child(placer)
+		placer.setup(session, rts_camera)
+		selection.placer = placer
+		var ui := CanvasLayer.new()
+		ui.name = "UI"
+		ui.layer = 20
+		add_child(ui)
+		command_panel = CommandPanel.new()
+		ui.add_child(command_panel)
+		command_panel.setup(session, selection, placer)
 	if map.is_navigation_ready:
 		_spawn_start_units(sandbox)
 	else:
@@ -96,6 +111,37 @@ func _spawn_start_units(sandbox: bool) -> void:
 			j += 1
 	if sandbox:
 		_spawn_sandbox()
+	if "base" in OS.get_cmdline_user_args():
+		_spawn_demo_base()
+
+
+## A built-up Alliance base for screenshots: finished buildings, a Helipad under construction and the
+## Builder in placement mode with a Missile Turret ghost.
+func _spawn_demo_base() -> void:
+	var me := session.players[0]
+	var base := map.get_start_positions()[0]
+	var toward := (-base).normalized()
+	var yaw := snappedf(atan2(toward.x, toward.z), PI / 2.0)
+	me.money = 8000
+	for id in ["al_power_plant", "al_refinery", "al_barracks", "al_war_factory", "al_power_plant"]:
+		var spot := session.find_building_spot(id, base + toward * 22.0, yaw)
+		if spot != Vector3.INF:
+			session.spawn_building(id, me, spot, yaw)
+	var spot := session.find_building_spot("al_helipad", base + toward * 30.0, yaw)
+	var builder := session.spawn_unit("al_builder", me, base + toward * 24.0 + Vector3(4, 0, 0), yaw)
+	var heli := session.place_building(builder, "al_helipad", spot, yaw)
+	if heli:
+		heli.add_build_progress(0.45)
+	var b2 := session.spawn_unit("al_builder", me, base + toward * 14.0, yaw)
+	var rax := session.buildings_of(me, "production").filter(func(b): return b.def_id == "al_barracks")
+	if not rax.is_empty():
+		session.queue_unit(rax[0], "al_marine")
+		session.queue_unit(rax[0], "al_missile_trooper")
+	if selection:
+		selection.set_selection([b2])
+		placer.begin(b2, "al_missile_turret")
+		placer.update_at(session.find_building_spot("al_missile_turret", base + toward * 12.0 + Vector3(-6, 0, 6), yaw))
+		rts_camera.focus_on(base + toward * 18.0, true)
 
 
 ## Two mixed squads facing each other between the bases, plus a damaged unit to show health bars.

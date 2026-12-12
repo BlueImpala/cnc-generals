@@ -31,6 +31,7 @@ const SCAN_INTERVAL := 0.4         # seconds between target searches
 const RETALIATE_LEASH := 1.5       # idle units chase an attacker up to sight x this from where they stood
 const OFF_MESH_TOLERANCE := 0.15
 const NEAR_GOAL := 6.0
+const WORK_REACH := 2.5            # builders work on a building from this far from its edge
 
 var order: Order = Order.make(Order.Type.NONE)
 var state := State.IDLE
@@ -72,6 +73,7 @@ var _anchor := Vector3.ZERO         # where an idle unit stands; it returns here
 var _retaliating := false
 var _chasing := false
 var _crashed := false
+var _repair_money := 0.0            # repair cost owed but not yet paid (paid in whole credits)
 
 
 func setup(p_def: Dictionary, p_player: Player) -> void:
@@ -255,8 +257,9 @@ func give_order(new_order: Order) -> void:
 			target = order.target
 			_repath_timer = 0.0
 			_engage(0.0)
-		Order.Type.REPAIR:
+		Order.Type.REPAIR, Order.Type.BUILD:
 			_repath_timer = REPATH_INTERVAL
+			_repair_money = 0.0
 			_chase()
 		Order.Type.STOP, Order.Type.NONE:
 			_clear_path()
@@ -308,9 +311,41 @@ func _target_valid() -> bool:
 	return _alive(order.target)
 
 
-## For repair: close enough to the building to work on it.
+## For building and repair: close enough to the building to work on it.
 func _in_reach() -> bool:
-	return _flat_distance(order.target.global_position) - order.target.radius - radius * 0.5 <= 1.8
+	return order.target.surface_distance(global_position) - extent() <= WORK_REACH
+
+
+## Builders: walk to the building, then put it up or repair it (repairs cost money as they go).
+func _work(delta: float) -> void:
+	var b := order.target as Building
+	if not _alive(b) or (order.type == Order.Type.BUILD and b.is_complete) \
+			or (order.type == Order.Type.REPAIR and b.health >= b.max_health and b.is_complete):
+		give_order(Order.make(Order.Type.STOP))
+		return
+	if order.type == Order.Type.REPAIR and not b.is_complete:
+		order.type = Order.Type.BUILD      # repairing a construction site means finishing it
+	if not _in_reach():
+		_repath_timer -= delta
+		if _repath_timer <= 0.0 or not is_moving():
+			_repath_timer = REPATH_INTERVAL
+			_chase()
+		return
+	if is_moving():
+		_clear_path()
+	_face(b.global_position, delta)
+	if order.type == Order.Type.BUILD:
+		b.add_build_progress(delta / b.build_time())
+	else:
+		var amount := minf(b.max_health * float(GameData.rule("economy.repair_rate", 0.04)) * delta, b.max_health - b.health)
+		_repair_money += amount / b.max_health * b.cost() * float(GameData.rule("economy.repair_cost_factor", 0.3))
+		var pay := floori(_repair_money)
+		if pay > 0:
+			if not player.spend(pay):
+				give_order(Order.make(Order.Type.STOP))    # out of money
+				return
+			_repair_money -= pay
+		b.heal(amount)
 
 
 func _chase() -> void:
@@ -334,11 +369,8 @@ func tick(delta: float) -> void:
 		w.tick(delta, self, session)
 	if order.type == Order.Type.HARVEST and harvester and session:
 		harvester.tick(delta)
-	elif order.type == Order.Type.REPAIR:
-		_repath_timer -= delta
-		if _repath_timer <= 0.0 or not _target_valid() or (is_moving() and _in_reach()):
-			_repath_timer = REPATH_INTERVAL
-			_chase()
+	elif order.type == Order.Type.REPAIR or order.type == Order.Type.BUILD:
+		_work(delta)
 	else:
 		_update_target(delta)
 		_engage(delta)

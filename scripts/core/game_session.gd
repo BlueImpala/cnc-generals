@@ -11,6 +11,9 @@ const GRID_CELL := 9.0               # must cover the furthest two touching unit
 const SEPARATION_ITERATIONS := 3
 const OVERLAP_FACTOR := 0.9        # infantry may touch a little
 const VEHICLE_SPACING := 1.08      # vehicle hulls are longer than their footprint radius suggests
+const PLACE_GAP := 1.0             # metres kept free between buildings
+const PLACE_OIL_CLEARANCE := 6.0   # no building this close to an oil derrick
+const PLACE_MAX_SLOPE := 2.0       # height difference allowed under a footprint
 
 var map: GameMap
 var players: Array[Player] = []
@@ -113,14 +116,8 @@ func building_completed(b: Building) -> void:
 
 
 func _spawn_free_unit(b: Building, free_unit: String) -> void:
-	if not is_instance_valid(b) or not b.is_alive():
-		return
-	var exit := b.approach_point("Exit", b.global_position + b.global_transform.basis.z * 20.0)
-	var u := spawn_unit(free_unit, b.player, exit, b.rotation.y)
-	if u and u.harvester:
-		var field := nearest_oil_field(exit, true)
-		if field:
-			u.give_order(Order.make(Order.Type.HARVEST, field.position))
+	if is_instance_valid(b) and b.is_alive():
+		produce_unit(b, free_unit)
 
 
 func _register(e: Entity) -> void:
@@ -442,6 +439,203 @@ func power_of(p: Player) -> Vector2i:
 func is_low_power(p: Player) -> bool:
 	var pw := power_of(p)
 	return pw.y > pw.x
+
+
+# ------------------------------------------------------------------ construction and production
+
+## Does the player own a finished building of this type?
+func has_building(p: Player, building_id: String) -> bool:
+	for b in buildings_of(p, "", true):
+		if b.def_id == building_id:
+			return true
+	return false
+
+
+## Buildings still missing before `def` (a unit or building) can be made.
+func missing_requirements(p: Player, def: Dictionary) -> Array[String]:
+	var out: Array[String] = []
+	for req in def.get("requires", []):
+		if not has_building(p, req):
+			out.append(req)
+	return out
+
+
+## Names for messages, e.g. "Needs Barracks".
+static func names_of(ids: Array) -> String:
+	return ", ".join(ids.map(func(id): return GameData.entity(id).get("name", id)))
+
+
+## Buildings a Builder can put up (its faction's), in data-file order.
+func buildable_by(builder: Unit) -> Array:
+	if builder == null or not builder.has_ability("build"):
+		return []
+	return GameData.buildings_of(builder.player.faction_id).map(func(d): return d["id"])
+
+
+## Why a player can't start this building now ("" = they can).
+func build_problem(p: Player, building_id: String) -> String:
+	var d := GameData.building(building_id)
+	if d.is_empty() or d.get("faction", "") != p.faction_id:
+		return "Not available"
+	var missing := missing_requirements(p, d)
+	if not missing.is_empty():
+		return "Needs " + names_of(missing)
+	if not p.can_afford(int(d.get("cost", 0))):
+		return "Not enough money"
+	return ""
+
+
+## Why a building can't go here ("" = it can): off the map, on water/cliffs/props, on rough ground,
+## over another building or too close to an oil field.
+func placement_problem(building_id: String, pos: Vector3, yaw: float) -> String:
+	var d := GameData.building(building_id)
+	if d.is_empty() or map == null:
+		return "Not available"
+	var fp: Array = d.get("footprint", [8, 8])
+	var hx := float(fp[0]) * 0.5
+	var hz := float(fp[1]) * 0.5
+	var bounds := map.get_bounds().grow(-2.0)
+	var poly := PackedVector2Array()
+	for c in [Vector2(-hx, -hz), Vector2(hx, -hz), Vector2(hx, hz), Vector2(-hx, hz)]:
+		var w: Vector2 = Vector2(pos.x, pos.z) + c.rotated(-yaw)
+		if not bounds.has_point(w):
+			return "Outside the map"
+		poly.append(w)
+	for f in oil_fields:
+		var fp2 := Vector2(f.position.x, f.position.z)
+		if Geometry2D.is_point_in_polygon(fp2, poly) or _distance_to_polygon(fp2, poly) < PLACE_OIL_CLEARANCE:
+			return "Too close to an oil field"
+	for e in entities:
+		if e is Building and not Geometry2D.intersect_polygons(e.footprint_polygon(PLACE_GAP), poly).is_empty():
+			return "Blocked by a building"
+	# the ground under it must be open and fairly flat
+	var lo := INF
+	var hi := -INF
+	var inner_x := maxf(hx - 1.0, 0.0)
+	var inner_z := maxf(hz - 1.0, 0.0)
+	var x := -inner_x
+	while x <= inner_x + 0.01:
+		var z := -inner_z
+		while z <= inner_z + 0.01:
+			var w := Vector2(pos.x, pos.z) + Vector2(x, z).rotated(-yaw)
+			if not map.is_walkable(w.x, w.y):
+				return "Blocked"
+			var h := map.height_at(w.x, w.y)
+			lo = minf(lo, h)
+			hi = maxf(hi, h)
+			z += 1.0
+		x += 1.0
+	if hi - lo > PLACE_MAX_SLOPE:
+		return "Ground too rough"
+	return ""
+
+
+## The nearest spot to `near` where the building fits (searching outward in rings), or Vector3.INF.
+func find_building_spot(building_id: String, near: Vector3, yaw := 0.0, max_radius := 60.0) -> Vector3:
+	var r := 0.0
+	while r <= max_radius:
+		var steps := maxi(1, int(TAU * r / 3.0))
+		for i in steps:
+			var a := TAU * i / steps
+			var p := Vector3(roundf(near.x + cos(a) * r), 0, roundf(near.z + sin(a) * r))
+			if placement_problem(building_id, p, yaw) == "":
+				p.y = map.height_at(p.x, p.z)
+				return p
+		r += 3.0
+	return Vector3.INF
+
+
+static func _distance_to_polygon(p: Vector2, poly: PackedVector2Array) -> float:
+	var best := INF
+	for i in poly.size():
+		var c := Geometry2D.get_closest_point_to_segment(p, poly[i], poly[(i + 1) % poly.size()])
+		best = minf(best, c.distance_to(p))
+	return best
+
+
+## A Builder starts a building: checks, pays, places the construction site and sends the Builder to it.
+## Returns the site, or null (see build_problem / placement_problem for why).
+func place_building(builder: Unit, building_id: String, pos: Vector3, yaw := 0.0) -> Building:
+	if builder == null or not builder.is_alive() or not builder.has_ability("build"):
+		return null
+	var p := builder.player
+	if build_problem(p, building_id) != "" or placement_problem(building_id, pos, yaw) != "":
+		return null
+	if not p.spend(int(GameData.building(building_id).get("cost", 0))):
+		return null
+	var b := spawn_building(building_id, p, pos, yaw, false)
+	b.start_construction()
+	builder.give_order(Order.make(Order.Type.BUILD, b.global_position, b))
+	return b
+
+
+## Why this unit can't be queued at `b` now ("" = it can).
+func production_problem(b: Building, unit_id: String) -> String:
+	if b == null or not b.is_alive() or not b.is_complete:
+		return "Not ready"
+	var d := GameData.unit(unit_id)
+	if d.is_empty() or not b.can_produce(unit_id):
+		return "Not built here"
+	var missing := missing_requirements(b.player, d)
+	if not missing.is_empty():
+		return "Needs " + names_of(missing)
+	if b.queue.size() >= Building.QUEUE_LIMIT:
+		return "Queue full"
+	if not b.player.can_afford(int(d.get("cost", 0))):
+		return "Not enough money"
+	return ""
+
+
+## Pay for a unit and add it to the building's queue. Returns "" or the problem.
+func queue_unit(b: Building, unit_id: String) -> String:
+	var problem := production_problem(b, unit_id)
+	if problem != "":
+		return problem
+	b.player.spend(int(GameData.unit(unit_id).get("cost", 0)))
+	b.enqueue(unit_id)
+	return ""
+
+
+## Take a unit out of the queue (default: the last one) and give the money back.
+func cancel_unit(b: Building, index := -1) -> bool:
+	var id := b.dequeue(index)
+	if id == "":
+		return false
+	b.player.earn(int(GameData.unit(id).get("cost", 0)), false)
+	return true
+
+
+## A finished unit leaves its building: it drives out of the Exit to the rally point; Oil Trucks start
+## harvesting and others make room at the door.
+func produce_unit(b: Building, unit_id: String) -> Unit:
+	var front := b.global_position + b.global_transform.basis.z * (b.footprint.y + 10.0)
+	var exit := b.approach_point("Exit", front)
+	var u := spawn_unit(unit_id, b.player, exit, b.rotation.y)
+	if u == null:
+		return null
+	if u.harvester:
+		var field := nearest_oil_field(exit, true)
+		if field:
+			u.give_order(Order.make(Order.Type.HARVEST, field.position))
+			return u
+	if b.rally_point != Vector3.INF:
+		u.give_order(Order.make(Order.Type.MOVE, b.rally_point))
+	elif not u.is_flying():
+		var out := exit + (exit - b.global_position).normalized() * 5.0
+		u.give_order(Order.make(Order.Type.MOVE, Vector3(out.x, exit.y, out.z)))
+	return u
+
+
+## Sell a building: complete ones refund part of their cost, construction sites all of it.
+func sell(b: Building) -> int:
+	if b == null or not b.is_alive():
+		return 0
+	var refund := b.cost() if not b.is_complete else int(b.cost() * float(GameData.rule("economy.sell_refund", 0.5)))
+	b.player.earn(refund, false)
+	b.sold = true
+	b.queue.clear()
+	b.die()
+	return refund
 
 
 func units_of(p: Player) -> Array[Unit]:

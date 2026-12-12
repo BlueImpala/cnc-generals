@@ -360,7 +360,9 @@ func set_obstructions(polygons: Array) -> void:
 	# the server syncs regions asynchronously: the map's iteration id can move before the new mesh is in,
 	# so also wait until a query near a walkable vertex answers from the new mesh
 	var probe := nm.get_vertices()[nm.get_polygon(0)[0]] if nm.get_polygon_count() > 0 else Vector3.ZERO
-	while frames < 120 and (NavigationServer3D.map_get_iteration_id(navigation_map()) == before
+	nm = null          # don't keep these alive while we wait (the map may be freed meanwhile)
+	source = null
+	while is_inside_tree() and frames < 120 and (NavigationServer3D.map_get_iteration_id(navigation_map()) == before
 			or closest_walkable(probe).distance_to(probe) > 1.0):
 		await get_tree().physics_frame
 		frames += 1

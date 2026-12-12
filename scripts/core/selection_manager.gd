@@ -7,7 +7,8 @@ extends Node
 ##   Drag                box-select own units (Shift adds)
 ##   Double click        select all own units of that type on screen
 ##   Right click         context order: attack an enemy, harvest an oil field (oil trucks),
-##                       repair an own damaged building (builders), otherwise move in formation
+##                       build/repair an own building (builders), otherwise move in formation;
+##                       with a production building selected: set its rally point
 ##   F then click        attack-move;  X stop;  G guard;  Esc cancel mode / clear selection
 ##   Ctrl + 1-9          assign control group;  1-9 recall (press twice to centre the camera)
 ##
@@ -40,6 +41,7 @@ var _last_group_key := -1
 var _last_group_time := -10.0
 var _overlay: _BoxOverlay
 var _markers: Node3D
+var placer: BuildPlacer              # building placement mode (takes the mouse while active)
 
 
 func setup(p_session: GameSession, p_camera: RTSCamera) -> void:
@@ -219,11 +221,22 @@ func _on_entity_removed(e: Entity) -> void:
 func command(screen_pos: Vector2) -> void:
 	var units := commandable()
 	if units.is_empty():
+		var b := selected_building()
+		if b and b.is_production():
+			var g: Variant = rts_camera.screen_to_ground(screen_pos)
+			if g != null:
+				set_rally_point(b, g)
 		return
 	var target := pick(screen_pos)
 	if target and target.player and target.player.is_enemy_of(_local()):
 		attack(target)
 		return
+	if target and target.is_building() and target.player == _local() and not target.is_complete:
+		var builders := units.filter(func(u): return u.has_ability("build"))
+		if not builders.is_empty():
+			_issue(builders, Order.Type.BUILD, target.global_position, target)
+			_flash(target.global_position, Color(0.3, 0.8, 1.0))
+			return
 	if target and target.is_building() and target.player == _local() and target.health < target.max_health:
 		var builders := units.filter(func(u): return u.has_ability("repair"))
 		if not builders.is_empty():
@@ -244,6 +257,27 @@ func command(screen_pos: Vector2) -> void:
 				move(others, ground)
 			return
 	move(units, ground)
+
+
+## The one own building selected, or null.
+func selected_building() -> Building:
+	if selected.size() == 1 and selected[0] is Building and selected[0].player == _local() and selected[0].is_alive():
+		return selected[0]
+	return null
+
+
+## Own Builders in the selection.
+func selected_builders() -> Array[Unit]:
+	var out: Array[Unit] = []
+	for u in commandable():
+		if u.has_ability("build"):
+			out.append(u)
+	return out
+
+
+func set_rally_point(b: Building, ground: Vector3) -> void:
+	b.rally_point = ground
+	_flash(ground, Color(1.0, 1.0, 0.4))
 
 
 func move(units: Array, ground: Vector3, order_type := Order.Type.MOVE) -> void:
@@ -313,6 +347,12 @@ func _oil_field_near(p: Vector3) -> Vector3:
 # ------------------------------------------------------------------ input
 
 func _unhandled_input(event: InputEvent) -> void:
+	if placer and placer.active:
+		if placer.handle_input(event):
+			get_viewport().set_input_as_handled()
+			return
+		if event is InputEventMouse:
+			return       # no selecting while placing
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
 		if event.is_action("select"):

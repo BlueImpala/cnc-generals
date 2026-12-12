@@ -21,8 +21,8 @@ Harvest oil, build a base, train units, fight. A side loses when all its buildin
 | 7 | Units: movement and behavior | ✅ Done |
 | 8 | Combat and weapons | ✅ Done |
 | 9 | Economy | ✅ Done |
-| 10 | Buildings and construction | 🔄 In progress |
-| 11 | HUD and interface | ⬜ Not started |
+| 10 | Buildings and construction | ✅ Done |
+| 11 | HUD and interface | 🔄 In progress |
 | 12 | AI opponent | ⬜ Not started |
 | 13 | Game flow | ⬜ Not started |
 | 14 | Testing, balance and export | ⬜ Not started |
@@ -108,10 +108,10 @@ Legend: ⬜ Not started · 🔄 In progress · ✅ Done
 - **Done when:** money goes up from harvesting and spending works
 
 ### Module 10: Buildings and construction
-- [ ] Builder places buildings from a menu with a red/green ghost preview
-- [ ] Construction progress; Builder can repair damaged buildings
-- [ ] Production queues in Barracks, War Factory and Helipad, with rally points
-- [ ] Tech requirements (e.g. War Factory needs Barracks)
+- [x] Builder places buildings from a menu with a red/green ghost preview
+- [x] Construction progress; Builder can repair damaged buildings
+- [x] Production queues in Barracks, War Factory and Helipad, with rally points
+- [x] Tech requirements (e.g. War Factory needs Barracks)
 - **Done when:** a full base can be built from just an HQ
 
 ### Module 11: HUD and interface
@@ -205,3 +205,15 @@ Legend: ⬜ Not started · 🔄 In progress · ✅ Done
   (start 5000), `spend`/`earn`, and power (produced vs. used, low-power check). 7 new tests (77 total, all
   passing). Fixed: Godot syncs navigation asynchronously, so a rebuild now waits until queries answer from
   the new mesh before anything uses it.
+- **Module 10 done.** Builders place buildings from a bottom-left build panel with a see-through ghost that
+  is green where it fits and red where it doesn't (off the map, on props/cliffs, rough ground, on an oil
+  field, or touching another building); R rotates. The cost is paid on placing; the site rises as the
+  Builder works (any Builder can finish it) and gets its health with progress. Builders repair for 30% of
+  the cost per full repair. Production buildings (and the HQ/Refinery for Builders/Trucks) have 9-slot queues
+  paid when queued and refunded when cancelled, run at half speed on low power, and send units to a rally
+  point (right click with the building selected). Tech requirements and the reasons something can't be
+  built show on the buttons. Defenses (Missile Turret, Bunker) shoot and switch off on low power. Selling
+  refunds half (all of it for a construction site). A spot finder (`find_building_spot`) for the AI.
+  10 new tests (87 total, all passing), including building a full base from an HQ and a Builder and
+  training every unit. Fixed: navigation rebuilds left waiting at shutdown leaked memory.
+  Screenshot: `docs/screenshots/module10_base.png`.

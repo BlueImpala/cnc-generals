@@ -1,9 +1,16 @@
 class_name Building
 extends Entity
 ## A building: footprint on the map (blocks movement), power, and named parts (Exit, Dock, Radar).
-## Construction progress, production queues and defenses are added in Module 10.
+## Buildings are put up by Builders (construction progress), production buildings train units from a
+## queue, and defenses shoot at enemies in range.
 
 signal completed(building: Building)
+signal queue_changed(building: Building)
+signal unit_produced(building: Building, unit: Unit)
+
+const QUEUE_LIMIT := 9
+const START_HEALTH := 0.1         # fraction of max health a new construction site has
+const DEFENSE_SCAN := 0.4
 
 var footprint := Vector2(8, 8)      # metres (x, z) before rotation
 var role := ""                      # hq, power, production, refinery, defense
@@ -13,8 +20,19 @@ var build_progress := 1.0           # 0..1
 var session: GameSession
 var map: GameMap
 var radar: Node3D
+var queue: Array[String] = []       # unit ids waiting to be trained; the first one is in progress
+var queue_progress := 0.0           # 0..1 for queue[0]
+var rally_point := Vector3.INF      # new units drive here
+var weapons: Array[Weapon] = []     # defenses
+var target: Entity
+var turret: Node3D
+var muzzle: Node3D
+var sold := false
 
 var _death_timer := -1.0
+var _scan_timer := 0.0
+var _turret_yaw := 0.0
+var _turret_rest := Basis.IDENTITY
 
 
 func setup(p_def: Dictionary, p_player: Player) -> void:
@@ -23,13 +41,196 @@ func setup(p_def: Dictionary, p_player: Player) -> void:
 	footprint = Vector2(fp[0], fp[1])
 	role = def.get("role", "")
 	power = int(def.get("power", 0))
+	weapons.clear()
+	for wid in def.get("weapons", []):
+		weapons.append(Weapon.new(wid))
 
 
 func _ready() -> void:
 	super._ready()
 	if model:
 		radar = ModelUtils.part(model, "Radar")
+		muzzle = ModelUtils.part(model, "Muzzle")
+		if def.get("turret", false):
+			turret = ModelUtils.part(model, "Turret")
+			if turret:
+				_turret_rest = turret.transform.basis
 	add_to_group("buildings")
+	_update_construction_look()
+
+
+func cost() -> int:
+	return int(def.get("cost", 0))
+
+
+func build_time() -> float:
+	return maxf(float(def.get("build_time", 10.0)), 0.1)
+
+
+func is_production() -> bool:
+	return not GameData.units_built_at(def_id).is_empty()
+
+
+func is_defense() -> bool:
+	return not weapons.is_empty()
+
+
+## Low power switches off defenses that use power.
+func is_powered() -> bool:
+	if power >= 0 or session == null or not GameData.rule("power.low_power_disables_defenses", true):
+		return true
+	return not session.is_low_power(player)
+
+
+# ------------------------------------------------------------------ construction
+
+## Turn this into a fresh construction site (Builders call add_build_progress()).
+func start_construction() -> void:
+	is_complete = false
+	build_progress = 0.0
+	health = maxf(max_health * START_HEALTH, 1.0)
+	health_changed.emit(self)
+	_update_construction_look()
+
+
+## Builders call this every step they work. Health grows with progress. Returns true when it finishes.
+func add_build_progress(amount: float) -> bool:
+	if is_complete or not is_alive():
+		return false
+	var before := build_progress
+	build_progress = minf(build_progress + amount, 1.0)
+	heal(max_health * (1.0 - START_HEALTH) * (build_progress - before))
+	_update_construction_look()
+	if build_progress >= 1.0:
+		if session:
+			session.building_completed(self)
+		else:
+			is_complete = true
+		_update_construction_look()
+		return true
+	return false
+
+
+## Construction sites rise out of the ground as they are built.
+func _update_construction_look() -> void:
+	if model:
+		model.scale = Vector3(1.0, lerpf(0.08, 1.0, build_progress) if not is_complete else 1.0, 1.0)
+
+
+# ------------------------------------------------------------------ production
+
+func can_produce(unit_id: String) -> bool:
+	return GameData.unit(unit_id).get("built_at", "") == def_id
+
+
+## Add a unit to the queue (the session checks money and requirements; see GameSession.queue_unit).
+func enqueue(unit_id: String) -> void:
+	queue.append(unit_id)
+	queue_changed.emit(self)
+
+
+## Remove a queued unit (default: the last). Returns its id, or "".
+func dequeue(index := -1) -> String:
+	if queue.is_empty():
+		return ""
+	if index < 0 or index >= queue.size():
+		index = queue.size() - 1
+	var id := queue[index]
+	queue.remove_at(index)
+	if index == 0:
+		queue_progress = 0.0
+	queue_changed.emit(self)
+	return id
+
+
+func current_unit_time() -> float:
+	return maxf(float(GameData.unit(queue[0]).get("build_time", 10.0)), 0.1) if not queue.is_empty() else 0.0
+
+
+func _tick_production(delta: float) -> void:
+	if queue.is_empty() or session == null:
+		return
+	var rate := 1.0
+	if session.is_low_power(player):
+		rate = float(GameData.rule("power.low_power_production_factor", 0.5))
+	queue_progress += delta * rate / current_unit_time()
+	if queue_progress >= 1.0:
+		var id := queue[0]
+		var u := session.produce_unit(self, id)
+		if u == null:
+			queue_progress = 1.0     # no room / error: try again next step
+			return
+		queue.remove_at(0)
+		queue_progress = 0.0
+		queue_changed.emit(self)
+		unit_produced.emit(self, u)
+
+
+# ------------------------------------------------------------------ defense
+
+func muzzle_position() -> Vector3:
+	if muzzle and muzzle.is_inside_tree():
+		return muzzle.global_position
+	return global_position + Vector3(0, height * 0.8, 0)
+
+
+func attack_range() -> float:
+	var r := 0.0
+	for w in weapons:
+		r = maxf(r, w.max_range)
+	return r
+
+
+func can_attack_target(t: Entity) -> bool:
+	if t == null:
+		return false
+	for w in weapons:
+		if w.can_hit(t) and GameData.damage_against(w.id, t.def.get("armor", "")) > 0.0:
+			return true
+	return false
+
+
+func _in_fire_range(t: Entity) -> bool:
+	var d := t.surface_distance(muzzle_position())
+	for w in weapons:
+		if w.can_hit(t) and w.in_range(d):
+			return true
+	return false
+
+
+func _tick_defense(delta: float) -> void:
+	for w in weapons:
+		w.tick(delta, self, session)
+	if not is_powered():
+		target = null
+		return
+	if target and not (is_instance_valid(target) and target.is_alive() and _in_fire_range(target)):
+		target = null
+	_scan_timer -= delta
+	if target == null and _scan_timer <= 0.0:
+		_scan_timer = DEFENSE_SCAN
+		var best_d := INF
+		for e in session.entities:
+			if e.player == null or not e.player.is_enemy_of(player) or not can_attack_target(e):
+				continue
+			var d := e.surface_distance(global_position) + (30.0 if e.is_building() else 0.0)
+			if d < best_d and _in_fire_range(e):
+				best_d = d
+				target = e
+	if target == null:
+		return
+	var aimed := true
+	if turret:
+		var to := target.global_position - global_position
+		var want := angle_difference(rotation.y, atan2(to.x, to.z))
+		_turret_yaw = rotate_toward(_turret_yaw, want, 2.5 * delta)
+		turret.transform.basis = Basis(Vector3.UP, _turret_yaw) * _turret_rest
+		aimed = absf(angle_difference(_turret_yaw, want)) < 0.12
+	if aimed:
+		var d := target.surface_distance(muzzle_position())
+		for w in weapons:
+			if w.can_hit(target) and w.in_range(d):
+				w.try_fire(target, self, session)
 
 
 func is_building() -> bool:
@@ -89,8 +290,14 @@ func tick(delta: float) -> void:
 	if _death_timer >= 0.0:
 		_tick_death(delta)
 		return
-	if radar and is_complete:
+	if not is_complete:
+		return
+	if radar:
 		radar.rotate_object_local(Vector3.UP, 1.5 * delta)
+	if not queue.is_empty():
+		_tick_production(delta)
+	if not weapons.is_empty() and session:
+		_tick_defense(delta)
 
 
 # ------------------------------------------------------------------ death
@@ -105,7 +312,10 @@ func die() -> void:
 	_bar.visible = false
 	_death_timer = 0.0
 	var fx: Effects = session.effects if session else null
-	if fx:
+	if sold:
+		if fx:
+			fx.explosion(global_position + Vector3(0, 0.5, 0), 0.6)
+	elif fx:
 		var r := maxf(footprint.x, footprint.y)
 		fx.explosion(center(), 1.0 + r * 0.12)
 		for i in 3:

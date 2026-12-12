@@ -51,6 +51,8 @@ Debug views: run with `-- overview` (top-down camera) and `-- showpaths` (draw r
 Camera start options: `-- cam_zoom=0.5 cam_yaw=45 cam_focus=0,0`.
 Order testing: `-- sandbox` spawns mixed squads for both sides between the bases (`select_all` starts with yours selected and moving, `army` triples your squad to 33 units, `battle` starts both squads near the middle fighting each other).
 
+Base testing: `-- base` starts with a built Alliance base, a Helipad going up and the Builder placing a Missile Turret.
+
 ## Model conventions (Blender)
 - 1 unit = 1 metre, models stand on the ground and face **-Y** in Blender (becomes +Z in Godot).
 - Colors are linear values. A material named **`TeamColor`** is recolored per player in-game.
@@ -70,7 +72,10 @@ Order testing: `-- sandbox` spawns mixed squads for both sides between the bases
 | Zoom | Mouse wheel, Page Up / Page Down |
 | Jump to base | H |
 | Select | Left click, drag a box; Shift adds/removes; double-click selects that type on screen |
-| Order | Right click: enemy = attack, oil field = harvest (oil trucks), damaged own building = repair (builders), ground = move |
+| Order | Right click: enemy = attack, oil field = harvest (oil trucks), own construction site / damaged building = build / repair (builders), ground = move |
+| Build | Select a Builder, pick a building in the bottom-left panel, click to place (green = OK, red = blocked), R rotates, Shift keeps placing, right click cancels |
+| Train units | Select a Barracks / War Factory / Helipad / HQ / Refinery: left click a unit to queue it, right click to cancel; right click the ground to set the rally point |
+| Sell | Select an own building, press Sell (half the cost back; construction sites give everything back) |
 | Attack-move / stop / guard | F / X / G |
 | Control groups | Ctrl+1–9 assign, 1–9 recall (twice = centre camera) |
 | Cancel | Esc: leave attack-move mode, then clear the selection |
