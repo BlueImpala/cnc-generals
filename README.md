@@ -97,7 +97,7 @@ every file. To change a line or a sound, edit those JSON files and rebuild (`too
 - **Tunnel Network:** select units and right click an own Tunnel to send them in (up to 10 in the whole
   network, `rules.json` → `rebels`). Inside they heal 5% a second. Select any Tunnel and press **Unload [U]**:
   everyone comes out there. If the last Tunnel is destroyed, everyone inside is lost.
-- **Black Market:** pays $4 a second once built.
+- **Black Market:** pays $5 a second once built.
 - The computer plays them too: it keeps a few Hijackers that go after enemy vehicles near them, and builds a
   Black Market and Tunnels (it doesn't use the tunnels to move troops yet).
 
