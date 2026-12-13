@@ -63,8 +63,8 @@ superweapons. Fog of war comes last, at the user's request.
 | 23 | Effects overhaul | C: Look 2 | ⏸ Later (graphics) |
 | 24 | Settings menu, save/load, replays | D: Polish | ⬜ Next |
 | 25 | Real audio and unit voices | D: Polish | ✅ Done |
-| 26 | Veterancy and commander powers | E: Depth | ⬜ |
-| 27 | Third faction: Rebels | E: Depth | ⬜ |
+| 26 | Veterancy and commander powers | E: Depth | ✅ Done |
+| 27 | Third faction: Rebels | E: Depth | ✅ Done |
 | 28 | Superweapons | E: Depth | ⬜ |
 | 29 | Mission scripting | F: Campaign | ⬜ |
 | 30 | Campaign | F: Campaign | ⬜ |
@@ -160,8 +160,8 @@ other non-graphics modules come first; Modules 17, 18, 22 and 23 and fine-tuning
       airstrike, recon sweep, supply drop, field repair; the AI uses them
 - **Done when:** veterans clearly beat new units of the same type, and the AI uses its powers
 
-#### Module 27: Third faction: Rebels
-- [ ] Cheap, fast ambush faction: technicals, RPG teams, a hijacker, tunnels; 7 units and 6–7 buildings
+#### Module 27: Third faction: Rebels ✅
+- [x] Cheap, fast ambush faction: technicals, RPG teams, a hijacker, tunnels; 7 units and 6–7 buildings
 - **Done when:** each faction wins at least 40% of computer-vs-computer games against each other faction
 
 #### Module 28: Superweapons

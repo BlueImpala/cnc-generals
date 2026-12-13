@@ -16,8 +16,9 @@ extends RefCounted
 ##   sell    building: int                                          -> issue() returns the money refunded
 ##   power   power: String (power id), pos: Vector3 (ignored by powers without a target)
 ##                                                                 -> issue() returns "" or the reason it can't
+##   unload  building: int (an own tunnel)                          -> issue() returns how many units came out
 
-const TYPES := ["order", "rally", "train", "cancel", "place", "sell", "power"]
+const TYPES := ["order", "rally", "train", "cancel", "place", "sell", "power", "unload"]
 
 
 static func order(player: Player, units: Array, order_type: Order.Type, points: Array, target: Entity = null) -> Dictionary:
@@ -52,6 +53,11 @@ static func sell(player: Player, building: Building) -> Dictionary:
 
 static func power(player: Player, power_id: String, pos := Vector3.ZERO) -> Dictionary:
 	return {"type": "power", "player": player.id, "power": power_id, "pos": pos}
+
+
+## Everyone in the player's tunnel network comes out at this tunnel (Module 27).
+static func unload(player: Player, building: Building) -> Dictionary:
+	return {"type": "unload", "player": player.id, "building": building.entity_id}
 
 
 static func ids(entities: Array) -> Array:

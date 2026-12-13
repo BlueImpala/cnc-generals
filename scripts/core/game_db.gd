@@ -13,13 +13,13 @@ const TARGET_KINDS := ["ground", "air"]
 const PROJECTILES := ["instant", "bullet", "rocket", "shell", "flame", "missile"]
 const UNIT_CATEGORIES := ["infantry", "vehicle", "aircraft"]
 const MOVEMENTS := ["foot", "wheels", "tracks", "air"]
-const ABILITIES := ["build", "repair", "harvest"]
+const ABILITIES := ["build", "repair", "harvest", "hijack"]
 const POWER_EFFECTS := ["spot", "repair", "money", "bombard"]
 const BUILDING_ROLES := ["hq", "power", "production", "refinery", "defense", "support"]
 
 const WEAPON_DEFAULTS := {"min_range": 0.0, "splash": 0.0, "burst": 1, "burst_delay": 0.0, "projectile_speed": 0.0}
 const UNIT_DEFAULTS := {"requires": [], "weapons": [], "abilities": [], "turret": false, "fly_height": 0.0}
-const BUILDING_DEFAULTS := {"requires": [], "weapons": [], "turret": false, "free_unit": ""}
+const BUILDING_DEFAULTS := {"requires": [], "weapons": [], "turret": false, "free_unit": "", "tunnel": false, "income": 0}
 
 # field -> expected Variant type, for required-field checks
 const WEAPON_FIELDS := {"name": TYPE_STRING, "type": TYPE_STRING, "damage": TYPE_FLOAT, "reload": TYPE_FLOAT,
@@ -299,6 +299,10 @@ func _validate() -> void:
 			_error(where + ": min_range must be less than range")
 		if int(w.get("burst", 1)) < 1:
 			_error(where + ": burst must be >= 1")
+		# rockets and artillery shells fly to a point on the ground: only their splash does damage
+		var ballistic: bool = w.get("projectile") == "rocket" or (w.get("projectile") == "shell" and float(w.get("min_range", 0)) > 0.0)
+		if ballistic and float(w.get("splash", 0)) <= 0.0:
+			_error(where + ": rockets and artillery shells only hurt through splash, so they need splash > 0")
 		var targets: Array = w.get("targets", [])
 		if targets.is_empty() or targets.any(func(t): return not t in TARGET_KINDS):
 			_error(where + ": targets must be a non-empty list of %s" % [TARGET_KINDS])
@@ -372,6 +376,10 @@ func _validate() -> void:
 		var free: String = b.get("free_unit", "")
 		if free != "" and (not units.has(free) or unit(free)["faction"] != b["faction"]):
 			_error(where + ": free_unit '%s' must be one of its faction's units" % free)
+		if not b.get("tunnel", false) is bool:
+			_error(where + ": tunnel must be true or false")
+		if not (b.get("income", 0) is int or b.get("income", 0) is float) or float(b.get("income", 0)) < 0:
+			_error(where + ": income must be a number of credits per second >= 0")
 
 
 func _check_fields(entry: Dictionary, fields: Dictionary, where: String) -> void:

@@ -461,7 +461,7 @@ func give_order(new_order: Order) -> void:
 			target = order.target
 			_repath_timer = 0.0
 			_engage(0.0)
-		Order.Type.REPAIR, Order.Type.BUILD:
+		Order.Type.REPAIR, Order.Type.BUILD, Order.Type.HIJACK, Order.Type.ENTER:
 			_repath_timer = REPATH_INTERVAL
 			_repair_money = 0.0
 			_chase()
@@ -552,6 +552,30 @@ func _work(delta: float) -> void:
 		b.heal(amount)
 
 
+## Hijackers: get to an enemy vehicle and take it over. Any unit: get to an own tunnel and go in.
+func _board(delta: float) -> void:
+	var t := order.target
+	var ok := _alive(t) and session != null
+	if ok and order.type == Order.Type.HIJACK:
+		ok = session.can_hijack(self, t)
+	elif ok:
+		ok = session.can_enter(self, t)
+	if not ok:
+		give_order(Order.make(Order.Type.STOP))
+		return
+	var reach := WORK_REACH if t is Building else 1.2
+	if t.surface_distance(global_position) - extent() > reach:
+		_repath_timer -= delta
+		if _repath_timer <= 0.0 or not is_moving():
+			_repath_timer = REPATH_INTERVAL * (0.5 if t is Unit else 1.0)
+			_move_to(t.global_position)
+		return
+	if order.type == Order.Type.HIJACK:
+		session.hijack(self, t as Unit)
+	else:
+		session.enter_tunnel(self, t as Building)
+
+
 func _chase() -> void:
 	if not _target_valid():
 		give_order(Order.make(Order.Type.STOP))
@@ -578,6 +602,10 @@ func tick(delta: float) -> void:
 		harvester.tick(delta)
 	elif order.type == Order.Type.REPAIR or order.type == Order.Type.BUILD:
 		_work(delta)
+	elif order.type == Order.Type.HIJACK or order.type == Order.Type.ENTER:
+		_board(delta)
+		if state == State.DEAD or not is_inside_tree() or session == null or not session.has_entity(self):
+			return       # gone into a tunnel or a stolen vehicle
 	else:
 		_update_target(delta)
 		_engage(delta)

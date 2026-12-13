@@ -31,6 +31,11 @@
 		"start_points": 0,
 		"max_points": 10
 	},
+	"rebels": {
+		"_about": "Module 27. A player's tunnels share one network: units that go in can come out of any of them (Unload). Inside they heal by tunnel_heal_per_second of their health; if the last tunnel falls, everyone inside is lost.",
+		"tunnel_capacity": 10,
+		"tunnel_heal_per_second": 0.05
+	},
 	"armor_types": ["infantry", "light", "heavy", "building", "air"],
 	"weapon_types": ["bullet", "explosive", "fire", "anti_air"],
 	"damage_chart": {

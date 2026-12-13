@@ -33,6 +33,18 @@ def unit_palette(faction):
             "cloth": material("AlCloth", (0.17, 0.16, 0.12), roughness=0.85),
             "team": team_material(),
         }
+    if faction == "rebels":
+        return {
+            "body": material("RbBody", (0.17, 0.13, 0.075), metallic=0.05, roughness=0.75),
+            "dark": material("RbDark", (0.04, 0.035, 0.03), metallic=0.1, roughness=0.75),
+            "metal": material("RbMetal", (0.3, 0.2, 0.13), metallic=0.7, roughness=0.6),
+            "tire": material("Tire", (0.015, 0.015, 0.015), roughness=0.9),
+            "glass": material("RbGlass", (0.06, 0.07, 0.07), metallic=0.2, roughness=0.2),
+            "skin": material("Skin", (0.45, 0.27, 0.17), roughness=0.7),
+            "cloth": material("RbCloth", (0.16, 0.14, 0.1), roughness=0.9),
+            "rust": material("RbRust", (0.17, 0.06, 0.02), metallic=0.3, roughness=0.8),
+            "team": team_material(),
+        }
     return {
         "body": material("FdBody", (0.075, 0.09, 0.035), metallic=0.05, roughness=0.7),
         "dark": material("FdDark", (0.03, 0.028, 0.022), metallic=0.1, roughness=0.72),
@@ -58,6 +70,20 @@ def building_palette(faction):
                               emission=(0.1, 0.35, 0.8), emission_strength=0.8),
             "light": material("AlLight", (0.6, 0.85, 1.0), emission=(0.5, 0.8, 1.0), emission_strength=4.0),
             "stripe": material("Stripe", (0.6, 0.5, 0.05), roughness=0.6),
+            "team": team_material(),
+        }
+    if faction == "rebels":
+        return {
+            "wall": material("RbWall", (0.2, 0.14, 0.085), roughness=0.95),       # mud brick
+            "roof": material("RbRoof", (0.1, 0.095, 0.09), metallic=0.4, roughness=0.7),  # corrugated sheet
+            "slab": material("RbSlab", (0.11, 0.085, 0.06), roughness=1.0),
+            "metal": material("RbBMetal", (0.3, 0.2, 0.13), metallic=0.7, roughness=0.6),
+            "dark": material("RbBDark", (0.03, 0.025, 0.02), roughness=0.8),
+            "glass": material("RbBGlass", (0.2, 0.12, 0.04), roughness=0.3,
+                              emission=(0.9, 0.5, 0.15), emission_strength=0.6),
+            "light": material("RbLight", (1.0, 0.7, 0.3), emission=(1.0, 0.6, 0.2), emission_strength=3.0),
+            "stripe": material("Stripe", (0.6, 0.5, 0.05), roughness=0.6),
+            "cloth": material("RbTarp", (0.18, 0.15, 0.1), roughness=0.95),
             "team": team_material(),
         }
     return {
@@ -224,7 +250,12 @@ def infantry(pal, faction, weapon="rifle"):
     bevel(box("Vest", (0, 0, 1.25), (0.54, 0.33, 0.42), pal["team"]), 0.04)
     box("Belt", (0, 0, 0.94), (0.52, 0.3, 0.08), pal["dark"])
     sphere("Head", (0, 0, 1.68), 0.14, pal["skin"], segments=12)
-    if faction == "alliance":
+    if faction == "rebels":
+        # head wrap with a team-coloured scarf
+        sphere("Wrap", (0, 0.01, 1.73), 0.165, pal["cloth"], segments=12, scale=(1, 1.05, 0.8))
+        box("Scarf", (0, -0.06, 1.5), (0.32, 0.26, 0.12), pal["team"])
+        box("Tail", (0, 0.17, 1.62), (0.1, 0.06, 0.28), pal["cloth"])
+    elif faction == "alliance":
         sphere("Helmet", (0, 0.01, 1.74), 0.17, pal["body"], segments=12, scale=(1, 1.08, 0.72))
         box("Goggles", (0, -0.14, 1.72), (0.22, 0.04, 0.06), pal["glass"])
     else:
@@ -243,6 +274,10 @@ def infantry(pal, faction, weapon="rifle"):
         cylinder("LauncherEnd", (0.24, -0.76, 1.52), 0.12, 0.08, pal["team"], vertices=12, rotation=(HALF_PI, 0, 0))
         box("Sight", (0.13, -0.3, 1.6), (0.06, 0.12, 0.08), pal["dark"])
         empty("Muzzle", (0.24, -0.8, 1.52))
+    elif weapon == "none":
+        box("Pistol", (0.27, -0.36, 1.2), (0.06, 0.22, 0.1), pal["dark"])
+        box("Pack", (0, 0.22, 1.25), (0.4, 0.18, 0.45), pal["cloth"])
+        empty("Muzzle", (0.27, -0.5, 1.22))
     elif weapon == "flamer":
         for s in (-1, 1):
             cylinder(f"Tank{s}", (s * 0.12, 0.26, 1.2), 0.11, 0.6, pal["metal"], vertices=12)

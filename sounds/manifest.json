@@ -17,6 +17,8 @@
    "unit_promoted": "res://sounds/voice/announcer_alliance_unit_promoted.ogg",
    "unit_ready": "res://sounds/voice/announcer_alliance_unit_ready.ogg",
    "units_attacked": "res://sounds/voice/announcer_alliance_units_attacked.ogg",
+   "vehicle_hijacked": "res://sounds/voice/announcer_alliance_vehicle_hijacked.ogg",
+   "vehicle_stolen": "res://sounds/voice/announcer_alliance_vehicle_stolen.ogg",
    "victory": "res://sounds/voice/announcer_alliance_victory.ogg"
   },
   "federation": {
@@ -36,7 +38,30 @@
    "unit_promoted": "res://sounds/voice/announcer_federation_unit_promoted.ogg",
    "unit_ready": "res://sounds/voice/announcer_federation_unit_ready.ogg",
    "units_attacked": "res://sounds/voice/announcer_federation_units_attacked.ogg",
+   "vehicle_hijacked": "res://sounds/voice/announcer_federation_vehicle_hijacked.ogg",
+   "vehicle_stolen": "res://sounds/voice/announcer_federation_vehicle_stolen.ogg",
    "victory": "res://sounds/voice/announcer_federation_victory.ogg"
+  },
+  "rebels": {
+   "airstrike_inbound": "res://sounds/voice/announcer_rebels_airstrike_inbound.ogg",
+   "base_attacked": "res://sounds/voice/announcer_rebels_base_attacked.ogg",
+   "building": "res://sounds/voice/announcer_rebels_building.ogg",
+   "building_lost": "res://sounds/voice/announcer_rebels_building_lost.ogg",
+   "command_point": "res://sounds/voice/announcer_rebels_command_point.ogg",
+   "construction_complete": "res://sounds/voice/announcer_rebels_construction_complete.ogg",
+   "defeat": "res://sounds/voice/announcer_rebels_defeat.ogg",
+   "enemy_airstrike": "res://sounds/voice/announcer_rebels_enemy_airstrike.ogg",
+   "insufficient_funds": "res://sounds/voice/announcer_rebels_insufficient_funds.ogg",
+   "low_power": "res://sounds/voice/announcer_rebels_low_power.ogg",
+   "player_defeated": "res://sounds/voice/announcer_rebels_player_defeated.ogg",
+   "training": "res://sounds/voice/announcer_rebels_training.ogg",
+   "unit_lost": "res://sounds/voice/announcer_rebels_unit_lost.ogg",
+   "unit_promoted": "res://sounds/voice/announcer_rebels_unit_promoted.ogg",
+   "unit_ready": "res://sounds/voice/announcer_rebels_unit_ready.ogg",
+   "units_attacked": "res://sounds/voice/announcer_rebels_units_attacked.ogg",
+   "vehicle_hijacked": "res://sounds/voice/announcer_rebels_vehicle_hijacked.ogg",
+   "vehicle_stolen": "res://sounds/voice/announcer_rebels_vehicle_stolen.ogg",
+   "victory": "res://sounds/voice/announcer_rebels_victory.ogg"
   }
  },
  "music": {
@@ -356,6 +381,125 @@
     "res://sounds/voice/fd_siege_tank_select_1.ogg",
     "res://sounds/voice/fd_siege_tank_select_2.ogg",
     "res://sounds/voice/fd_siege_tank_select_3.ogg"
+   ]
+  },
+  "rb_builder": {
+   "attack": [
+    "res://sounds/voice/rb_builder_attack_1.ogg",
+    "res://sounds/voice/rb_builder_attack_2.ogg",
+    "res://sounds/voice/rb_builder_attack_3.ogg"
+   ],
+   "move": [
+    "res://sounds/voice/rb_builder_move_1.ogg",
+    "res://sounds/voice/rb_builder_move_2.ogg",
+    "res://sounds/voice/rb_builder_move_3.ogg"
+   ],
+   "select": [
+    "res://sounds/voice/rb_builder_select_1.ogg",
+    "res://sounds/voice/rb_builder_select_2.ogg",
+    "res://sounds/voice/rb_builder_select_3.ogg"
+   ]
+  },
+  "rb_hijacker": {
+   "attack": [
+    "res://sounds/voice/rb_hijacker_attack_1.ogg",
+    "res://sounds/voice/rb_hijacker_attack_2.ogg",
+    "res://sounds/voice/rb_hijacker_attack_3.ogg"
+   ],
+   "move": [
+    "res://sounds/voice/rb_hijacker_move_1.ogg",
+    "res://sounds/voice/rb_hijacker_move_2.ogg",
+    "res://sounds/voice/rb_hijacker_move_3.ogg"
+   ],
+   "select": [
+    "res://sounds/voice/rb_hijacker_select_1.ogg",
+    "res://sounds/voice/rb_hijacker_select_2.ogg",
+    "res://sounds/voice/rb_hijacker_select_3.ogg"
+   ]
+  },
+  "rb_militia": {
+   "attack": [
+    "res://sounds/voice/rb_militia_attack_1.ogg",
+    "res://sounds/voice/rb_militia_attack_2.ogg",
+    "res://sounds/voice/rb_militia_attack_3.ogg"
+   ],
+   "move": [
+    "res://sounds/voice/rb_militia_move_1.ogg",
+    "res://sounds/voice/rb_militia_move_2.ogg",
+    "res://sounds/voice/rb_militia_move_3.ogg"
+   ],
+   "select": [
+    "res://sounds/voice/rb_militia_select_1.ogg",
+    "res://sounds/voice/rb_militia_select_2.ogg",
+    "res://sounds/voice/rb_militia_select_3.ogg"
+   ]
+  },
+  "rb_oil_truck": {
+   "attack": [
+    "res://sounds/voice/rb_oil_truck_attack_1.ogg",
+    "res://sounds/voice/rb_oil_truck_attack_2.ogg",
+    "res://sounds/voice/rb_oil_truck_attack_3.ogg"
+   ],
+   "move": [
+    "res://sounds/voice/rb_oil_truck_move_1.ogg",
+    "res://sounds/voice/rb_oil_truck_move_2.ogg",
+    "res://sounds/voice/rb_oil_truck_move_3.ogg"
+   ],
+   "select": [
+    "res://sounds/voice/rb_oil_truck_select_1.ogg",
+    "res://sounds/voice/rb_oil_truck_select_2.ogg",
+    "res://sounds/voice/rb_oil_truck_select_3.ogg"
+   ]
+  },
+  "rb_quad_cannon": {
+   "attack": [
+    "res://sounds/voice/rb_quad_cannon_attack_1.ogg",
+    "res://sounds/voice/rb_quad_cannon_attack_2.ogg",
+    "res://sounds/voice/rb_quad_cannon_attack_3.ogg"
+   ],
+   "move": [
+    "res://sounds/voice/rb_quad_cannon_move_1.ogg",
+    "res://sounds/voice/rb_quad_cannon_move_2.ogg",
+    "res://sounds/voice/rb_quad_cannon_move_3.ogg"
+   ],
+   "select": [
+    "res://sounds/voice/rb_quad_cannon_select_1.ogg",
+    "res://sounds/voice/rb_quad_cannon_select_2.ogg",
+    "res://sounds/voice/rb_quad_cannon_select_3.ogg"
+   ]
+  },
+  "rb_rpg_team": {
+   "attack": [
+    "res://sounds/voice/rb_rpg_team_attack_1.ogg",
+    "res://sounds/voice/rb_rpg_team_attack_2.ogg",
+    "res://sounds/voice/rb_rpg_team_attack_3.ogg"
+   ],
+   "move": [
+    "res://sounds/voice/rb_rpg_team_move_1.ogg",
+    "res://sounds/voice/rb_rpg_team_move_2.ogg",
+    "res://sounds/voice/rb_rpg_team_move_3.ogg"
+   ],
+   "select": [
+    "res://sounds/voice/rb_rpg_team_select_1.ogg",
+    "res://sounds/voice/rb_rpg_team_select_2.ogg",
+    "res://sounds/voice/rb_rpg_team_select_3.ogg"
+   ]
+  },
+  "rb_technical": {
+   "attack": [
+    "res://sounds/voice/rb_technical_attack_1.ogg",
+    "res://sounds/voice/rb_technical_attack_2.ogg",
+    "res://sounds/voice/rb_technical_attack_3.ogg"
+   ],
+   "move": [
+    "res://sounds/voice/rb_technical_move_1.ogg",
+    "res://sounds/voice/rb_technical_move_2.ogg",
+    "res://sounds/voice/rb_technical_move_3.ogg"
+   ],
+   "select": [
+    "res://sounds/voice/rb_technical_select_1.ogg",
+    "res://sounds/voice/rb_technical_select_2.ogg",
+    "res://sounds/voice/rb_technical_select_3.ogg"
    ]
   }
  }

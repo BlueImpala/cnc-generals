@@ -196,6 +196,8 @@ func refresh(instant: bool) -> void:
 	var pw := session.power_of(me)
 	var low := pw.y > pw.x
 	power_label.text = "Power %d / %d%s" % [pw.y, pw.x, "  LOW" if low else ""]
+	# factions without Power Plants (Rebels) don't need power
+	power_bar.get_parent().visible = GameData.buildings_of(me.faction_id).any(func(d): return d.get("role", "") == "power")
 	power_label.add_theme_color_override("font_color", Color(1.0, 0.35, 0.3) if low else Color(0.6, 1.0, 0.6))
 	power_bar.max_value = maxf(pw.x, 1.0)
 	power_bar.value = minf(pw.y, power_bar.max_value)

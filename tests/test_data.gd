@@ -22,7 +22,7 @@ func _fresh_db(dir: String = GameDB.DEFAULT_DIR, quiet := false) -> GameDB:
 func test_real_data_is_valid() -> void:
 	var db := _fresh_db()
 	check(db.errors.is_empty(), "data has no errors: %s" % [db.errors])
-	check_eq(db.faction_ids(), ["alliance", "federation"], "factions")
+	check_eq(db.faction_ids(), ["alliance", "federation", "rebels"], "factions")
 	for id in ALLIANCE_UNITS + FEDERATION_UNITS:
 		check(db.units.has(id), "unit exists: " + id)
 	for id in ALLIANCE_BUILDINGS + FEDERATION_BUILDINGS:

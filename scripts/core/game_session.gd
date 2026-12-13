@@ -38,7 +38,7 @@ const TICK_RATE := 30                # simulation steps per second (physics tick
 const TICK := 1.0 / TICK_RATE
 const SAVE_VERSION := 1
 const SAVE_FIELDS := ["tick", "sim_time", "_next_id", "_alert_times", "_low_power", "_power_check", "_defeat_check", "is_over",
-	"check_victory", "winner_team", "_obstructions_dirty", "_commander_check", "_strikes"]
+	"check_victory", "winner_team", "_obstructions_dirty", "_commander_check", "_strikes", "_rebel_check"]
 const NET_INTERVAL := 0.1            # seconds between the host's news to network clients (NetSync)
 const GRID_CELL := 9.0               # must cover the furthest two touching units can be apart (see test)
 const SEPARATION_ITERATIONS := 3
@@ -85,6 +85,7 @@ var is_over := false
 var check_victory := false                   # the real game turns this on; unit-only test setups leave it off
 var winner_team := -1
 var _commander_check := 0.0
+var _rebel_check := 0.0                      # Module 27: once a second, income and tunnel healing
 var _strikes: Array = []                     # airstrikes on their way: {at, player, power, pos, dir}
 var _pending_free_units: Array = []          # [building, unit_id]: spawned once the footprint is cut out             # Vector2i -> Array of obstacle dicts (static, built once)
 
@@ -291,7 +292,7 @@ func step(delta: float) -> void:
 			units.append(e)
 	for u in units:
 		u.tick(delta)
-	units = units.filter(func(u): return u.state != Unit.State.DEAD)
+	units = units.filter(func(u): return u.state != Unit.State.DEAD and u in entities)
 	_separate(units)
 	for u in units:
 		u.post_move(delta)
@@ -306,6 +307,7 @@ func step(delta: float) -> void:
 	for f in oil_fields:
 		f.animate(delta)
 	_check_power_alerts(delta)
+	_check_rebels(delta)
 	_check_commander(delta)
 	_check_strikes()
 	_check_defeat(delta)
@@ -1064,6 +1066,136 @@ func _restore_entity(d: Dictionary) -> Entity:
 	return e
 
 
+# ------------------------------------------------------------------ Rebels (Module 27): hijacking, tunnels, income
+
+func has_entity(e: Entity) -> bool:
+	return e in entities
+
+
+## Take an entity out of the game without it dying (no wreck, no losses counted): it went into a tunnel or
+## was taken over. Network clients see it as gone.
+func remove_quietly(e: Entity) -> void:
+	if e in entities:
+		entities.erase(e)
+		entity_removed.emit(e)
+	if e is Building:
+		_obstructions_dirty = true
+	e.queue_free()
+
+
+## Whether `u` can take over `t`: an enemy ground vehicle, alive, that isn't a building.
+func can_hijack(u: Unit, t: Entity) -> bool:
+	return u != null and u.has_ability("hijack") and t is Unit and t.is_alive() and t.player != null \
+			and t.player.is_enemy_of(u.player) and not t.is_infantry() and not t.is_flying()
+
+
+## The hijacker climbs in: the vehicle changes sides (same health, rank and spot) and the hijacker is used up.
+func hijack(u: Unit, t: Unit) -> Unit:
+	if not can_hijack(u, t) or replica:
+		return null
+	var victim := t.player
+	var stolen := spawn_unit(t.def_id, u.player, t.global_position, t.rotation.y)
+	if stolen == null:
+		return null
+	stolen.global_position = t.global_position
+	stolen.health = t.health
+	stolen.xp = t.xp
+	stolen.set_rank(t.rank)
+	stolen.give_order(Order.make(Order.Type.STOP))
+	victim.units_lost += 1
+	u.player.units_killed += 1
+	_add_command_value(u.player, float(t.def.get("cost", 0)))
+	send_alert(victim, "vehicle_stolen", t.global_position)
+	send_alert(u.player, "vehicle_hijacked", t.global_position)
+	remove_quietly(t)
+	remove_quietly(u)
+	return stolen
+
+
+func is_tunnel(b: Entity) -> bool:
+	return b is Building and b.def.get("tunnel", false)
+
+
+func tunnels_of(p: Player) -> Array[Building]:
+	var out: Array[Building] = []
+	for b in buildings_of(p, "", true):
+		if is_tunnel(b):
+			out.append(b)
+	return out
+
+
+func tunnel_capacity() -> int:
+	return int(GameData.rule("rebels.tunnel_capacity", 10))
+
+
+## Whether `u` can go into tunnel `b`: an own, finished tunnel with room; ground units only.
+func can_enter(u: Unit, b: Entity) -> bool:
+	return u != null and is_tunnel(b) and b.is_alive() and b.is_complete and b.player == u.player \
+			and not u.is_flying() and u.player.tunnel.size() < tunnel_capacity()
+
+
+## The unit goes into its player's tunnel network: kept as [unit id, health fraction, xp, rank], out of the game
+## until the player unloads any of their tunnels.
+func enter_tunnel(u: Unit, b: Building) -> bool:
+	if not can_enter(u, b) or replica:
+		return false
+	u.player.tunnel.append([u.def_id, u.health / u.max_health, u.xp, u.rank])
+	remove_quietly(u)
+	return true
+
+
+## Everyone in the network comes out at `b`. Returns the units.
+func unload_tunnel(b: Building) -> Array[Unit]:
+	var out: Array[Unit] = []
+	if not is_tunnel(b) or not b.is_alive() or not b.is_complete:
+		return out
+	var p := b.player
+	var front := b.part_position("Exit")
+	var exit := map.closest_walkable(front + (front - b.global_position).normalized() * 3.0) if map else front
+	for i in p.tunnel.size():
+		var rec: Array = p.tunnel[i]
+		# spread out in a ring in front of the exit
+		var ring := Vector3.ZERO if i == 0 else Vector3(cos(i * 2.4), 0, sin(i * 2.4)) * (1.5 + 0.35 * i)
+		var spot := map.closest_walkable(exit + ring) if map else exit + ring
+		var u := spawn_unit(rec[0], p, spot, b.rotation.y)
+		if u == null:
+			continue
+		u.health = maxf(u.max_health * float(rec[1]), 1.0)
+		u.xp = float(rec[2])
+		u.set_rank(int(rec[3]))
+		out.append(u)
+	p.tunnel = []
+	return out
+
+
+func _check_rebels(delta: float) -> void:
+	_rebel_check -= delta
+	if _rebel_check > 0.0 or replica:
+		return
+	_rebel_check += 1.0
+	var heal_rate := float(GameData.rule("rebels.tunnel_heal_per_second", 0.05))
+	for p in players:
+		var income := 0
+		var tunnels := 0
+		for b in buildings_of(p, "", true):
+			income += int(b.def.get("income", 0))
+			if is_tunnel(b):
+				tunnels += 1
+		if income > 0 and not p.defeated:
+			p.earn(income, false)
+		if p.tunnel.is_empty():
+			continue
+		if tunnels == 0:
+			# the last tunnel is gone: whoever was inside is lost
+			p.units_lost += p.tunnel.size()
+			p.tunnel = []
+			continue
+		var healed := []
+		for rec in p.tunnel:
+			healed.append([rec[0], minf(float(rec[1]) + heal_rate, 1.0), rec[2], rec[3]])
+		p.tunnel = healed
+
+
 # ------------------------------------------------------------------ network (Module 20, see NetSync)
 
 ## Host: what changed since the last call, for network clients. `cache` remembers what was sent (one per
@@ -1159,7 +1291,7 @@ func _apply_player(d: Dictionary) -> void:
 	var money := p.money
 	for f in Player.SAVE_FIELDS:
 		if d.has(f) and f != "is_local":
-			p.set(f, d[f].duplicate() if d[f] is Dictionary else d[f])
+			p.set(f, d[f].duplicate(true) if (d[f] is Dictionary or d[f] is Array) else d[f])
 	if p.money != money:
 		p.money_changed.emit(p)
 
@@ -1315,6 +1447,9 @@ func issue(cmd: Dictionary) -> Variant:
 			result = sell(b) if b else 0
 		"power":
 			result = use_power(p, String(cmd.get("power", "")), cmd.get("pos", Vector3.ZERO))
+		"unload":
+			var b := _own_building(p, cmd.get("building", 0))
+			result = unload_tunnel(b).size() if b else 0
 		_:
 			push_error("GameSession: unknown command '%s'" % cmd.get("type", ""))
 			return null
@@ -1335,7 +1470,7 @@ func _cmd_order(p: Player, cmd: Dictionary) -> bool:
 	var ids: Array = cmd.get("units", [])
 	var target := entity(int(cmd.get("target", 0)))
 	var type := int(cmd.get("order", Order.Type.NONE)) as Order.Type
-	if type in [Order.Type.ATTACK, Order.Type.REPAIR, Order.Type.BUILD] and target == null:
+	if type in [Order.Type.ATTACK, Order.Type.REPAIR, Order.Type.BUILD, Order.Type.HIJACK, Order.Type.ENTER] and target == null:
 		return false
 	var any := false
 	for i in ids.size():

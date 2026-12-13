@@ -235,9 +235,26 @@ func command(screen_pos: Vector2) -> void:
 				set_rally_point(b, g)
 		return
 	var target := pick(screen_pos)
+	if target and target is Unit and target.player and target.player.is_enemy_of(_local()):
+		var thieves := units.filter(func(u): return session.can_hijack(u, target))
+		if not thieves.is_empty():
+			_issue([thieves[0]], Order.Type.HIJACK, target.global_position, target)    # one is enough
+			_flash(target.global_position, Color(1.0, 0.6, 0.1))
+			var rest := units.filter(func(u): return u != thieves[0])
+			if not rest.is_empty():
+				var attackers := rest.filter(func(u): return u.can_attack_target(target))
+				if not attackers.is_empty():
+					_issue(attackers, Order.Type.ATTACK, target.global_position, target)
+			return
 	if target and target.player and target.player.is_enemy_of(_local()):
 		attack(target)
 		return
+	if target and session.is_tunnel(target) and target.player == _local() and target.is_complete:
+		var going := units.filter(func(u): return not u.is_flying())
+		if not going.is_empty():
+			_issue(going, Order.Type.ENTER, target.global_position, target)
+			_flash(target.global_position, Color(0.6, 0.9, 0.4))
+			return
 	if target and target.is_building() and target.player == _local() and not target.is_complete:
 		var builders := units.filter(func(u): return u.has_ability("build"))
 		if not builders.is_empty():

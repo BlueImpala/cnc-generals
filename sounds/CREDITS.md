@@ -132,6 +132,8 @@ No attribution is required; the authors are listed because it is kind. Built by 
 | `voice/announcer_alliance_unit_promoted.ogg` | "Unit promoted." (voice af_sarah) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
 | `voice/announcer_alliance_unit_ready.ogg` | "Unit ready." (voice af_sarah) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
 | `voice/announcer_alliance_units_attacked.ogg` | "Our units are under attack." (voice af_sarah) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/announcer_alliance_vehicle_hijacked.ogg` | "Vehicle hijacked." (voice af_sarah) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/announcer_alliance_vehicle_stolen.ogg` | "Warning. One of our vehicles was stolen." (voice af_sarah) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
 | `voice/announcer_alliance_victory.ogg` | "Mission accomplished." (voice af_sarah) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
 | `voice/announcer_federation_airstrike_inbound.ogg` | "Airstrike inbound." (voice bf_isabella) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
 | `voice/announcer_federation_base_attacked.ogg` | "Our base is under attack." (voice bf_isabella) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
@@ -149,7 +151,28 @@ No attribution is required; the authors are listed because it is kind. Built by 
 | `voice/announcer_federation_unit_promoted.ogg` | "Unit promoted." (voice bf_isabella) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
 | `voice/announcer_federation_unit_ready.ogg` | "Unit ready." (voice bf_isabella) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
 | `voice/announcer_federation_units_attacked.ogg` | "Our units are under attack." (voice bf_isabella) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/announcer_federation_vehicle_hijacked.ogg` | "Vehicle hijacked." (voice bf_isabella) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/announcer_federation_vehicle_stolen.ogg` | "Warning. One of our vehicles was stolen." (voice bf_isabella) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
 | `voice/announcer_federation_victory.ogg` | "Mission accomplished." (voice bf_isabella) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/announcer_rebels_airstrike_inbound.ogg` | "Airstrike inbound." (voice af_nicole) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/announcer_rebels_base_attacked.ogg` | "Our base is under attack." (voice af_nicole) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/announcer_rebels_building.ogg` | "Building." (voice af_nicole) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/announcer_rebels_building_lost.ogg` | "Building lost." (voice af_nicole) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/announcer_rebels_command_point.ogg` | "Command point available." (voice af_nicole) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/announcer_rebels_construction_complete.ogg` | "Construction complete." (voice af_nicole) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/announcer_rebels_defeat.ogg` | "Mission failed." (voice af_nicole) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/announcer_rebels_enemy_airstrike.ogg` | "Warning. Enemy airstrike incoming." (voice af_nicole) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/announcer_rebels_insufficient_funds.ogg` | "Insufficient funds." (voice af_nicole) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/announcer_rebels_low_power.ogg` | "Low power." (voice af_nicole) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/announcer_rebels_player_defeated.ogg` | "A player has been defeated." (voice af_nicole) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/announcer_rebels_training.ogg` | "Training." (voice af_nicole) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/announcer_rebels_unit_lost.ogg` | "Unit lost." (voice af_nicole) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/announcer_rebels_unit_promoted.ogg` | "Unit promoted." (voice af_nicole) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/announcer_rebels_unit_ready.ogg` | "Unit ready." (voice af_nicole) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/announcer_rebels_units_attacked.ogg` | "Our units are under attack." (voice af_nicole) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/announcer_rebels_vehicle_hijacked.ogg` | "Vehicle hijacked." (voice af_nicole) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/announcer_rebels_vehicle_stolen.ogg` | "Warning. One of our vehicles was stolen." (voice af_nicole) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/announcer_rebels_victory.ogg` | "Mission accomplished." (voice af_nicole) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
 | `voice/fd_builder_attack_1.ogg` | "We build, comrade!" (voice bm_lewis) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
 | `voice/fd_builder_attack_2.ogg` | "Moving." (voice bm_lewis) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
 | `voice/fd_builder_attack_3.ogg` | "As you wish." (voice bm_lewis) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
@@ -213,3 +236,66 @@ No attribution is required; the authors are listed because it is kind. Built by 
 | `voice/fd_siege_tank_select_1.ogg` | "Siege gun." (voice bm_lewis) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
 | `voice/fd_siege_tank_select_2.ogg` | "Long range ready." (voice bm_lewis) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
 | `voice/fd_siege_tank_select_3.ogg` | "Give me a target." (voice bm_lewis) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/rb_builder_attack_1.ogg` | "I fix, not fight!" (voice am_fenrir) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/rb_builder_attack_2.ogg` | "No guns here!" (voice am_fenrir) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/rb_builder_attack_3.ogg` | "Find someone else!" (voice am_fenrir) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/rb_builder_move_1.ogg` | "On my way." (voice am_fenrir) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/rb_builder_move_2.ogg` | "Driving." (voice am_fenrir) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/rb_builder_move_3.ogg` | "Okay, okay." (voice am_fenrir) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/rb_builder_select_1.ogg` | "Worker here." (voice am_fenrir) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/rb_builder_select_2.ogg` | "What do we build?" (voice am_fenrir) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/rb_builder_select_3.ogg` | "Got tools, got time." (voice am_fenrir) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/rb_hijacker_attack_1.ogg` | "That one is mine!" (voice am_puck) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/rb_hijacker_attack_2.ogg` | "Keys, please." (voice am_puck) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/rb_hijacker_attack_3.ogg` | "I'm taking it." (voice am_puck) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/rb_hijacker_move_1.ogg` | "Quietly." (voice am_puck) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/rb_hijacker_move_2.ogg` | "Slipping through." (voice am_puck) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/rb_hijacker_move_3.ogg` | "Nobody sees me." (voice am_puck) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/rb_hijacker_select_1.ogg` | "Hijacker." (voice am_puck) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/rb_hijacker_select_2.ogg` | "Nice ride you have." (voice am_puck) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/rb_hijacker_select_3.ogg` | "I need a vehicle." (voice am_puck) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/rb_militia_attack_1.ogg` | "Get them!" (voice am_santa) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/rb_militia_attack_2.ogg` | "Fire!" (voice am_santa) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/rb_militia_attack_3.ogg` | "For the cause!" (voice am_santa) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/rb_militia_move_1.ogg` | "Moving!" (voice am_santa) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/rb_militia_move_2.ogg` | "Go, go!" (voice am_santa) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/rb_militia_move_3.ogg` | "Quickly!" (voice am_santa) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/rb_militia_select_1.ogg` | "Militia ready." (voice am_santa) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/rb_militia_select_2.ogg` | "For freedom!" (voice am_santa) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/rb_militia_select_3.ogg` | "We are here." (voice am_santa) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/rb_oil_truck_attack_1.ogg` | "I carry oil!" (voice am_fenrir) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/rb_oil_truck_attack_2.ogg` | "Not my job!" (voice am_fenrir) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/rb_oil_truck_attack_3.ogg` | "Too heavy to fight!" (voice am_fenrir) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/rb_oil_truck_move_1.ogg` | "Going." (voice am_fenrir) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/rb_oil_truck_move_2.ogg` | "Rolling out." (voice am_fenrir) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/rb_oil_truck_move_3.ogg` | "Yes, boss." (voice am_fenrir) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/rb_oil_truck_select_1.ogg` | "Scavenger truck." (voice am_fenrir) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/rb_oil_truck_select_2.ogg` | "Oil is money." (voice am_fenrir) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/rb_oil_truck_select_3.ogg` | "Barrels ready." (voice am_fenrir) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/rb_quad_cannon_attack_1.ogg` | "Fill the sky!" (voice am_fenrir) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/rb_quad_cannon_attack_2.ogg` | "Shoot it down!" (voice am_fenrir) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/rb_quad_cannon_attack_3.ogg` | "Firing all four!" (voice am_fenrir) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/rb_quad_cannon_move_1.ogg` | "Moving." (voice am_fenrir) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/rb_quad_cannon_move_2.ogg` | "Rolling." (voice am_fenrir) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/rb_quad_cannon_move_3.ogg` | "On the way." (voice am_fenrir) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/rb_quad_cannon_select_1.ogg` | "Quad cannon." (voice am_fenrir) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/rb_quad_cannon_select_2.ogg` | "Watching the sky." (voice am_fenrir) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/rb_quad_cannon_select_3.ogg` | "Four barrels ready." (voice am_fenrir) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/rb_rpg_team_attack_1.ogg` | "Rocket away!" (voice am_fenrir) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/rb_rpg_team_attack_2.ogg` | "Hit it!" (voice am_fenrir) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/rb_rpg_team_attack_3.ogg` | "Burn the armor!" (voice am_fenrir) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/rb_rpg_team_move_1.ogg` | "Moving out." (voice am_fenrir) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/rb_rpg_team_move_2.ogg` | "Right away." (voice am_fenrir) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/rb_rpg_team_move_3.ogg` | "Going." (voice am_fenrir) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/rb_rpg_team_select_1.ogg` | "RPG ready." (voice am_fenrir) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/rb_rpg_team_select_2.ogg` | "Show me a tank." (voice am_fenrir) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/rb_rpg_team_select_3.ogg` | "Rockets loaded." (voice am_fenrir) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/rb_technical_attack_1.ogg` | "Light them up!" (voice am_santa) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/rb_technical_attack_2.ogg` | "Shoot, shoot!" (voice am_santa) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/rb_technical_attack_3.ogg` | "Open fire!" (voice am_santa) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/rb_technical_move_1.ogg` | "Hold on!" (voice am_santa) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/rb_technical_move_2.ogg` | "Full speed!" (voice am_santa) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/rb_technical_move_3.ogg` | "Driving!" (voice am_santa) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/rb_technical_select_1.ogg` | "Technical ready." (voice am_santa) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/rb_technical_select_2.ogg` | "Fast and loud." (voice am_santa) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/rb_technical_select_3.ogg` | "Gunner up." (voice am_santa) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |

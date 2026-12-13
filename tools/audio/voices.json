@@ -14,11 +14,19 @@
 		"fd_flame_trooper":      {"voice": "bm_daniel",  "speed": 1.1,  "select": ["Flame trooper.", "Tanks are full.", "Need something burned?"], "move": ["Moving.", "Advancing.", "Yes."], "attack": ["Burn them!", "Torching!", "Fire!"]},
 		"fd_heavy_tank":         {"voice": "bm_george",  "speed": 0.95, "select": ["Heavy tank.", "Armor ready.", "Steel and fire."], "move": ["Advancing.", "Moving.", "Understood."], "attack": ["Crush them!", "Firing!", "Target destroyed soon."]},
 		"fd_siege_tank":         {"voice": "bm_lewis",   "speed": 1.0,  "select": ["Siege gun.", "Long range ready.", "Give me a target."], "move": ["Repositioning.", "Moving.", "Very well."], "attack": ["Shelling!", "Fire for effect!", "Bombarding!"]},
-		"fd_flak_truck":         {"voice": "bm_fable",   "speed": 1.05, "select": ["Flak truck.", "Watching the skies.", "Anti air ready."], "move": ["Driving.", "Moving.", "Right."], "attack": ["Flak up!", "Shoot them down!", "Firing!"]}
+		"fd_flak_truck":         {"voice": "bm_fable",   "speed": 1.05, "select": ["Flak truck.", "Watching the skies.", "Anti air ready."], "move": ["Driving.", "Moving.", "Right."], "attack": ["Flak up!", "Shoot them down!", "Firing!"]},
+		"rb_builder":         {"voice": "am_fenrir",  "speed": 1.1,  "select": ["Worker here.", "What do we build?", "Got tools, got time."], "move": ["On my way.", "Driving.", "Okay, okay."], "attack": ["I fix, not fight!", "No guns here!", "Find someone else!"]},
+		"rb_oil_truck":       {"voice": "am_fenrir",  "speed": 1.05, "select": ["Scavenger truck.", "Oil is money.", "Barrels ready."], "move": ["Going.", "Rolling out.", "Yes, boss."], "attack": ["I carry oil!", "Not my job!", "Too heavy to fight!"]},
+		"rb_militia":         {"voice": "am_santa",   "speed": 1.15, "select": ["Militia ready.", "For freedom!", "We are here."], "move": ["Moving!", "Go, go!", "Quickly!"], "attack": ["Get them!", "Fire!", "For the cause!"]},
+		"rb_rpg_team":        {"voice": "am_fenrir",  "speed": 1.1,  "select": ["RPG ready.", "Show me a tank.", "Rockets loaded."], "move": ["Moving out.", "Right away.", "Going."], "attack": ["Rocket away!", "Hit it!", "Burn the armor!"]},
+		"rb_hijacker":        {"voice": "am_puck",    "speed": 1.15, "select": ["Hijacker.", "Nice ride you have.", "I need a vehicle."], "move": ["Quietly.", "Slipping through.", "Nobody sees me."], "attack": ["That one is mine!", "Keys, please.", "I'm taking it."]},
+		"rb_technical":       {"voice": "am_santa",   "speed": 1.15, "select": ["Technical ready.", "Fast and loud.", "Gunner up."], "move": ["Hold on!", "Full speed!", "Driving!"], "attack": ["Light them up!", "Shoot, shoot!", "Open fire!"]},
+		"rb_quad_cannon":     {"voice": "am_fenrir",  "speed": 1.0,  "select": ["Quad cannon.", "Watching the sky.", "Four barrels ready."], "move": ["Moving.", "Rolling.", "On the way."], "attack": ["Fill the sky!", "Shoot it down!", "Firing all four!"]}
 	},
 	"announcers": {
 		"alliance":   {"voice": "af_sarah",    "speed": 1.0},
-		"federation": {"voice": "bf_isabella", "speed": 1.0}
+		"federation": {"voice": "bf_isabella", "speed": 1.0},
+		"rebels":     {"voice": "af_nicole",   "speed": 1.05}
 	},
 	"announcer_lines": {
 		"construction_complete": "Construction complete.",
@@ -37,6 +45,8 @@
 		"unit_promoted":         "Unit promoted.",
 		"command_point":         "Command point available.",
 		"airstrike_inbound":     "Airstrike inbound.",
-		"enemy_airstrike":       "Warning. Enemy airstrike incoming."
+		"enemy_airstrike":       "Warning. Enemy airstrike incoming.",
+		"vehicle_hijacked":      "Vehicle hijacked.",
+		"vehicle_stolen":        "Warning. One of our vehicles was stolen."
 	}
 }

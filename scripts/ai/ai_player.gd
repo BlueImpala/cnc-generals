@@ -10,18 +10,24 @@ extends RefCounted
 ##            point and attacks in waves that grow over time; pulls everything back to defend the base
 ##   Powers   (Module 26) airstrikes on the richest group of enemies, field repair where its forces are hurt,
 ##            a supply drop when broke, a recon sweep ahead of its attack; saves up for the airstrike
+##   Rebels   (Module 27) keeps a few Hijackers that steal enemy vehicles near them; builds a Black Market
+##            and Tunnels (factions without Power Plants skip the power checks)
 ##   Team     with teammates (Module 21): attacks what an allied computer's wave is attacking, joins an
 ##            ally's wave early with a smaller one, and sends its home army to a teammate's base under attack
 
 const DIFFICULTY := {
-	"easy":   {"think": 2.5, "trucks": 1, "builders": 1, "first_wave": 420.0, "wave": 5, "wave_growth": 1, "queue": 1, "defenses": 1},
-	"normal": {"think": 1.0, "trucks": 2, "builders": 1, "first_wave": 270.0, "wave": 8, "wave_growth": 2, "queue": 2, "defenses": 2},
-	"hard":   {"think": 0.5, "trucks": 3, "builders": 2, "first_wave": 200.0, "wave": 8, "wave_growth": 3, "queue": 2, "defenses": 3},
+	"easy":   {"think": 2.5, "trucks": 1, "builders": 1, "first_wave": 420.0, "wave": 5, "wave_growth": 1, "queue": 1, "defenses": 1, "hijackers": 0},
+	"normal": {"think": 1.0, "trucks": 2, "builders": 1, "first_wave": 270.0, "wave": 8, "wave_growth": 2, "queue": 2, "defenses": 2, "hijackers": 2},
+	"hard":   {"think": 0.5, "trucks": 3, "builders": 2, "first_wave": 200.0, "wave": 8, "wave_growth": 3, "queue": 2, "defenses": 3, "hijackers": 3},
 }
 ## Build order by building name (the faction prefix is added); entries the faction doesn't have are skipped.
 ## Counts are cumulative: the second "power_plant" means "have two".
 const BUILD_ORDER := ["power_plant", "refinery", "barracks", "power_plant", "war_factory", "refinery",
-	"DEFENSE", "helipad", "power_plant", "war_factory", "DEFENSE", "power_plant", "DEFENSE", "barracks"]
+	"DEFENSE", "helipad", "black_market", "power_plant", "war_factory", "tunnel", "DEFENSE", "power_plant", "DEFENSE",
+	"barracks", "tunnel"]
+const HIJACK_RANGE := 70.0
+const COUNTER_BASE := 0.3
+const REFERENCE_UNIT_COST := 680.0  # average fighting unit cost of the Alliance and the Federation           # unit choice weight = this + how well it hurts the enemy army          # hijackers go after enemy vehicles this close
 const BASE_RADIUS := 45.0           # enemies this close to the HQ mean the base is under attack
 const MAX_TRUCKS := 5
 const CORE_STEPS := 5               # the first build order steps get money before the army
@@ -87,6 +93,7 @@ func tick(delta: float) -> void:
 	_manage_trucks()
 	_manage_production()
 	_manage_army()
+	_manage_hijackers()
 	_manage_powers()
 
 
@@ -185,7 +192,7 @@ func next_building() -> String:
 				continue
 		want[id] = want.get(id, 0) + 1
 		if _count(id) < want[id]:
-			if id != _id("power_plant"):
+			if _id("power_plant") != "" and id != _id("power_plant"):
 				var after: int = pw.x - pw.y + sites_power + int(GameData.building(id).get("power", 0))
 				if after < POWER_MARGIN and _count(_id("power_plant")) == _count(_id("power_plant"), false):
 					return _id("power_plant")
@@ -294,9 +301,15 @@ func _reserve() -> int:
 
 func _manage_production() -> void:
 	var enemy_air := 0
+	var enemy_armor := {}                # armor type -> how many enemy units have it
+	var enemy_units := 0
 	for e in session.entities:
-		if e is Unit and e.player and e.player.is_enemy_of(player) and e.is_flying():
-			enemy_air += 1
+		if e is Unit and e.player and e.player.is_enemy_of(player) and e.can_attack():
+			if e.is_flying():
+				enemy_air += 1
+			var a: String = e.def.get("armor", "")
+			enemy_armor[a] = enemy_armor.get(a, 0) + 1
+			enemy_units += 1
 	var mine := army()
 	var reserve := _reserve()
 	var factories := session.buildings_of(player, "production", true)
@@ -320,6 +333,9 @@ func _manage_production() -> void:
 				var anti_air: bool = d["weapons"].any(func(w): return "air" in GameData.weapon(w).get("targets", []))
 				if anti_air:
 					weight = 3.0 if enemy_air >= 2 else 0.5
+				# favour what hurts the enemy's army most (Module 27)
+				if enemy_units >= 4:
+					weight *= COUNTER_BASE + _effectiveness(d, enemy_armor, enemy_units)
 				var have := 0
 				for u in mine:
 					if u.def_id == id:
@@ -334,6 +350,15 @@ func _manage_production() -> void:
 		if best == "" or player.money - reserve < int(GameData.unit(best).get("cost", 0)):
 			return
 		_train(best_b, best)
+
+
+## How hard a unit's main weapon hits the enemy army on average (1 = full damage against everything).
+func _effectiveness(d: Dictionary, armor: Dictionary, total: int) -> float:
+	var w := GameData.weapon(d["weapons"][0])
+	var sum := 0.0
+	for a in armor:
+		sum += GameData.multiplier(w.get("type", ""), a) * armor[a]
+	return sum / maxf(total, 1.0)
 
 
 func _enemies_near(p: Vector3, r: float) -> Array[Entity]:
@@ -402,7 +427,19 @@ func ally_under_attack() -> Vector3:
 
 
 func wave_size() -> int:
-	return int(settings["wave"]) + waves_sent * int(settings["wave_growth"])
+	return roundi((int(settings["wave"]) + waves_sent * int(settings["wave_growth"])) * _cheapness())
+
+
+## Factions with cheap units (Rebels) attack with more of them: wave sizes scale with REFERENCE_UNIT_COST
+## over the faction's average fighting unit cost (about 1 for the Alliance and the Federation).
+func _cheapness() -> float:
+	var total := 0.0
+	var n := 0
+	for d in GameData.units_of(player.faction_id):
+		if not d.get("weapons", []).is_empty():
+			total += float(d.get("cost", 0))
+			n += 1
+	return clampf(REFERENCE_UNIT_COST / (total / n), 0.75, 2.0) if n > 0 and total > 0.0 else 1.0
 
 
 func _manage_army() -> void:
@@ -464,6 +501,59 @@ func _manage_army() -> void:
 			for u in wave_units:
 				_order([u], Order.Type.ATTACK_MOVE, target.global_position)
 			_note("wave %d: %d units -> %s%s" % [waves_sent, wave_units.size(), target.def_id, " (with ally)" if joining else ""])
+
+
+# ------------------------------------------------------------------ hijackers (Module 27)
+
+func hijackers() -> Array[Unit]:
+	return _units_where(func(u): return u.has_ability("hijack"))
+
+
+func _manage_hijackers() -> void:
+	var kind := ""
+	for d in GameData.units_of(player.faction_id):
+		if "hijack" in d.get("abilities", []):
+			kind = d["id"]
+	if kind == "" or int(settings["hijackers"]) <= 0:
+		return
+	var mine := hijackers()
+	var queued := 0
+	var barracks: Building = null
+	for b in session.buildings_of(player, "production", true):
+		queued += b.queue.count(kind)
+		if barracks == null and session.production_problem(b, kind) == "":
+			barracks = b
+	if mine.size() + queued < int(settings["hijackers"]) and barracks and army().size() >= 4 \
+			and player.money - _reserve() >= int(GameData.unit(kind).get("cost", 0)):
+		if _train(barracks, kind) == "":
+			_note("train hijacker")
+	var taken := {}
+	for h in mine:
+		if h.order.type == Order.Type.HIJACK and is_instance_valid(h.order.target):
+			taken[h.order.target] = true
+	for h in mine:
+		if h.order.type == Order.Type.HIJACK:
+			continue
+		var best: Unit = null
+		var best_d := HIJACK_RANGE
+		for u in session.units_near(h.global_position, HIJACK_RANGE):
+			if taken.has(u) or not session.can_hijack(h, u):
+				continue
+			var d := u.global_position.distance_to(h.global_position)
+			if d < best_d:
+				best_d = d
+				best = u
+		if best:
+			taken[best] = true
+			_order([h], Order.Type.HIJACK, best.global_position, best)
+			_note("hijack %s" % best.def_id)
+		elif h.order.type == Order.Type.NONE:
+			# tag along behind the attack, or wait with the army
+			var follow := _staging
+			if not wave_units.is_empty() and is_instance_valid(wave_units[0]):
+				follow = wave_units[0].global_position - _toward * 8.0
+			if h.global_position.distance_to(follow) > 15.0:
+				_order([h], Order.Type.MOVE, session.map.closest_walkable(follow))
 
 
 # ------------------------------------------------------------------ commander powers (Module 26)

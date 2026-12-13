@@ -4,6 +4,7 @@ extends PanelContainer
 ##   Units                Attack-move / Stop / Guard buttons
 ##   Builder selected     a button for every building (greyed out, with the reason, when not possible)
 ##   Production building  buttons to train units (left click queues, right click cancels) and the queue
+##   Tunnel (Module 27)   Unload: everyone in the tunnel network comes out here
 ##   Any own building     Sell
 ## Every build/train button has a letter hotkey, shown in brackets.
 
@@ -12,7 +13,7 @@ signal trained(unit_id: String)      # a unit was queued
 
 const REFRESH := 0.2
 ## Keys already used by the camera, orders and menus; button hotkeys never take these.
-const RESERVED := "WASDQEFXGHPR"
+const RESERVED := "WASDQEFXGHPRU"
 
 var session: GameSession
 var selection: SelectionManager
@@ -22,6 +23,7 @@ var _status: Label
 var _grid: GridContainer
 var _orders: HBoxContainer
 var _sell: Button
+var _unload: Button
 var _key := ""                       # what the buttons were built for
 var _timer := 0.0
 
@@ -52,6 +54,12 @@ func _ready() -> void:
 		b.focus_mode = Control.FOCUS_NONE
 		b.pressed.connect(spec[1])
 		_orders.add_child(b)
+	_unload = Button.new()
+	_unload.name = "Unload"
+	_unload.text = "Unload [U]"
+	_unload.focus_mode = Control.FOCUS_NONE
+	_unload.pressed.connect(unload)
+	_orders.add_child(_unload)
 	_sell = Button.new()
 	_sell.text = "Sell"
 	_sell.focus_mode = Control.FOCUS_NONE
@@ -110,7 +118,8 @@ func _refresh(rebuild: bool) -> void:
 			_grid.add_child(btn)
 	_orders.visible = not units.is_empty() or b != null
 	for c in _orders.get_children():
-		c.visible = (c == _sell) == (b != null)
+		c.visible = (c == _sell or c == _unload) == (b != null)
+	_unload.visible = b != null and session.is_tunnel(b)
 	_update_states(builders, b, units)
 
 
@@ -170,6 +179,10 @@ func _update_states(builders: Array[Unit], b: Building, units: Array[Unit]) -> v
 				"  (low power: half speed)" if session.is_low_power(me) else ""]
 	elif b.is_production():
 		_status.text = "Train units. Right click the ground to set the rally point."
+	elif session.is_tunnel(b):
+		_status.text = "Tunnel network: %d / %d inside. Right click a tunnel with units selected to send them in." \
+				% [me.tunnel.size(), session.tunnel_capacity()]
+		_unload.disabled = me.tunnel.is_empty()
 	elif b.is_defense() and not b.is_powered():
 		_status.text = "Offline: not enough power"
 	else:
@@ -212,6 +225,21 @@ func _on_train_input(event: InputEvent, id: String) -> void:
 			if i >= 0:
 				session.issue(Command.cancel(session.local_player, b, i))
 				_refresh(false)
+
+
+## Tunnel selected: everyone in the network comes out of it.
+func unload() -> void:
+	var b := selection.selected_building()
+	if b and session.is_tunnel(b) and b.is_complete:
+		var n: Variant = session.issue(Command.unload(session.local_player, b))
+		if n is int and n == 0:
+			message.emit("The tunnel network is empty")
+
+
+func _unhandled_key_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_U and _unload.visible:
+		unload()
+		get_viewport().set_input_as_handled()
 
 
 func _on_sell() -> void:

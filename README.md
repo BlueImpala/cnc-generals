@@ -28,7 +28,8 @@ tools/build_sounds.sh   # rebuild sounds/ (CC0 effects and music from pinned sou
 tools/run_tests.sh      # run all tests headless (non-zero exit on failure)
 tools/screenshot.sh     # render frames to .screenshots/ under a virtual display (RENDERER=vulkan for Forward+)
 tools/stats_report.sh   # regenerate docs/STATS.md from the data files
-tools/gallery.sh units  # render a model gallery (units | buildings | props, optional :alliance / :federation)
+tools/gallery.sh units  # render a model gallery (units | buildings | props, optional :alliance / :federation / :rebels)
+tools/balance.sh        # computer-vs-computer games for every faction pairing on every map (options in tools/balance.gd)
 .tools/godot/Godot_v4.5-stable_linux.x86_64 --headless --path . --script res://tools/setup_input.gd  # rewrite the input map
 ```
 
@@ -82,6 +83,28 @@ every file. To change a line or a sound, edit those JSON files and rebuild (`too
   on the richest group of enemies, repairs where its forces are hurt, supply drops when broke, recon sweeps
   ahead of its attacks.
 
+## Factions
+| Faction | Style | Units (besides Builder and Oil Truck) | Special |
+|---------|-------|----------------------------------------|---------|
+| Alliance | Precise, high-tech | Marine, Missile Trooper, Hunter Tank, Rocket Artillery, Attack Helicopter | Helicopters |
+| Federation | Heavy armor and artillery | Conscript, Flame Trooper, Heavy Tank, Siege Tank, Flak Truck | Bunkers |
+| Rebels | Cheap, fast, sneaky | Militia, RPG Team, Hijacker, Technical, Quad Cannon | No power needed; Hijackers; Tunnel Network; Black Market |
+
+**Rebels** (Module 27, `data/factions/rebels.json`):
+- **No power:** none of their buildings use power, so they have no Power Plants and never run low.
+- **Hijacker:** select one and right click an enemy vehicle (not aircraft). It runs over and takes the vehicle,
+  which keeps its health and rank; the hijacker is used up. Both sides hear about it.
+- **Tunnel Network:** select units and right click an own Tunnel to send them in (up to 10 in the whole
+  network, `rules.json` → `rebels`). Inside they heal 5% a second. Select any Tunnel and press **Unload [U]**:
+  everyone comes out there. If the last Tunnel is destroyed, everyone inside is lost.
+- **Black Market:** pays $6 a second once built.
+- The computer plays them too: it keeps a few Hijackers that go after enemy vehicles near them, and builds a
+  Black Market and Tunnels (it doesn't use the tunnels to move troops yet).
+
+Balance check (`tools/balance.sh`): Normal computer vs Normal computer, each pairing on all four maps, both
+sides, several seeds; every faction has to win at least 40% against each other faction (see PLAN.md for the
+latest numbers).
+
 ## Simulation, commands and saves
 The match runs in `GameSession` on a fixed **30 Hz tick** (`GameSession.TICK`). Units, buildings and shots are
 drawn interpolated between ticks. Every entity has a stable `entity_id`.
@@ -126,7 +149,10 @@ missing fields, unreachable tech, incomplete damage chart). Errors are printed w
 - Damage dealt = weapon damage × `damage_chart[weapon type][armor type]` %.
 - Edit a JSON file, then press **F5** in the running game to reload it, and run `tools/stats_report.sh`
   to see the new stats and 1v1 matchups in `docs/STATS.md`.
-- Add a faction by adding a file in `data/factions/`. Ids use a faction prefix (`al_`, `fd_`).
+- Add a faction by adding a file in `data/factions/`. Ids use a faction prefix (`al_`, `fd_`, `rb_`).
+- Optional building fields: `"tunnel": true` (part of the player's tunnel network), `"income": n` (credits a
+  second). Optional unit ability `"hijack"`. Rockets and artillery shells only hurt through splash, so the
+  checker refuses one with `splash` 0.
 
 ## Maps
 A map is a JSON file in `data/maps/` plus a tiny scene in `scenes/maps/` that points to it. At load time
@@ -177,7 +203,8 @@ Base testing: `-- base` starts with a built Alliance base, a Helipad going up an
 | Zoom | Mouse wheel, Page Up / Page Down |
 | Jump to base | H |
 | Select | Left click, drag a box; Shift adds/removes; double-click selects that type on screen |
-| Order | Right click: enemy = attack, oil field = harvest (oil trucks), own construction site / damaged building = build / repair (builders), ground = move |
+| Order | Right click: enemy = attack (Hijacker + enemy vehicle = hijack it), oil field = harvest (oil trucks), own construction site / damaged building = build / repair (builders), own Tunnel = go in, ground = move |
+| Tunnel Network (Rebels) | Select a Tunnel, Unload [U]: everyone inside comes out there |
 | Build | Select a Builder, pick a building in the bottom panel (or press its letter, shown in brackets), click to place (green = OK, red = blocked). To turn it: hold the left button and drag toward where its front should face, then let go; or press R (90° steps). Shift keeps placing, right click / Esc cancels. A hint at the top of the screen lists these while placing |
 | Train units | Select a Barracks / War Factory / Helipad / HQ / Refinery: left click a unit (or its letter) to queue it, right click to cancel; right click the ground to set the rally point |
 | Sell | Select an own building, press Sell (half the cost back; construction sites give everything back) |

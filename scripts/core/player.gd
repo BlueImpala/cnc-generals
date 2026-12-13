@@ -26,6 +26,7 @@ var cp_time := 0.0          # seconds towards the next free point
 var cp_value := 0.0         # enemy value destroyed towards the next point
 var power_ready := {}       # power id -> sim_time it can be used again
 var powers_used := 0
+var tunnel: Array = []          # Module 27: units inside the tunnel network: [unit id, health fraction, xp, rank]
 
 signal money_changed(player: Player)
 
@@ -44,14 +45,14 @@ func _init(p_id: int, p_name: String, p_faction: String, p_team: int, p_local :=
 
 const SAVE_FIELDS := ["name", "faction_id", "color", "team", "is_local", "is_ai", "money", "income_total", "spent_total",
 	"units_built", "units_lost", "units_killed", "buildings_built", "buildings_lost", "buildings_destroyed", "defeated",
-	"command_points", "cp_time", "cp_value", "power_ready", "powers_used"]
+	"command_points", "cp_time", "cp_value", "power_ready", "powers_used", "tunnel"]
 
 
 func save_state() -> Dictionary:
 	var d := {"id": id}
 	for f in SAVE_FIELDS:
 		var v: Variant = get(f)
-		d[f] = v.duplicate() if v is Dictionary else v     # a copy, so changes later can be told apart
+		d[f] = v.duplicate(true) if (v is Dictionary or v is Array) else v     # a copy, so changes later can be told apart
 	return d
 
 
@@ -59,7 +60,7 @@ static func from_state(d: Dictionary) -> Player:
 	var p := Player.new(d["id"], d["name"], d["faction_id"], d["team"], d["is_local"])
 	for f in SAVE_FIELDS:
 		if d.has(f):
-			p.set(f, d[f].duplicate() if d[f] is Dictionary else d[f])
+			p.set(f, d[f].duplicate(true) if (d[f] is Dictionary or d[f] is Array) else d[f])
 	return p
 
 
