@@ -73,6 +73,7 @@ var _anchor := Vector3.ZERO         # where an idle unit stands; it returns here
 var _retaliating := false
 var _chasing := false
 var _crashed := false
+var _mark_pos := Vector3.INF        # where the last track mark ended (vehicles)
 var _repair_money := 0.0            # repair cost owed but not yet paid (paid in whole credits)
 
 
@@ -662,6 +663,25 @@ func _animate(delta: float) -> void:
 		rotor.rotate_object_local(Vector3.UP, 28.0 * delta)
 	if tail_rotor:
 		tail_rotor.rotate_object_local(Vector3.UP, 40.0 * delta)
+	_leave_tracks()
+
+
+## Vehicles print tracks or tire marks on the ground as they drive (presentation only).
+func _leave_tracks() -> void:
+	var move: String = def.get("movement", "")
+	if move != "tracks" and move != "wheels":
+		return
+	var p := global_position
+	if _mark_pos == Vector3.INF or _mark_pos.distance_squared_to(p) > 25.0:
+		_mark_pos = p
+		return
+	if _mark_pos.distance_squared_to(p) < 0.8 * 0.8:
+		return
+	var fx := _effects()
+	if fx:
+		var tracked := move == "tracks"
+		fx.track(_mark_pos, p, radius * (0.95 if tracked else 0.85), 0.5 if tracked else 0.3, tracked)
+	_mark_pos = p
 
 
 func _update_state() -> void:
@@ -710,6 +730,7 @@ func die() -> void:
 		else:
 			fx.explosion(center(), 0.8 + radius * 0.3)
 			fx.burning(self, Vector3(0, height * 0.6, 0), death_time() * 0.8, radius * 0.6)
+			fx.stain(global_position, radius * 1.3)
 	died.emit(self)
 	state_changed.emit(self)
 
@@ -742,6 +763,7 @@ func _tick_death(delta: float) -> void:
 			if fx:
 				fx.explosion(global_position, 1.3)
 				fx.burning(self, Vector3(0, 1.0, 0), death_time() * 0.8, 1.2)
+				fx.stain(global_position, 3.0)
 		return
 	_death_timer += delta
 	if is_infantry():

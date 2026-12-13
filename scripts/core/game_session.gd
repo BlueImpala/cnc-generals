@@ -64,6 +64,7 @@ func _ready() -> void:
 
 func setup(p_map: GameMap, p_players: Array[Player]) -> void:
 	map = p_map
+	effects.marks = map.ground_marks
 	rng.seed = 20261212
 	players = p_players
 	for p in players:
@@ -424,6 +425,7 @@ func resolve_hit(p: Projectile) -> void:
 			effects.spark(point)
 		"flame":
 			effects.spark(point)
+			effects.scorch(point, 1.2)
 		"shell":
 			effects.explosion(point, 1.5 if not p.homing else 0.8)
 		"rocket":

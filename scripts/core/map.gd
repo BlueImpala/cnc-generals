@@ -11,6 +11,8 @@ signal navigation_changed      # after buildings were added/removed and the navm
 const NAV_AGENT_RADIUS := 1.0
 const NAV_MAX_SLOPE := 35.0
 const PROP_DIR := "res://models/props/"
+const TERRAIN_ALBEDO := "res://textures/terrain/terrain_albedo.png"
+const TERRAIN_NORMAL := "res://textures/terrain/terrain_normal.png"
 
 @export_file("*.json") var definition_path := "res://data/maps/desert_crossing.json"
 
@@ -18,6 +20,8 @@ var def: Dictionary = {}
 var map_name := "Unnamed Map"
 var map_size := Vector2(200, 200)
 var terrain: TerrainBuilder
+var terrain_material: ShaderMaterial
+var ground_marks: GroundMarks
 var nav_region: NavigationRegion3D
 var is_navigation_ready := false
 var build_time_ms := 0
@@ -48,6 +52,10 @@ func _ready() -> void:
 	terrain.build()
 	_build_environment()
 	_build_terrain()
+	ground_marks = GroundMarks.new()
+	ground_marks.name = "GroundMarks"
+	add_child(ground_marks)
+	ground_marks.setup(self)
 	_place_oil_fields()
 	_place_start_markers()
 	_place_props()
@@ -153,7 +161,10 @@ func _build_terrain() -> void:
 	mi.mesh = terrain.build_mesh()
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://scripts/core/terrain.gdshader")
+	mat.set_shader_parameter("layer_albedo", load(TERRAIN_ALBEDO))
+	mat.set_shader_parameter("layer_normal", load(TERRAIN_NORMAL))
 	mi.material_override = mat
+	terrain_material = mat
 	_static_body.add_child(mi)
 	var col := CollisionShape3D.new()
 	col.name = "TerrainCollision"

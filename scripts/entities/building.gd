@@ -325,6 +325,7 @@ func die() -> void:
 			var off := Vector3((i - 1) * footprint.x * 0.3, 0, ((i % 2) - 0.5) * footprint.y * 0.4)
 			fx.explosion(global_position + off + Vector3(0, height * 0.4, 0), 0.8 + r * 0.06)
 		fx.burning(self, Vector3(0, height * 0.5, 0), 4.0, r * 0.25)
+		fx.scorch(global_position, r * 0.75, 1.0)
 	died.emit(self)
 
 

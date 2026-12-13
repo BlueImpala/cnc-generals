@@ -8,6 +8,8 @@ static var _meshes := {}
 
 ## Set false in tests that don't need visuals (keeps the scene small).
 var enabled := true
+## Ground marks of the map (craters, scorch, stains, tracks); may be null.
+var marks: GroundMarks
 var spawned := 0      # total effects created, for tests
 
 
@@ -52,6 +54,26 @@ func explosion(pos: Vector3, size := 1.0) -> void:
 	var flash := _billboard("flash", Color(1.0, 0.8, 0.45), 3.5 * size)
 	_add(flash, pos + Vector3(0, 0.8, 0), 0.12)
 	_light(pos + Vector3(0, 1.5, 0), Color(1.0, 0.6, 0.3), 10.0 * size, 0.25)
+	if marks:
+		marks.crater(pos, size)
+
+
+## Scorched ground (flame hits, burning buildings): a ground mark only. `radius` in metres.
+func scorch(pos: Vector3, radius := 1.5, strength := 0.8) -> void:
+	if enabled and marks:
+		marks.scorch(pos, radius, strength)
+
+
+## Oil and soot left by a burned-out vehicle: a ground mark only.
+func stain(pos: Vector3, radius := 2.0) -> void:
+	if enabled and marks:
+		marks.stain(pos, radius)
+
+
+## Track or tire prints of a moving vehicle: a ground mark only.
+func track(a: Vector3, b: Vector3, gauge: float, width: float, tracked: bool) -> void:
+	if enabled and marks:
+		marks.track(a, b, gauge, width, tracked)
 
 
 ## Continuous fire and smoke on a wreck (attached to `parent`), for `seconds`.

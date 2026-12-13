@@ -11,19 +11,14 @@ extends RefCounted
 ##             navigation slope limit, so they block movement and have no walkable top.
 ##   edge    - a steep rim around the map border.
 ##   bases / oil fields - flattened areas for building.
-##   roads   - smoothed, darker paths (visual guidance; also remove bumps).
+##   roads   - smoothed paths with a road texture (visual guidance; also remove bumps).
 
 const RIDGE_SLOPE_WIDTH := 3.0   # extra metres beyond half-width over which a ridge falls to the ground
 const FLATTEN_FALLOFF := 12.0    # metres over which flattened areas blend back into the terrain
 
-# colors (linear) for the vertex-colored terrain shader
-const C_SAND := Color(0.34, 0.25, 0.14)
-const C_SAND_DARK := Color(0.27, 0.19, 0.105)
-const C_SCRUB := Color(0.17, 0.165, 0.075)
-const C_ROCK := Color(0.16, 0.13, 0.10)
-const C_ROCK_DARK := Color(0.09, 0.075, 0.06)
-const C_ROAD := Color(0.22, 0.165, 0.10)
-const C_BASE := Color(0.30, 0.24, 0.155)
+# ground layers, in texture-array order (see tools/textures/terrain_textures.py and terrain.gdshader)
+enum Layer { SAND, DIRT, ROAD, ROCK, GRAVEL, SCRUB }
+const LAYER_COUNT := 6
 
 var def: Dictionary
 var size := Vector2i(200, 200)
@@ -216,41 +211,79 @@ func road_at(x: float, z: float) -> float:
 
 # ------------------------------------------------------------------ mesh + collision
 
+## Blend weights of the ground layers at a sample (index 0..LAYER_COUNT-1, summing to 1), plus a macro
+## tint in -1..1 (light/dark patches). Kept apart from the mesh so tests can check where each layer goes.
+func layer_weights(ix: int, iz: int) -> PackedFloat32Array:
+	var i := _index(ix, iz)
+	var p := sample_pos(ix, iz)
+	var nrm := _sample_normal(ix, iz)
+	var w := PackedFloat32Array()
+	w.resize(LAYER_COUNT)
+	w[Layer.SAND] = 1.0
+	var cn := _color_noise.get_noise_2d(p.x, p.y)
+	var gn := _color_noise.get_noise_2d(p.x * 3.1 + 500.0, p.y * 3.1)
+	# dry scrub in patches
+	if cn > 0.2:
+		_blend(w, Layer.SCRUB, clampf((cn - 0.2) * 3.0, 0.0, 0.85))
+	# compacted ground in the bases and on oil fields
+	var base_r: float = def.get("base_radius", 30)
+	for s in def.get("start_positions", []):
+		var d: float = p.distance_to(_v2(s))
+		if d < base_r:
+			_blend(w, Layer.DIRT, 0.85 * (1.0 - smoothstep(base_r * 0.55, base_r, d)))
+	var oil_r: float = def.get("oil_radius", 10)
+	for of in def.get("oil_fields", []):
+		var d: float = p.distance_to(_v2(of))
+		if d < oil_r:
+			_blend(w, Layer.DIRT, 0.7 * (1.0 - smoothstep(oil_r * 0.4, oil_r, d)))
+	# gravel at the foot of slopes and in scattered patches
+	var foot := smoothstep(0.985, 0.88, nrm.y)
+	var patch := clampf((gn - 0.35) * 3.0, 0.0, 0.8)
+	_blend(w, Layer.GRAVEL, clampf(foot * 0.9 + patch, 0.0, 0.9))
+	_blend(w, Layer.ROAD, road[i] * 0.95)
+	_blend(w, Layer.ROCK, 1.0 - smoothstep(0.72, 0.9, nrm.y))
+	w.append(clampf(cn * 1.4 + _noise[i] * 0.6, -1.0, 1.0))
+	return w
+
+
+## Move weights toward `layer` by t (keeps the sum at 1).
+static func _blend(w: PackedFloat32Array, layer: int, t: float) -> void:
+	if t <= 0.0:
+		return
+	for k in LAYER_COUNT:
+		w[k] *= 1.0 - t
+	w[layer] += t
+
+
+func _sample_normal(ix: int, iz: int) -> Vector3:
+	var hl := heights[_index(maxi(ix - 1, 0), iz)]
+	var hr := heights[_index(mini(ix + 1, width - 1), iz)]
+	var hu := heights[_index(ix, maxi(iz - 1, 0))]
+	var hd := heights[_index(ix, mini(iz + 1, depth - 1))]
+	return Vector3((hl - hr) * 0.5, 1.0, (hu - hd) * 0.5).normalized()
+
+
+## Render mesh. Layer weights travel in vertex attributes: COLOR = (dirt, road, rock, gravel),
+## UV = (scrub, macro tint); sand is what's left (1 - the rest).
 func build_mesh() -> ArrayMesh:
 	var n := width * depth
 	var verts := PackedVector3Array()
 	var normals := PackedVector3Array()
 	var colors := PackedColorArray()
+	var uvs := PackedVector2Array()
 	verts.resize(n)
 	normals.resize(n)
 	colors.resize(n)
-	var base_r: float = def.get("base_radius", 30)
-	var starts: Array = def.get("start_positions", []).map(func(s): return _v2(s))
+	uvs.resize(n)
 	for iz in depth:
 		for ix in width:
 			var i := _index(ix, iz)
 			var p := sample_pos(ix, iz)
-			var h := heights[i]
-			verts[i] = Vector3(p.x, h, p.y)
-			var hl := heights[_index(maxi(ix - 1, 0), iz)]
-			var hr := heights[_index(mini(ix + 1, width - 1), iz)]
-			var hu := heights[_index(ix, maxi(iz - 1, 0))]
-			var hd := heights[_index(ix, mini(iz + 1, depth - 1))]
-			var nrm := Vector3((hl - hr) * 0.5, 1.0, (hu - hd) * 0.5).normalized()
-			normals[i] = nrm
-			# color: sand with patches, scrub, rock on slopes, roads, compacted base ground
-			var cn := _color_noise.get_noise_2d(p.x, p.y)
-			var c := C_SAND.lerp(C_SAND_DARK, clampf(cn * 1.5 + 0.5, 0.0, 1.0) * 0.6)
-			if cn > 0.25:
-				c = c.lerp(C_SCRUB, clampf((cn - 0.25) * 3.0, 0.0, 0.7))
-			for s in starts:
-				var d: float = p.distance_to(s)
-				if d < base_r:
-					c = c.lerp(C_BASE, 0.5 * (1.0 - smoothstep(base_r * 0.6, base_r, d)))
-			c = c.lerp(C_ROAD, road[i] * 0.85)
-			var steep := 1.0 - smoothstep(0.72, 0.9, nrm.y)
-			c = c.lerp(C_ROCK.lerp(C_ROCK_DARK, clampf(_noise[i] * 2.0 + 0.5, 0.0, 1.0)), steep)
-			colors[i] = c
+			verts[i] = Vector3(p.x, heights[i], p.y)
+			normals[i] = _sample_normal(ix, iz)
+			var w := layer_weights(ix, iz)
+			colors[i] = Color(w[Layer.DIRT], w[Layer.ROAD], w[Layer.ROCK], w[Layer.GRAVEL])
+			uvs[i] = Vector2(w[Layer.SCRUB], w[LAYER_COUNT])
 	var indices := PackedInt32Array()
 	indices.resize((width - 1) * (depth - 1) * 6)
 	var k := 0
@@ -268,6 +301,7 @@ func build_mesh() -> ArrayMesh:
 	arrays[Mesh.ARRAY_VERTEX] = verts
 	arrays[Mesh.ARRAY_NORMAL] = normals
 	arrays[Mesh.ARRAY_COLOR] = colors
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
 	arrays[Mesh.ARRAY_INDEX] = indices
 	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)

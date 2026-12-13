@@ -16,16 +16,17 @@ const SETTINGS_PATH := "user://settings.cfg"
 ## Per-preset options. Keys:
 ## shadows (sun shadows on/off), shadow_atlas (directional shadow map size), shadow_splits (2 or 4),
 ## shadow_distance (m), soft_shadows (RenderingServer soft shadow filter quality 0-5), msaa (0/2/4/8),
-## fxaa, ssao, ssil (Forward+ only), glow, effects (particle amount multiplier), lod (mesh LOD threshold, px).
+## fxaa, ssao, ssil (Forward+ only), glow, effects (particle amount multiplier), terrain_detail (second texture
+## scale, rock side projection and crater relief in the terrain shader), lod (mesh LOD threshold, px).
 const OPTIONS := {
 	"low": {"shadows": true, "shadow_atlas": 2048, "shadow_splits": 2, "shadow_distance": 110.0, "soft_shadows": 1,
-		"msaa": 0, "fxaa": true, "ssao": false, "ssil": false, "glow": false, "effects": 0.5, "lod": 4.0},
+		"msaa": 0, "fxaa": true, "ssao": false, "ssil": false, "glow": false, "effects": 0.5, "terrain_detail": false, "lod": 4.0},
 	"medium": {"shadows": true, "shadow_atlas": 4096, "shadow_splits": 4, "shadow_distance": 160.0, "soft_shadows": 2,
-		"msaa": 2, "fxaa": false, "ssao": false, "ssil": false, "glow": true, "effects": 1.0, "lod": 1.0},
+		"msaa": 2, "fxaa": false, "ssao": false, "ssil": false, "glow": true, "effects": 1.0, "terrain_detail": true, "lod": 1.0},
 	"high": {"shadows": true, "shadow_atlas": 4096, "shadow_splits": 4, "shadow_distance": 180.0, "soft_shadows": 3,
-		"msaa": 2, "fxaa": false, "ssao": true, "ssil": false, "glow": true, "effects": 1.0, "lod": 1.0},
+		"msaa": 2, "fxaa": false, "ssao": true, "ssil": false, "glow": true, "effects": 1.0, "terrain_detail": true, "lod": 1.0},
 	"ultra": {"shadows": true, "shadow_atlas": 8192, "shadow_splits": 4, "shadow_distance": 220.0, "soft_shadows": 4,
-		"msaa": 4, "fxaa": false, "ssao": true, "ssil": true, "glow": true, "effects": 1.3, "lod": 1.0},
+		"msaa": 4, "fxaa": false, "ssao": true, "ssil": true, "glow": true, "effects": 1.3, "terrain_detail": true, "lod": 1.0},
 }
 
 var quality := "medium"
@@ -127,7 +128,7 @@ func setup_look(env: Environment, sun: DirectionalLight3D) -> void:
 	# look on both. Not ACES: it washes out the bright unshaded markers (health bars, selection rings,
 	# the placement ghost).
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC if fplus else Environment.TONE_MAPPER_AGX
-	env.tonemap_exposure = 1.0 if fplus else 1.2
+	env.tonemap_exposure = 0.95 if fplus else 1.05
 	env.tonemap_white = 6.0
 	env.glow_intensity = 0.3
 	env.glow_bloom = 0.02
@@ -140,7 +141,7 @@ func setup_look(env: Environment, sun: DirectionalLight3D) -> void:
 	env.adjustment_enabled = true
 	env.adjustment_brightness = 1.0
 	env.adjustment_contrast = 1.14 if fplus else 1.08
-	env.adjustment_saturation = 1.2 if fplus else 1.12
+	env.adjustment_saturation = 1.05 if fplus else 1.0
 	# ambient occlusion and indirect light (Forward+ only; switched on per preset)
 	env.ssao_radius = 1.6
 	env.ssao_intensity = 2.2
@@ -168,6 +169,7 @@ func _apply() -> void:
 		vp.msaa_3d = _msaa(o["msaa"])
 		vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if o["fxaa"] else Viewport.SCREEN_SPACE_AA_DISABLED
 		vp.mesh_lod_threshold = o["lod"]
+	RenderingServer.global_shader_parameter_set("terrain_detail", o["terrain_detail"])
 	RenderingServer.directional_shadow_atlas_set_size(o["shadow_atlas"], true)
 	RenderingServer.directional_soft_shadow_filter_set_quality(o["soft_shadows"])
 	RenderingServer.positional_soft_shadow_filter_set_quality(o["soft_shadows"])

@@ -193,6 +193,13 @@ debug_reload_data={
 3d/default_cell_height=0.25
 3d/merge_rasterizer_cell_scale=0.1
 
+[shader_globals]
+
+terrain_detail={
+"type": "bool",
+"value": true
+}
+
 [rendering]
 
 renderer/rendering_method="forward_plus"
