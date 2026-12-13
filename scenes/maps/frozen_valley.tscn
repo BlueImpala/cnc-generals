@@ -1,0 +1,7 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/core/map.gd" id="1_map"]
+
+[node name="FrozenValley" type="Node3D"]
+script = ExtResource("1_map")
+definition_path = "res://data/maps/frozen_valley.json"

@@ -113,7 +113,9 @@ func test_several_games_in_a_row() -> void:
 	menu.faction_pick.select(GameData.faction_ids().find("federation"))
 	menu.color_pick.select(Game.COLORS.keys().find("Green"))
 	menu.difficulty_pick.select(0)
-	check_eq(menu.picked_settings(), {"faction": "federation", "color": "Green", "difficulty": "easy"}, "skirmish setup picks")
+	var picked: Dictionary = menu.picked_settings()
+	check_eq([picked["faction"], picked["color"], picked["difficulty"], picked["map"]], ["federation", "Green", "easy", Game.DEFAULT_MAP], "skirmish setup picks")
+	check_eq(picked["others"].size(), 1, "one other slot on a 2-player map")
 	var started := Game.games_started
 	menu.start_game()
 	for round in 3:

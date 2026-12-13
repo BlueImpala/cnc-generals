@@ -48,6 +48,24 @@ func host_setup(p_map := "") -> void:
 	_publish()
 
 
+## Host: play on another map. Players and computers keep their settings and move into the first slots;
+## refused if there are more of them than the map has start positions.
+func set_map(p_map: String) -> String:
+	if not net.is_host() or p_map == map_path:
+		return ""
+	var count := Game.map_info(p_map).get("players", 2) as int
+	var taken := slots.filter(func(s): return s["kind"] in ["human", "ai"])
+	if taken.size() > count:
+		return "%s is for %d players" % [Game.map_info(p_map)["name"], count]
+	map_path = p_map
+	var closed := slots.filter(func(s): return s["kind"] == "closed").size()
+	slots = taken
+	while slots.size() < count:
+		slots.append(_slot("closed" if closed > 0 and slots.size() >= count - closed else "open"))
+	_publish()
+	return ""
+
+
 func my_slot() -> int:
 	for i in slots.size():
 		if slots[i]["kind"] == "human" and slots[i]["peer"] == net.peer_id:
@@ -118,6 +136,7 @@ func start() -> String:
 		if s["kind"] in ["human", "ai"]:
 			match_slots.append(s.duplicate())
 	var m := {"map": map_path, "slots": match_slots, "online": true, "seed": randi()}
+	Game.assign_starts(m)
 	net.mark_started()
 	net.send_to(0, {"t": "start", "match": m})
 	_start(m)

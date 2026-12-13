@@ -4,6 +4,7 @@ extends TestCase
 ## its own 3D world, as if on another computer).
 
 const MAP_SCENE := "res://scenes/maps/desert_crossing.tscn"
+const FOUR_CORNERS := "res://scenes/maps/four_corners.tscn"
 
 var relay: RelayServer
 var nodes: Array[Node] = []
@@ -153,6 +154,15 @@ func test_lobby_setup_and_start() -> void:
 	# a client can't change someone else's slot or start the game
 	gl.set_slot(0, {"faction": "alliance"})
 	check(hl.slots[0]["faction"] != "alliance" or hl.slots[0]["faction"] == Game.settings.get("faction"), "guests can't edit other slots")
+	# Module 21: the host picks a 4-player map and adds computers: a 2v2
+	check_eq(hl.set_map(FOUR_CORNERS), "", "the host switches to Four Corners")
+	await _until(func(): return gl.slots.size() == 4, 3.0)
+	check_eq(gl.slots.size(), 4, "the guest sees four slots")
+	check_eq(gl.my_slot(), 1, "and keeps its own")
+	hl.set_slot(2, {"kind": "ai", "team": 0})
+	hl.set_slot(3, {"kind": "ai", "team": 1, "difficulty": "hard"})
+	check(hl.set_map("res://scenes/maps/canyon_pass.tscn") != "", "a 2-player map is refused with four players")
+	check_eq(hl.map_path, FOUR_CORNERS, "the map stays")
 	# start
 	check_eq(hl.can_start(), "", "ready to start")
 	var setups := {}
@@ -166,6 +176,13 @@ func test_lobby_setup_and_start() -> void:
 		check_eq(setups["guest"]["local_slot"], 1, "guest plays slot 1")
 		check_eq(setups["guest"]["slots"], setups["host"]["slots"], "same slots for everyone")
 		check_eq(setups["guest"]["host_peer"], host.peer_id, "everyone knows the host")
+		check_eq(setups["guest"]["map"], FOUR_CORNERS, "on the picked map")
+		var sl: Array = setups["host"]["slots"]
+		check_eq(sl.size(), 4, "with four players")
+		var starts: Array = Game.map_info(FOUR_CORNERS)["starts"]
+		if sl.size() == 4:
+			check(starts[sl[0]["start"]].distance_to(starts[sl[2]["start"]]) < 200.0, "the host's computer teammate starts next to it")
+			check(starts[sl[1]["start"]].distance_to(starts[sl[3]["start"]]) < 200.0, "and the guest's next to the guest")
 	await _cleanup()
 
 

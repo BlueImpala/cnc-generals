@@ -22,6 +22,10 @@ uniform sampler2D marks : filter_linear, repeat_disable;
 uniform bool has_marks = false;
 uniform vec4 marks_rect = vec4(-100.0, -100.0, 0.005, 0.005);   // origin xz, 1 / size xz
 global uniform bool terrain_detail;
+// Per-map recolor of each layer (Module 21, e.g. snow): rgb = new color, a = how much of it replaces the
+// texture's color. The texture's brightness pattern (relative to its average) is kept.
+uniform bool has_tint = false;
+uniform vec4 layer_tint[6];
 
 // metres covered by one texture tile, per layer
 const float TILE[6] = {6.0, 5.0, 4.5, 8.0, 3.0, 5.0};
@@ -138,6 +142,11 @@ void fragment() {
 		} else {
 			sample_top(l, xz, dpx.xz, dpy.xz, macro, alb[l], nrm[l]);
 			nw[l] = top_normal(gn, (nrm[l].xy * 2.0 - 1.0) * NORMAL_STRENGTH[l]);
+		}
+		if (has_tint && layer_tint[l].a > 0.0) {
+			vec3 avg = textureLod(layer_albedo, vec3(0.5, 0.5, float(l)), 12.0).rgb;
+			float rel = dot(alb[l].rgb, vec3(0.3, 0.59, 0.11)) / max(dot(pow(avg, vec3(2.2)), vec3(0.3, 0.59, 0.11)), 0.01);
+			alb[l].rgb = mix(alb[l].rgb, pow(layer_tint[l].rgb, vec3(2.2)) * mix(1.0, rel, 0.6), layer_tint[l].a);
 		}
 		top = max(top, alb[l].a + w[l]);
 	}

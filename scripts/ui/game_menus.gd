@@ -18,6 +18,7 @@ func setup(p_session: GameSession, p_sfx: Sfx = null) -> void:
 	session = p_session
 	sfx = p_sfx
 	session.game_over.connect(_on_game_over)
+	session.player_defeated.connect(_on_player_defeated)
 
 
 func _ready() -> void:
@@ -58,6 +59,18 @@ func _ready() -> void:
 
 
 ## Online games: a message across the top of the screen ("" hides it).
+## In games with more than two players: say who is out (for a few seconds), and that your team plays on
+## if it was you.
+func _on_player_defeated(p: Player) -> void:
+	if session.is_over or session.players.size() <= 2:
+		return
+	var text := "You have been defeated. Your team plays on." if p == session.local_player else "%s has been defeated." % p.name
+	show_status(text)
+	get_tree().create_timer(6.0, true).timeout.connect(func():
+		if is_instance_valid(status_label) and status_label.text == text:
+			show_status(""))
+
+
 func show_status(text: String) -> void:
 	status_label.text = text
 	status_label.visible = text != ""

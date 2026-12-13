@@ -1,5 +1,5 @@
 extends Control
-## Main menu → Skirmish setup (faction, color, difficulty) → game, or Multiplayer → server, games, lobby → game.
+## Main menu → Skirmish setup (map, then faction, color and team for you and every computer player) → game, or Multiplayer → server, games, lobby → game.
 ## Started with game options on the command line (e.g. `-- sandbox`), it goes straight to the game.
 
 const GAME_ARGS := ["sandbox", "base", "overview", "showpaths", "noai", "battle", "army", "select_all", "endscreen"]
@@ -8,7 +8,14 @@ var main_page: VBoxContainer
 var setup_page: VBoxContainer
 var faction_pick: OptionButton
 var color_pick: OptionButton
-var difficulty_pick: OptionButton
+var difficulty_pick: OptionButton      # the first computer player's
+var team_pick: OptionButton
+var map_pick: OptionButton
+var others_box: GridContainer
+var setup_status: Label
+var start_button: Button
+## one per other start position: {kind, faction, color, team, difficulty} pickers
+var other_rows: Array[Dictionary] = []
 var multiplayer_page: MultiplayerMenu
 var sfx: Sfx
 
@@ -80,17 +87,27 @@ func _build() -> void:
 	setup_page.add_theme_constant_override("separation", 10)
 	setup_page.visible = false
 	pages.add_child(setup_page)
+	map_pick = _option(setup_page, "Map", Game.MAPS.map(func(m): return "%s (%d players)" % [Game.map_info(m)["name"], Game.map_info(m)["players"]]))
+	map_pick.select(maxi(Game.MAPS.find(Game.settings.get("map", Game.DEFAULT_MAP)), 0))
+	map_pick.item_selected.connect(func(_i): _build_other_rows(true))
 	faction_pick = _option(setup_page, "Your faction", GameData.faction_ids().map(func(f): return GameData.faction(f)["name"]))
 	color_pick = _option(setup_page, "Your color", Game.COLORS.keys())
-	difficulty_pick = _option(setup_page, "Enemy (computer)", ["Easy", "Normal", "Hard"])
+	team_pick = _option(setup_page, "Your team", ["1", "2", "3", "4"])
 	faction_pick.select(GameData.faction_ids().find(Game.settings["faction"]))
 	color_pick.select(Game.COLORS.keys().find(Game.settings["color"]))
-	difficulty_pick.select(Game.DIFFICULTIES.find(Game.settings["difficulty"]))
-	var map := Label.new()
-	map.text = "Map: Desert Crossing (2 players)"
-	setup_page.add_child(map)
-	_button(setup_page, "Start game", start_game)
+	team_pick.select(int(Game.settings.get("team", 0)))
+	team_pick.item_selected.connect(func(_i): _check_setup())
+	others_box = GridContainer.new()
+	others_box.columns = 5
+	others_box.add_theme_constant_override("h_separation", 6)
+	setup_page.add_child(others_box)
+	_build_other_rows(false)
+	setup_status = Label.new()
+	setup_status.add_theme_color_override("font_color", Color(1.0, 0.6, 0.4))
+	setup_page.add_child(setup_status)
+	start_button = _button(setup_page, "Start game", start_game)
 	_button(setup_page, "Back", show_main)
+	_check_setup()
 	multiplayer_page = MultiplayerMenu.new(null, sfx)
 	multiplayer_page.visible = false
 	multiplayer_page.back.connect(show_main)
@@ -125,6 +142,73 @@ func _option(parent: Node, label: String, items: Array) -> OptionButton:
 	return o
 
 
+## One row per other start position of the picked map: who plays there (a computer, or nobody), faction,
+## color, team, difficulty. `fresh`: use the map's defaults instead of the saved settings.
+func _build_other_rows(fresh: bool) -> void:
+	for c in others_box.get_children():
+		c.queue_free()
+	other_rows.clear()
+	var map_path: String = Game.MAPS[map_pick.selected]
+	var saved: Array = Game.settings.get("others", [])
+	var others: Array = Game.default_others(map_path) if fresh or saved.size() != Game.map_info(map_path)["players"] - 1 else saved
+	if fresh:
+		team_pick.select(0)
+	for h in ["Player", "Faction", "Color", "Team", "Level"]:
+		var l := Label.new()
+		l.text = h
+		l.add_theme_color_override("font_color", Color(0.8, 0.75, 0.6))
+		others_box.add_child(l)
+	var factions := GameData.faction_ids()
+	var colors := ["Auto"] + Game.COLORS.keys()
+	for i in others.size():
+		var o: Dictionary = others[i]
+		var row := {
+			"kind": _small_pick(["Computer", "Empty"], 0 if o.get("kind", "ai") == "ai" else 1),
+			"faction": _small_pick(factions.map(func(f): return GameData.faction(f)["name"]), factions.find(o.get("faction", "federation"))),
+			"color": _small_pick(colors, maxi(colors.find(o.get("color", "")), 0)),
+			"team": _small_pick(["1", "2", "3", "4"], int(o.get("team", 1))),
+			"difficulty": _small_pick(["Easy", "Normal", "Hard"], Game.DIFFICULTIES.find(o.get("difficulty", "normal"))),
+		}
+		for k in ["kind", "faction", "color", "team", "difficulty"]:
+			others_box.add_child(row[k])
+		row["kind"].item_selected.connect(func(_i): _check_setup())
+		row["team"].item_selected.connect(func(_i): _check_setup())
+		other_rows.append(row)
+	difficulty_pick = other_rows[0]["difficulty"] if not other_rows.is_empty() else null
+	if setup_status:
+		_check_setup()
+
+
+func _small_pick(items: Array, selected: int) -> OptionButton:
+	var o := OptionButton.new()
+	for it in items:
+		o.add_item(str(it))
+	o.select(maxi(selected, 0))
+	o.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return o
+
+
+## Why the picked setup can't start ("" if it can).
+func setup_problem() -> String:
+	var s := picked_settings()
+	var teams := {s["team"]: true}
+	var n := 0
+	for o in s["others"]:
+		if o["kind"] == "ai":
+			n += 1
+			teams[o["team"]] = true
+	if n == 0:
+		return "Add a computer player"
+	if teams.size() < 2:
+		return "Everyone is on the same team"
+	return ""
+
+
+func _check_setup() -> void:
+	setup_status.text = setup_problem()
+	start_button.disabled = setup_status.text != ""
+
+
 func show_setup() -> void:
 	main_page.visible = false
 	setup_page.visible = true
@@ -144,14 +228,27 @@ func show_multiplayer() -> void:
 
 ## The settings picked on the setup page.
 func picked_settings() -> Dictionary:
+	var others := []
+	var colors := ["Auto"] + Game.COLORS.keys()
+	for r in other_rows:
+		others.append({"kind": "ai" if r["kind"].selected == 0 else "none",
+			"faction": GameData.faction_ids()[r["faction"].selected],
+			"color": "" if r["color"].selected == 0 else colors[r["color"].selected],
+			"team": r["team"].selected, "difficulty": Game.DIFFICULTIES[r["difficulty"].selected]})
 	return {
 		"faction": GameData.faction_ids()[faction_pick.selected],
 		"color": Game.COLORS.keys()[color_pick.selected],
-		"difficulty": Game.DIFFICULTIES[difficulty_pick.selected],
+		"difficulty": Game.DIFFICULTIES[difficulty_pick.selected] if difficulty_pick else "normal",
+		"map": Game.MAPS[map_pick.selected],
+		"team": team_pick.selected,
+		"others": others,
 	}
 
 
 func start_game() -> void:
+	if setup_problem() != "":
+		return
 	var s := picked_settings()
-	s["enemy_faction"] = "federation" if s["faction"] == "alliance" else "alliance"
+	if not other_rows.is_empty():
+		s["enemy_faction"] = GameData.faction_ids()[other_rows[0]["faction"].selected]
 	Game.start_skirmish(s)

@@ -20,6 +20,8 @@ extends Node
 ##   netai               online: a computer player plays your side through commands (testing)
 ##   quit_on_end         print the result and quit when the game ends (testing)
 ##   netlog              online: print the connection state every 5 seconds
+##   map=NAME            play on data/maps/NAME (e.g. frozen_valley), with that map's default players
+##   watch               all slots are computer players; you watch (testing, with map=)
 
 @export_file("*.tscn") var map_path := "res://scenes/maps/desert_crossing.tscn"
 
@@ -37,12 +39,24 @@ var net_sync: NetSync          # online games only
 var online := false
 var _net_ai: AIPlayer          # netai: plays the local side of an online client
 var _debug_label: Label
+var _starts: Array[int] = []    # start position index per player
 
 
 func _ready() -> void:
 	# only the simulation (GameSession) is interpolated between ticks; camera, cursors and ghosts move per frame
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	var args := OS.get_cmdline_user_args()
+	for a in args:
+		if a.begins_with("map="):
+			Game.settings["map"] = "res://scenes/maps/%s.tscn" % a.get_slice("=", 1)
+			Game.settings["others"] = []
+			Game.game_setup = Game.skirmish_match()
+	if "watch" in args:
+		if Game.game_setup.is_empty():
+			Game.game_setup = Game.skirmish_match()
+		Game.game_setup["slots"][0]["kind"] = "ai"
+	if not Game.game_setup.is_empty():
+		map_path = Game.game_setup.get("map", map_path)
 	map = (load(map_path) as PackedScene).instantiate() as GameMap
 	add_child(map)
 	_place_camera("overview" in args)
@@ -62,15 +76,19 @@ func _place_camera(overview: bool) -> void:
 		camera.far = 600.0
 		camera.fov = 60
 		add_child(camera)
-		camera.position = Vector3(0, 190, 40)
-		camera.look_at(Vector3(0, 0, 4))
+		var k := maxf(map.map_size.x, map.map_size.y) / 200.0
+		camera.position = Vector3(0, 190, 40) * k
+		camera.look_at(Vector3(0, 0, 4) * k)
 		camera.current = true
 		return
 	rts_camera = RTSCamera.new()
 	rts_camera.name = "RTSCamera"
 	add_child(rts_camera)
 	var starts := map.get_start_positions()
+	var slots: Array = Game.game_setup.get("slots", [])
 	var mine := clampi(int(Game.game_setup.get("local_slot", 0)), 0, starts.size() - 1)
+	if mine < slots.size():
+		mine = clampi(int(slots[mine].get("start", mine)), 0, starts.size() - 1)
 	rts_camera.setup(map, starts[mine])        # start looking at our own base
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("cam_zoom="):
@@ -98,6 +116,7 @@ func _start_session(sandbox: bool) -> void:
 		p.color = c if c is Color else Game.COLORS.get(c, GameData.color_of(slot["faction"]))
 		p.is_ai = slot["kind"] == "ai"
 		players.append(p)
+		_starts.append(int(slot.get("start", i)))
 	session.setup(map, players)
 	var args := OS.get_cmdline_user_args()
 	if online:
@@ -177,7 +196,7 @@ func _spawn_start_units(sandbox: bool) -> void:
 	var starts := map.get_start_positions()
 	for i in session.players.size():
 		var p := session.players[i]
-		var base := starts[i]
+		var base := starts[_starts[i] if i < _starts.size() else i]
 		var toward := (-base).normalized()
 		for bid in GameData.faction(p.faction_id).get("start_buildings", []):
 			session.spawn_building(bid, p, base, atan2(toward.x, toward.z))
@@ -239,7 +258,7 @@ func _spawn_sandbox() -> void:
 		squads[0] = squads[0] + squads[0] + squads[0]
 	for i in squads:
 		var p := session.players[i]
-		var base := starts[i]
+		var base := starts[_starts[i] if i < _starts.size() else i]
 		var toward := (-base).normalized()
 		var right := toward.cross(Vector3.UP)
 		var list: Array = squads[i]

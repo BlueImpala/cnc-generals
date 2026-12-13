@@ -8,6 +8,8 @@ extends RefCounted
 ##   Economy  keeps Oil Trucks harvesting
 ##   Army     trains a mix of units (more anti-air when the enemy has aircraft), gathers them at a staging
 ##            point and attacks in waves that grow over time; pulls everything back to defend the base
+##   Team     with teammates (Module 21): attacks what an allied computer's wave is attacking, joins an
+##            ally's wave early with a smaller one, and sends its home army to a teammate's base under attack
 
 const DIFFICULTY := {
 	"easy":   {"think": 2.5, "trucks": 1, "builders": 1, "first_wave": 420.0, "wave": 5, "wave_growth": 1, "queue": 1, "defenses": 1},
@@ -22,6 +24,7 @@ const BASE_RADIUS := 45.0           # enemies this close to the HQ mean the base
 const MAX_TRUCKS := 5
 const CORE_STEPS := 5               # the first build order steps get money before the army
 const POWER_MARGIN := 2             # build a Power Plant before power would drop below this
+const HELP_RANGE := 230.0           # help teammates whose base is at most this far away
 
 var session: GameSession
 var player: Player
@@ -30,6 +33,8 @@ var settings: Dictionary
 var waves_sent := 0
 var wave_units: Array[Unit] = []    # the attack in progress
 var defending := false
+var helping := false                # the home army is helping a teammate's base
+var wave_target: Entity = null      # what the current wave was sent at
 var decisions: Array[String] = []   # what the AI decided, for tests and debugging
 
 var _prefix := ""
@@ -49,7 +54,7 @@ func _init(p_session: GameSession, p_player: Player, p_difficulty := "normal") -
 	_think_timer = float(player.id) * 0.13      # don't think on the same step as other AIs
 
 
-const SAVE_FIELDS := ["waves_sent", "wave_units", "defending", "decisions", "_think_timer", "_home", "_toward", "_staging"]
+const SAVE_FIELDS := ["waves_sent", "wave_units", "defending", "helping", "wave_target", "decisions", "_think_timer", "_home", "_toward", "_staging"]
 
 
 func save_state(s: GameSession) -> Dictionary:
@@ -347,6 +352,48 @@ func attack_target() -> Entity:
 	return best
 
 
+# ------------------------------------------------------------------ team
+
+## Teammates still in the game.
+func allies() -> Array[Player]:
+	var out: Array[Player] = []
+	for p in session.players:
+		if p != player and p.team == player.team and not p.defeated:
+			out.append(p)
+	return out
+
+
+## Computer teammates.
+func ally_ais() -> Array:
+	return session.ais.filter(func(a): return a != self and a.player.team == player.team and not a.player.defeated)
+
+
+## The target of an allied computer's wave that is on its way, or null.
+func ally_wave_target() -> Entity:
+	for a in ally_ais():
+		if not a.wave_units.is_empty() and is_instance_valid(a.wave_target) and a.wave_target.is_alive():
+			return a.wave_target
+	return null
+
+
+## What our wave should attack: the same as a teammate's wave if there is one, else attack_target().
+func team_target() -> Entity:
+	var t := ally_wave_target()
+	return t if t else attack_target()
+
+
+## Where a nearby teammate's base is under attack (two or more enemies by its HQ), or Vector3.INF.
+func ally_under_attack() -> Vector3:
+	for p in allies():
+		var hqs := session.buildings_of(p, "hq")
+		if hqs.is_empty() or hqs[0].global_position.distance_to(_home) > HELP_RANGE:
+			continue
+		var near := _enemies_near(hqs[0].global_position, BASE_RADIUS)
+		if near.size() >= 2:
+			return near[0].global_position
+	return Vector3.INF
+
+
 func wave_size() -> int:
 	return int(settings["wave"]) + waves_sent * int(settings["wave_growth"])
 
@@ -374,7 +421,7 @@ func _manage_army() -> void:
 				_order([u], Order.Type.MOVE, _staging)
 	# keep the current wave pushing
 	if not wave_units.is_empty():
-		var target := attack_target()
+		var target := team_target()
 		if target == null:
 			return
 		for u in wave_units:
@@ -383,16 +430,30 @@ func _manage_army() -> void:
 		if wave_units.size() >= 3 or units.size() - wave_units.size() < wave_size() / 2:
 			return
 		wave_units.clear()      # wave mostly gone: start gathering the next one
-	# gather and launch
 	var home_army := units.filter(func(u): return not u in wave_units)
+	# help a teammate whose base is under attack
+	var help := ally_under_attack()
+	if help != Vector3.INF and not home_army.is_empty():
+		for u in home_army:
+			if u.order.type != Order.Type.ATTACK_MOVE or u.order.target_pos.distance_to(help) > 15.0:
+				_order([u], Order.Type.ATTACK_MOVE, help)
+		if not helping:
+			_note("help ally with %d units" % home_army.size())
+		helping = true
+		return
+	helping = false
+	# gather and launch
 	for u in home_army:
 		if u.order.type == Order.Type.NONE and u.global_position.distance_to(_staging) > 18.0:
 			_order([u], Order.Type.MOVE, _staging)
-	if session.sim_time >= settings["first_wave"] and home_army.size() >= wave_size():
-		var target := attack_target()
+	var joining := ally_wave_target() != null and session.sim_time >= float(settings["first_wave"]) * 0.75 \
+		and home_army.size() >= maxi(wave_size() / 2, 3)
+	if (session.sim_time >= settings["first_wave"] and home_army.size() >= wave_size()) or joining:
+		var target := team_target()
 		if target:
 			waves_sent += 1
+			wave_target = target
 			wave_units.assign(home_army)
 			for u in wave_units:
 				_order([u], Order.Type.ATTACK_MOVE, target.global_position)
-			_note("wave %d: %d units -> %s" % [waves_sent, wave_units.size(), target.def_id])
+			_note("wave %d: %d units -> %s%s" % [waves_sent, wave_units.size(), target.def_id, " (with ally)" if joining else ""])

@@ -149,7 +149,7 @@ func _build_environment() -> void:
 	var sun := DirectionalLight3D.new()
 	sun.name = "Sun"
 	add_child(sun)
-	Graphics.register_world(env, sun)
+	Graphics.register_world(env, sun, def.get("look", {}))
 
 
 func _build_terrain() -> void:
@@ -165,6 +165,10 @@ func _build_terrain() -> void:
 	mat.set_shader_parameter("layer_normal", load(TERRAIN_NORMAL))
 	mi.material_override = mat
 	terrain_material = mat
+	var tints: Array = def.get("look", {}).get("layer_tint", [])
+	if tints.size() == TerrainBuilder.LAYER_COUNT:
+		mat.set_shader_parameter("has_tint", true)
+		mat.set_shader_parameter("layer_tint", PackedVector4Array(tints.map(func(t): return Vector4(t[0], t[1], t[2], t[3]))))
 	_static_body.add_child(mi)
 	var col := CollisionShape3D.new()
 	col.name = "TerrainCollision"

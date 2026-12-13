@@ -98,10 +98,12 @@ func set_quality(q: String, save := true) -> void:
 
 ## Called by a map once it has made its sky and sun: applies the look and the preset to them and keeps
 ## them up to date when the preset changes.
-func register_world(env: Environment, sun: DirectionalLight3D) -> void:
+## `look` (from the map definition) can change the sky, fog and sun colors: see data/maps/frozen_valley.json.
+func register_world(env: Environment, sun: DirectionalLight3D, look := {}) -> void:
 	_env = env
 	_sun = sun
 	setup_look(env, sun)
+	apply_map_look(env, sun, look)
 	_apply_world()
 
 
@@ -159,6 +161,28 @@ func setup_look(env: Environment, sun: DirectionalLight3D) -> void:
 	sun.shadow_blur = 1.0
 	sun.directional_shadow_blend_splits = true
 	sun.directional_shadow_fade_start = 0.85
+
+
+## A map's own sky, fog and sun colors on top of the standard look. Energies are multipliers.
+static func apply_map_look(env: Environment, sun: DirectionalLight3D, look: Dictionary) -> void:
+	var col := func(key: String) -> Variant:
+		var a: Array = look.get(key, [])
+		return Color(a[0], a[1], a[2]) if a.size() >= 3 else null
+	var sky_mat := env.sky.sky_material as ProceduralSkyMaterial
+	if col.call("sky_top") != null:
+		sky_mat.sky_top_color = col.call("sky_top")
+	if col.call("sky_horizon") != null:
+		sky_mat.sky_horizon_color = col.call("sky_horizon")
+		sky_mat.ground_horizon_color = col.call("sky_horizon")
+	if col.call("ground_bottom") != null:
+		sky_mat.ground_bottom_color = col.call("ground_bottom")
+	if col.call("fog_color") != null:
+		env.fog_light_color = col.call("fog_color")
+	if col.call("sun_color") != null:
+		sun.light_color = col.call("sun_color")
+	env.fog_density = look.get("fog_density", env.fog_density)
+	sun.light_energy *= float(look.get("sun_energy", 1.0))
+	env.ambient_light_energy *= float(look.get("ambient_energy", 1.0))
 
 
 func _apply() -> void:

@@ -22,6 +22,7 @@ var _room_list: ItemList
 var _rooms: Array = []
 var _code_edit: LineEdit
 var _lobby_title: Label
+var _map_pick: OptionButton
 var _slot_box: GridContainer
 var _chat_text: RichTextLabel
 var _chat_edit: LineEdit
@@ -53,9 +54,16 @@ func _ready() -> void:
 
 ## Developer runs (command line): nethost=URL creates a game and starts it once a guest is ready;
 ## netjoin=URL joins the first open game and says it's ready.
+## Testing: host or join a game without clicking. With `netmap=NAME` the host plays on that map, fills the
+## other slots with computers on alternating teams and puts the guest on team 2.
 func autostart(mode: String, url: String) -> void:
+	var map_path := ""
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("netmap="):
+			map_path = "res://scenes/maps/%s.tscn" % a.get_slice("=", 1)
 	_name_edit.text = "Host" if mode == "host" else "Guest"
 	_server_edit.text = url
+	var started := [false]
 	net.connected.connect(func():
 		if net.in_room():
 			return
@@ -68,8 +76,16 @@ func autostart(mode: String, url: String) -> void:
 		if mode == "guest":
 			lobby.request({"ready": true})
 		else:
+			if map_path != "":
+				lobby.set_map(map_path)
+				for i in range(2, lobby.slots.size()):
+					lobby.set_slot(i, {"kind": "ai", "team": i % 2, "faction": "alliance" if i % 2 == 0 else "federation"})
 			lobby.changed.connect(func():
-				if lobby.can_start() == "":
+				if map_path != "" and lobby.slots[1]["kind"] == "human" and lobby.slots[1]["team"] != 1:
+					lobby.set_slot(1, {"team": 1})
+					return
+				if lobby.can_start() == "" and not started[0]:
+					started[0] = true
 					lobby.start()), CONNECT_ONE_SHOT)
 	_connect()
 
@@ -145,6 +161,21 @@ func _build_lobby() -> void:
 	_lobby_title = Label.new()
 	_lobby_title.add_theme_font_size_override("font_size", 22)
 	_lobby_page.add_child(_lobby_title)
+	var map_row := HBoxContainer.new()
+	_lobby_page.add_child(map_row)
+	var ml := Label.new()
+	ml.text = "Map"
+	ml.custom_minimum_size = Vector2(130, 0)
+	map_row.add_child(ml)
+	_map_pick = _pick(Game.MAPS.map(func(m): return "%s (%d players)" % [Game.map_info(m)["name"], Game.map_info(m)["players"]]), 0,
+		func(k):
+			if lobby and net.is_host():
+				var problem := lobby.set_map(Game.MAPS[k])
+				if problem != "":
+					_lobby_status.text = problem
+					_refresh_lobby())
+	_map_pick.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	map_row.add_child(_map_pick)
 	_slot_box = GridContainer.new()
 	_slot_box.columns = 6
 	_slot_box.add_theme_constant_override("h_separation", 8)
@@ -253,6 +284,8 @@ func _refresh_lobby() -> void:
 		return
 	var info := Game.map_info(lobby.map_path if lobby.map_path != "" else Game.DEFAULT_MAP)
 	_lobby_title.text = "%s  —  code %s  —  %s" % [net.room_name, net.room_code, info["name"]]
+	_map_pick.select(maxi(Game.MAPS.find(lobby.map_path), 0))
+	_map_pick.disabled = not net.is_host()
 	for c in _slot_box.get_children():
 		c.queue_free()
 	for h in ["Player", "Faction", "Color", "Team", "Computer", "Ready"]:

@@ -94,6 +94,13 @@ A map is a JSON file in `data/maps/` plus a tiny scene in `scenes/maps/` that po
 flags, props and seeded scatter (trees/rocks, drawn with MultiMesh), and bakes a navigation mesh.
 Move a ridge or an oil field in the JSON and the terrain, collision and pathfinding all follow.
 
+Maps (list in `Game.MAPS`): Desert Crossing (2 players), Canyon Pass (small 1v1), Four Corners (4 players,
+free-for-all by default) and Frozen Valley (2v2 in snow). Optional map keys: `default_teams` (the teams a
+skirmish starts with, one per start position) and `look` (recolor each ground layer, and sky, fog and sun colors;
+see `frozen_valley.json`). Players get start positions from `Game.assign_starts()`: teammates side by side, and
+each new team at the free start farthest from the others. Add a map: write the JSON, copy a scene in
+`scenes/maps/` and point it at the JSON, and add the scene to `Game.MAPS`.
+
 Ground: `TerrainBuilder.layer_weights()` decides how much of each ground layer (sand, compacted dirt, road, rock,
 gravel, dry scrub) every 1 m sample gets; the weights go into the mesh's vertex colors/UVs and
 `scripts/core/terrain.gdshader` blends the six textures by weight and height (rock is projected from the sides on
@@ -104,7 +111,7 @@ Debug views: run with `-- overview` (top-down camera) and `-- showpaths` (draw r
 Camera start options: `-- cam_zoom=0.5 cam_yaw=45 cam_focus=0,0`.
 Order testing: `-- sandbox` spawns mixed squads for both sides between the bases (`select_all` starts with yours selected and moving, `army` triples your squad to 33 units, `battle` starts both squads near the middle fighting each other).
 
-Playing: run the project to get the main menu → Skirmish → pick your faction, color and the computer's difficulty → Start game. You win when the enemy has no buildings and no Builders left. Running the game scene with options (below) skips the menu.
+Playing: run the project to get the main menu → Skirmish → pick a map, your faction, color and team, and for every other start position a computer player (faction, color, team, difficulty) or nobody → Start game. A player is out when they have no buildings and no Builders left; a team wins when all other teams are out. Computer teammates attack together and help defend each other's bases. Running the game scene with options (below) skips the menu; `-- map=frozen_valley` plays a map with its default players, and `-- watch` makes your slot a computer player too.
 
 Opponent: by default the Federation is played by the computer on Normal; `-- ai=easy` / `-- ai=hard` changes it and `-- noai` leaves the enemy idle.
 

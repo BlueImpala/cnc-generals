@@ -1,0 +1,80 @@
+{
+	"_about": "2v2 in snow. Each team has two bases side by side (west and east). Two rock walls split the valley into three lanes with a gap in the middle of each.",
+	"name": "Frozen Valley",
+	"players": 4,
+	"size": [260, 200],
+	"seed": 909,
+	"base_radius": 28,
+	"oil_radius": 10,
+	"edge": { "width": 8, "height": 11 },
+	"noise_height": 0.55,
+
+	"start_positions": [[-92, -48], [-92, 48], [92, 48], [92, -48]],
+
+	"default_teams": [0, 0, 1, 1],
+
+	"oil_fields": [
+		[-112, -72], [-70, -72], [-112, 72], [-70, 72],
+		[112, 72], [70, 72], [112, -72], [70, -72],
+		[-110, 0], [110, 0],
+		[0, 0], [0, -60], [0, 60]
+	],
+
+	"ridges": [
+		{ "from": [-50, -28], "to": [-15, -28], "width": 8, "height": 7 },
+		{ "from": [15, -28],  "to": [50, -28],  "width": 8, "height": 7 },
+		{ "from": [-50, 28],  "to": [-15, 28],  "width": 8, "height": 7 },
+		{ "from": [15, 28],   "to": [50, 28],   "width": 8, "height": 7 }
+	],
+
+	"hills": [
+		{ "pos": [-40, -62], "radius": 14, "height": 2.5 },
+		{ "pos": [40, 62],   "radius": 14, "height": 2.5 },
+		{ "pos": [-40, 62],  "radius": 14, "height": 2.5 },
+		{ "pos": [40, -62],  "radius": 14, "height": 2.5 },
+		{ "pos": [-60, 0],   "radius": 12, "height": 2.0 },
+		{ "pos": [60, 0],    "radius": 12, "height": 2.0 }
+	],
+
+	"roads": [
+		[[-92, -48], [-110, 0], [-92, 48]],
+		[[92, -48], [110, 0], [92, 48]],
+		[[-92, -48], [-50, -58], [0, -60], [50, -58], [92, -48]],
+		[[-92, 48], [-50, 58], [0, 60], [50, 58], [92, 48]],
+		[[-110, 0], [-60, 10], [0, 0], [60, -10], [110, 0]]
+	],
+	"road_width": 7,
+
+	"props": [
+		{ "model": "ruined_building", "pos": [-14, 12],  "rot": 10 },
+		{ "model": "ruined_building", "pos": [14, -12],  "rot": 190 },
+		{ "model": "rock_b", "pos": [0, -88], "rot": 0 },
+		{ "model": "rock_b", "pos": [0, 88],  "rot": 180 }
+	],
+
+	"scatter": [
+		{ "model": "tree_pine", "count": 110, "radius": 0.6, "min_scale": 0.8, "max_scale": 1.5, "clump": 0.05 },
+		{ "model": "rock_a",    "count": 55,  "radius": 1.3, "min_scale": 0.6, "max_scale": 1.4, "clump": -1 },
+		{ "model": "rock_b",    "count": 18,  "radius": 2.0, "min_scale": 0.7, "max_scale": 1.2, "clump": -1 }
+	],
+
+	"look": {
+		"_about": "Snow: ground layers are recolored (rgb = color, a = how much), plus a colder sky, fog and sun.",
+		"layer_tint": [
+			[0.88, 0.91, 0.96, 1.0],
+			[0.52, 0.5, 0.49, 0.85],
+			[0.52, 0.52, 0.54, 0.6],
+			[0.48, 0.5, 0.54, 0.65],
+			[0.66, 0.68, 0.72, 0.75],
+			[0.74, 0.78, 0.84, 0.85]
+		],
+		"sky_top": [0.4, 0.5, 0.64],
+		"sky_horizon": [0.8, 0.83, 0.87],
+		"ground_bottom": [0.55, 0.57, 0.6],
+		"fog_color": [0.82, 0.86, 0.92],
+		"fog_density": 0.0022,
+		"sun_color": [0.94, 0.96, 1.0],
+		"sun_energy": 0.85,
+		"ambient_energy": 1.25
+	}
+}

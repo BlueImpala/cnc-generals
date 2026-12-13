@@ -8,9 +8,15 @@ const COLORS := {"Blue": Color("#2f6fe0"), "Red": Color("#d83a2e"), "Green": Col
 	"Yellow": Color("#e0c02f"), "Orange": Color("#e57a1f"), "Purple": Color("#8a46c9")}
 const DIFFICULTIES := ["easy", "normal", "hard"]
 const DEFAULT_MAP := "res://scenes/maps/desert_crossing.tscn"
+const MAPS := ["res://scenes/maps/desert_crossing.tscn", "res://scenes/maps/canyon_pass.tscn",
+	"res://scenes/maps/four_corners.tscn", "res://scenes/maps/frozen_valley.tscn"]
 
-## Skirmish settings: player faction and color, enemy faction, AI difficulty.
-var settings := {"faction": "alliance", "color": "Blue", "enemy_faction": "federation", "difficulty": "normal"}
+## Skirmish settings: your faction, color and team, the map, and the other slots. `others` holds one entry per
+## other start position: {kind: "ai" | "none", faction, color, team, difficulty}; empty means the map's default
+## (computers in its default teams). `enemy_faction` and `difficulty` are the first computer's (and the
+## defaults for new ones).
+var settings := {"faction": "alliance", "color": "Blue", "enemy_faction": "federation", "difficulty": "normal",
+	"map": DEFAULT_MAP, "team": 0, "others": []}
 var sound_cache := {}                # name -> AudioStreamWAV, built once per run (see Sfx)
 var games_started := 0
 var in_menu_flow := false            # false when the game scene was started directly (tests, sandbox)
@@ -33,15 +39,97 @@ func start_skirmish(new_settings := {}) -> void:
 	_switch(GAME_SCENE)
 
 
-## The match for a skirmish with the current settings: you against one computer player.
+## The match for a skirmish with the current settings: you and the computer players picked for the map.
 func skirmish_match() -> Dictionary:
+	var map_path: String = settings.get("map", DEFAULT_MAP)
 	var slots := [    # color: a name from COLORS, or a Color
 		{"kind": "human", "peer": 0, "name": "Player", "faction": settings["faction"], "color": player_color(),
-			"team": 0, "difficulty": "normal"},
-		{"kind": "ai", "peer": 0, "name": "Computer", "faction": settings["enemy_faction"], "color": enemy_color(),
-			"team": 1, "difficulty": settings["difficulty"]},
+			"team": int(settings.get("team", 0)), "difficulty": "normal"},
 	]
-	return {"map": DEFAULT_MAP, "slots": slots, "online": false, "local_slot": 0, "host_peer": 0, "seed": 0}
+	var others: Array = settings.get("others", [])
+	if others.is_empty():
+		others = default_others(map_path)
+	var n := 0
+	for o in others:
+		if o.get("kind", "ai") != "ai":
+			continue
+		n += 1
+		var c: Variant = o.get("color", "")
+		slots.append({"kind": "ai", "peer": 0, "name": "Computer" if n == 1 else "Computer %d" % n,
+			"faction": o.get("faction", settings["enemy_faction"]), "color": c if c is Color or COLORS.has(c) else "",
+			"team": int(o.get("team", n)), "difficulty": o.get("difficulty", settings["difficulty"])})
+	if slots.size() == 2 and str(slots[1]["color"]) == "":
+		slots[1]["color"] = enemy_color()
+	unique_colors(slots)
+	var m := {"map": map_path, "slots": slots, "online": false, "local_slot": 0, "host_peer": 0, "seed": 0}
+	assign_starts(m)
+	return m
+
+
+## The computer players a map starts with in skirmish: one per other start position, in the map's default
+## teams ("default_teams" in its definition; else everyone against you).
+func default_others(map_path: String) -> Array:
+	var info := map_info(map_path)
+	var teams: Array = info.get("default_teams", [])
+	var out := []
+	for i in range(1, int(info["players"])):
+		var f: String = settings["enemy_faction"] if i % 2 == 1 else settings["faction"]
+		out.append({"kind": "ai", "faction": f, "color": "", "team": int(teams[i]) if i < teams.size() else 1,
+			"difficulty": settings["difficulty"]})
+	return out
+
+
+## Give every slot without a color (or with one taken) a free one from COLORS.
+static func unique_colors(slots: Array) -> void:
+	var taken := []
+	for s in slots:
+		var c: Variant = s.get("color", "")
+		if c is Color:
+			taken.append(c)
+	for s in slots:
+		var c: Variant = s.get("color", "")
+		if c is Color:
+			continue
+		var col: Color = COLORS.get(c, Color.TRANSPARENT)
+		if col == Color.TRANSPARENT or taken.any(func(t): return t.is_equal_approx(col)):
+			for name in COLORS:
+				if not taken.any(func(t): return t.is_equal_approx(COLORS[name])):
+					col = COLORS[name]
+					break
+		s["color"] = col
+		taken.append(col)
+
+
+## Pick a start position for every slot (slot["start"]): teammates get starts next to each other, and each new
+## team takes the free start farthest from those already taken.
+func assign_starts(m: Dictionary) -> void:
+	var starts := map_info(m["map"]).get("starts", []) as Array
+	var free := range(starts.size())
+	var team_home := {}      # team -> its first start
+	for s in m["slots"]:
+		if free.is_empty():
+			s["start"] = 0
+			continue
+		var best: int = free[0]
+		var team: int = int(s.get("team", 0))
+		var score := func(k: int) -> float:
+			if team_home.has(team):
+				return -starts[k].distance_to(starts[team_home[team]])
+			if team_home.is_empty():
+				return -float(k)        # the first team takes the first start
+			var d := INF
+			for t in team_home:
+				for s2 in m["slots"]:
+					if s2.has("start") and int(s2.get("team", 0)) == t:
+						d = minf(d, starts[k].distance_to(starts[s2["start"]]))
+			return d
+		for k in free:
+			if score.call(k) > score.call(best):
+				best = k
+		s["start"] = best
+		free.erase(best)
+		if not team_home.has(team):
+			team_home[team] = best
 
 
 ## Start a match (from an online lobby).
@@ -57,15 +145,21 @@ func restart() -> void:
 	start_skirmish()
 
 
-## Name and number of players of a map scene, from its definition in data/maps.
+## Name, number of players, start positions (Vector2) and default teams of a map scene, from its definition
+## in data/maps.
 func map_info(scene_path: String) -> Dictionary:
 	if not _map_infos.has(scene_path):
 		var data_path := "res://data/maps/%s.json" % scene_path.get_file().get_basename()
-		var info := {"name": scene_path.get_file().get_basename().capitalize(), "players": 2}
+		var info := {"name": scene_path.get_file().get_basename().capitalize(), "players": 2, "starts": [],
+			"default_teams": [], "size": Vector2(200, 200)}
 		var json := JSON.new()
 		if FileAccess.file_exists(data_path) and json.parse(FileAccess.get_file_as_string(data_path)) == OK:
 			info["name"] = json.data.get("name", info["name"])
-			info["players"] = json.data.get("start_positions", [[], []]).size()
+			info["starts"] = json.data.get("start_positions", []).map(func(a): return Vector2(a[0], a[1]))
+			info["players"] = info["starts"].size()
+			info["default_teams"] = json.data.get("default_teams", [])
+			var sz: Array = json.data.get("size", [200, 200])
+			info["size"] = Vector2(sz[0], sz[1])
 		_map_infos[scene_path] = info
 	return _map_infos[scene_path]
 

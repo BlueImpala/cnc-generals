@@ -6,8 +6,8 @@ const SAMPLE_STEP := 5.0
 const CLEARANCE := 1.5   # extra margin around obstacles/ridges when picking "open" test spots
 
 
-func _spawn_map() -> GameMap:
-	var map := (load(MAP_SCENE) as PackedScene).instantiate() as GameMap
+func _spawn_map(scene := MAP_SCENE) -> GameMap:
+	var map := (load(scene) as PackedScene).instantiate() as GameMap
 	tree.root.add_child(map)
 	var waited := 0
 	while not map.is_navigation_ready and waited < 300:
@@ -20,6 +20,10 @@ func _spawn_map() -> GameMap:
 func _free(map: GameMap) -> void:
 	map.queue_free()
 	await wait_frames(2)
+	# the navigation server drops the old map's region on a later physics frame; until then it would join
+	# the next map's paths
+	for i in 4:
+		await tree.physics_frame
 
 
 ## Distance from the end of a path to the target, or INF if no path.
@@ -197,3 +201,47 @@ func test_walkable_grid_matches_navigation_mesh() -> void:
 	check(not map.is_walkable(-50, 16.5), "ridge top is not walkable")
 	check(not map.is_walkable(-200, 0), "outside the map is not walkable")
 	await _free(map)
+
+
+## Module 21: every other map is playable too: flat bases and oil fields, every base reaches every other base
+## and every oil field, nearly every open spot is reachable, and it loads fast enough.
+func test_new_maps_are_playable() -> void:
+	for scene in Game.MAPS:
+		if scene == MAP_SCENE:
+			continue
+		var map: GameMap = await _spawn_map(scene)
+		var name := map.map_name
+		var info := Game.map_info(scene)
+		check_eq(map.get_start_positions().size(), info["players"], "%s: start positions" % name)
+		check(map.build_time_ms + map.bake_time_ms < 5000, "%s loads in under 5 s (%d ms)" % [name, map.build_time_ms + map.bake_time_ms])
+		for p in map.get_start_positions() + map.get_oil_field_positions():
+			check(absf(map.height_at(p.x, p.z)) < 0.25 and map.terrain.normal_at(p.x, p.z).y > 0.98, "%s: flat at %s" % [name, p])
+		var starts := map.get_start_positions()
+		for a in starts:
+			for b in starts:
+				if a != b:
+					check(_miss(map, a, b) < 1.5, "%s: base %s reaches base %s" % [name, a, b])
+			for oil in map.get_oil_field_positions():
+				var target := oil + Vector3(-4, 0, 0).rotated(Vector3.UP, atan2(oil.x, oil.z))
+				check(_miss(map, a, target) < 1.5, "%s: oil %s reachable from %s" % [name, oil, a])
+		var bounds := map.get_bounds().grow(-3.0)
+		var tested := 0
+		var failed: Array[String] = []
+		var x := bounds.position.x
+		while x <= bounds.end.x:
+			var z := bounds.position.y
+			while z <= bounds.end.y:
+				var p := Vector2(x, z)
+				z += SAMPLE_STEP * 1.6
+				if not _is_open(map, p):
+					continue
+				tested += 1
+				var target := map.ground(p)
+				if _miss(map, starts[0], target) > 1.5:
+					failed.append(str(p))
+			x += SAMPLE_STEP * 1.6
+		check(tested >= 150, "%s: tested %d open spots" % [name, tested])
+		check(failed.size() <= tested / 100, "%s: %d of %d open spots unreachable, e.g. %s" % [name, failed.size(), tested, failed.slice(0, 5)])
+		print("    %s: %d players, %d oil fields, built in %d ms + baked in %d ms, %d/%d spots reachable" % [name,
+			starts.size(), map.get_oil_field_positions().size(), map.build_time_ms, map.bake_time_ms, tested - failed.size(), tested])
+		await _free(map)

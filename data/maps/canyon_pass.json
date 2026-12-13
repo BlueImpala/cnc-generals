@@ -1,0 +1,55 @@
+{
+	"_about": "Small 1v1 map. Two bases in opposite corners; a centre lane and two flank routes split by rock walls.",
+	"name": "Canyon Pass",
+	"players": 2,
+	"size": [160, 160],
+	"seed": 311,
+	"base_radius": 26,
+	"oil_radius": 10,
+	"edge": { "width": 8, "height": 10 },
+	"noise_height": 0.5,
+
+	"start_positions": [[-52, 52], [52, -52]],
+
+	"oil_fields": [
+		[-68, 27], [-27, 68],
+		[68, -27], [27, -68],
+		[0, 0],
+		[-46, -46], [46, 46]
+	],
+
+	"ridges": [
+		{ "from": [-42, -2],  "to": [-2, -42],  "width": 9,  "height": 8 },
+		{ "from": [42, 2],    "to": [2, 42],    "width": 9,  "height": 8 },
+		{ "from": [-62, -20], "to": [-62, -20], "width": 12, "height": 7 },
+		{ "from": [62, 20],   "to": [62, 20],   "width": 12, "height": 7 },
+		{ "from": [-20, -64], "to": [-20, -64], "width": 10, "height": 6 },
+		{ "from": [20, 64],   "to": [20, 64],   "width": 10, "height": 6 }
+	],
+
+	"hills": [
+		{ "pos": [-18, 18], "radius": 12, "height": 2.0 },
+		{ "pos": [18, -18], "radius": 12, "height": 2.0 },
+		{ "pos": [-70, -55], "radius": 10, "height": 2.5 },
+		{ "pos": [70, 55],   "radius": 10, "height": 2.5 }
+	],
+
+	"roads": [
+		[[-52, 52], [-26, 26], [0, 0], [26, -26], [52, -52]],
+		[[-52, 52], [-68, 27], [-58, -2], [-46, -46], [-2, -58], [27, -68], [52, -52]],
+		[[52, -52], [68, -27], [58, 2], [46, 46], [2, 58], [-27, 68], [-52, 52]]
+	],
+	"road_width": 6,
+
+	"props": [
+		{ "model": "ruined_building", "pos": [10, 14],   "rot": 15 },
+		{ "model": "ruined_building", "pos": [-10, -14], "rot": 195 }
+	],
+
+	"scatter": [
+		{ "model": "tree_pine",  "count": 40, "radius": 0.6, "min_scale": 0.8, "max_scale": 1.4, "clump": 0.15 },
+		{ "model": "tree_broad", "count": 18, "radius": 0.6, "min_scale": 0.8, "max_scale": 1.3, "clump": 0.15 },
+		{ "model": "rock_a",     "count": 26, "radius": 1.3, "min_scale": 0.6, "max_scale": 1.4, "clump": -1 },
+		{ "model": "rock_b",     "count": 8,  "radius": 2.0, "min_scale": 0.7, "max_scale": 1.2, "clump": -1 }
+	]
+}
