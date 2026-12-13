@@ -44,6 +44,14 @@ indirect light on Forward+ only). Forward+ starts on High, Compatibility on Medi
 Change it under **Graphics** in the main menu or the pause menu (saved in `user://settings.cfg`), or for one
 run with `-- quality=low|medium|high|ultra`. F3 shows the renderer and preset in use.
 
+**Effects** (`scripts/combat/effects.gd`, Module 23): explosions are layered — flash and light, a bright core
+and billowing fireball, a shockwave ring on the ground, a dust ring in the map's dust colour, debris chunks,
+embers, lingering smoke and a crater. Muzzle flashes light their surroundings; short-lived effect lights are
+capped per preset (4–16 on desktop, at most 6 on Compatibility/web). Bullets fly as glowing tracers, shells
+leave a glowing streak (they bloom where the glow pass has HDR). Heat haze over big blasts and burning wrecks
+is desktop only (Forward+, High and Ultra). `-- perflog` prints frame time, draw calls and live particles
+every 2 seconds.
+
 ## Animated infantry
 Every soldier shares one skeleton (11 bones: `Root`, `Hips`, `Spine`, `Head`, `Weapon`, `ArmL/R`, `ThighL/R`,
 `ShinL/R`) and one set of clips, all made by `tools/blender/infantry_rig.py`: **idle, walk, run, aim** (looping),

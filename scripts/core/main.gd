@@ -18,6 +18,7 @@ extends Node
 ##   cam_zoom=0.5        start zoom (0 = closest, 1 = farthest)
 ##   cam_yaw=45          start rotation in degrees
 ##   cam_focus=x,z       start looking at this map position instead of the home base
+##   perflog             print frame time, draw calls and live effects every 2 seconds (performance checks)
 ##   nethost=URL / netjoin=URL  (main menu) host or join an online game automatically (testing)
 ##   netai               online: a computer player plays your side through commands (testing)
 ##   quit_on_end         print the result and quit when the game ends (testing)
@@ -331,7 +332,14 @@ func _physics_process(_delta: float) -> void:
 		_net_ai.tick(GameSession.TICK)
 
 
+var _perf_timer := 0.0
+var _perf_frames := 0
+var _perf_worst := 0.0
+
+
 func _process(_delta: float) -> void:
+	if "perflog" in OS.get_cmdline_user_args():
+		_perf_log(_delta)
 	if _debug_label.visible:
 		var cam_info := ""
 		if rts_camera:
@@ -368,3 +376,33 @@ func _draw_debug_paths() -> void:
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh
 	add_child(mi)
+
+
+## `perflog`: one line every 2 s of real time: frames, average and worst CPU frame time, draw calls, objects,
+## live particles and effect lights.
+func _perf_log(_delta: float) -> void:
+	var ms := Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0
+	_perf_frames += 1
+	_perf_worst = maxf(_perf_worst, ms)
+	_perf_timer += Performance.get_monitor(Performance.TIME_PROCESS) + 0.000001
+	var now := Time.get_ticks_msec() / 1000.0
+	if not has_meta("perf_t0"):
+		set_meta("perf_t0", now)
+	if now - float(get_meta("perf_t0")) < 2.0:
+		return
+	var particles := 0
+	var lights := 0
+	if session and session.effects:
+		for n in session.effects.get_children():
+			if n is CPUParticles3D:
+				particles += (n as CPUParticles3D).amount
+			elif n is OmniLight3D:
+				lights += 1
+	print("PERF frames %d  cpu avg %.2f ms worst %.2f ms  draw calls %d  objects %d  particles %d  lights %d" % [
+		_perf_frames, _perf_timer * 1000.0 / _perf_frames, _perf_worst,
+		Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
+		Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME), particles, lights])
+	set_meta("perf_t0", now)
+	_perf_frames = 0
+	_perf_timer = 0.0
+	_perf_worst = 0.0

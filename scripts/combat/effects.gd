@@ -5,12 +5,17 @@ extends Node3D
 
 static var _materials := {}
 static var _meshes := {}
+const HAZE_SHADER := preload("res://scripts/combat/heat_haze.gdshader")
 
 ## Set false in tests that don't need visuals (keeps the scene small).
 var enabled := true
 ## Ground marks of the map (craters, scorch, stains, tracks); may be null.
 var marks: GroundMarks
 var spawned := 0      # total effects created, for tests
+var lights_alive := 0  # short-lived effect lights now (capped by Graphics.max_effect_lights())
+var hazes := 0         # heat haze quads created, for tests
+## Dust colour of the map, for explosion dust rings.
+var dust_color := Color(0.6, 0.52, 0.4)
 
 
 func _ready() -> void:
@@ -24,38 +29,71 @@ func muzzle_flash(pos: Vector3, size := 1.0) -> void:
 		return
 	var m := _billboard("flash", Color(1.0, 0.85, 0.4), 0.6 * size)
 	_add(m, pos, 0.07)
-	if size >= 1.0:
-		_light(pos, Color(1.0, 0.75, 0.4), 4.0 * size, 0.07)
+	if size >= 0.8:
+		var star := _billboard("flash", Color(1.0, 0.95, 0.7), 1.1 * size)
+		star.rotation.z = randf() * TAU
+		(star.mesh as QuadMesh).size = Vector2(1.6 * size, 0.35 * size)
+		_add(star, pos, 0.05)
+	_light(pos, Color(1.0, 0.75, 0.4), 1.5 + 2.5 * size, 0.08)
 
 
 ## Small puff where a bullet lands.
 func spark(pos: Vector3) -> void:
 	if not enabled:
 		return
-	var p := _particles("spark", 6, 0.25, Color(1.0, 0.8, 0.4), Color(1.0, 0.5, 0.1, 0.0), 0.12, 3.0, 0.0)
+	var p := _particles("spark", 8, 0.3, Color(1.0, 0.85, 0.45), Color(1.0, 0.5, 0.1, 0.0), 0.12, 4.0, 0.0, -6.0)
 	_add(p, pos, 0.5)
-	var d := _particles("smoke", 3, 0.6, Color(0.55, 0.5, 0.42, 0.6), Color(0.55, 0.5, 0.42, 0.0), 0.35, 0.8, 0.6)
+	var d := _particles("smoke", 3, 0.6, Color(dust_color, 0.6), Color(dust_color, 0.0), 0.4, 0.8, 0.6)
 	_add(d, pos, 1.0)
 
 
-## Fireball, sparks and a smoke cloud. `size` 1 = a tank shell.
+## Explosion `size` 1 = a tank shell; vehicles and buildings dying use more. Layers: a flash and a light, a
+## bright core and a billowing fireball, a shockwave ring on the ground, a dust ring rolling outward, debris
+## chunks thrown up, embers, a lingering smoke cloud, a crater, and heat haze on desktop.
 func explosion(pos: Vector3, size := 1.0) -> void:
 	if not enabled:
 		return
-	var fire := _particles("fire", int(18 * size) + 8, 0.55, Color(1.0, 0.85, 0.35), Color(0.75, 0.15, 0.02, 0.0),
-		2.0 * size, 5.0 * size, 1.0)
-	_add(fire, pos + Vector3(0, 0.4, 0), 0.9)
-	var smoke := _particles("smoke", int(10 * size) + 5, 2.2, Color(0.18, 0.16, 0.15, 0.85), Color(0.35, 0.33, 0.3, 0.0),
-		2.2 * size, 2.4 * size, 1.4)
-	_add(smoke, pos + Vector3(0, 0.6, 0), 2.6)
-	var debris := _particles("spark", int(10 * size), 0.7, Color(1.0, 0.7, 0.3), Color(0.3, 0.2, 0.1, 0.0),
-		0.1, 7.0 * size, 0.0, -9.8)
-	_add(debris, pos + Vector3(0, 0.3, 0), 1.0)
-	var flash := _billboard("flash", Color(1.0, 0.8, 0.45), 3.5 * size)
-	_add(flash, pos + Vector3(0, 0.8, 0), 0.12)
-	_light(pos + Vector3(0, 1.5, 0), Color(1.0, 0.6, 0.3), 10.0 * size, 0.25)
+	var up := Vector3(0, 0.4, 0)
+	var core := _particles("flash", int(8 * size) + 4, 0.25, Color(1.0, 0.95, 0.75), Color(1.0, 0.6, 0.2, 0.0),
+		1.4 * size, 3.0 * size, 0.5)
+	_add(core, pos + up, 0.5)
+	var fire := _particles("fire", int(22 * size) + 10, 0.8, Color(1.0, 0.8, 0.3), Color(0.6, 0.1, 0.02, 0.0),
+		2.2 * size, 5.5 * size, 2.0)
+	_add(fire, pos + up, 1.2)
+	var smoke := _particles("smoke", int(14 * size) + 6, 3.0, Color(0.16, 0.14, 0.13, 0.9), Color(0.38, 0.36, 0.33, 0.0),
+		2.6 * size, 2.6 * size, 1.6)
+	_add(smoke, pos + Vector3(0, 0.8, 0), 3.4)
+	var embers := _particles("spark", int(14 * size) + 4, 1.1, Color(1.0, 0.75, 0.3), Color(1.0, 0.3, 0.05, 0.0),
+		0.12, 9.0 * size, 0.0, -9.8)
+	_add(embers, pos + up, 1.5)
+	_debris(pos + up, size)
+	_dust_ring(pos, size)
+	_shockwave(pos, size)
+	var flash := _billboard("flash", Color(1.0, 0.85, 0.5), 4.5 * size)
+	_add(flash, pos + Vector3(0, 0.9, 0), 0.12)
+	_light(pos + Vector3(0, 1.5, 0), Color(1.0, 0.6, 0.3), 8.0 + 6.0 * size, 0.35)
+	if size >= 0.7:
+		haze(pos + Vector3(0, 1.0 + size, 0), 3.5 * size, 1.4)
 	if marks:
 		marks.crater(pos, size)
+
+
+## Heat haze: the view behind shimmers for `seconds` (desktop Forward+ on High/Ultra only).
+func haze(pos: Vector3, size: float, seconds: float) -> void:
+	if not enabled or not Graphics.haze_enabled():
+		return
+	hazes += 1
+	var q := MeshInstance3D.new()
+	var mesh := QuadMesh.new()
+	mesh.size = Vector2(size, size * 1.4)
+	q.mesh = mesh
+	q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var mat := ShaderMaterial.new()
+	mat.shader = HAZE_SHADER
+	q.material_override = mat
+	_add(q, pos, seconds)
+	var tw := q.create_tween()
+	tw.tween_method(func(v: float): mat.set_shader_parameter("fade", v), 1.0, 0.0, seconds)
 
 
 ## An expanding ring on the ground (commander powers). `radius` in metres.
@@ -112,6 +150,8 @@ func burning(parent: Node3D, offset: Vector3, seconds: float, size := 1.0) -> vo
 		parent.add_child(p)
 		spawned += 1
 		_free_after(p, seconds)
+	if Graphics.haze_enabled():
+		haze(parent.global_position + offset + Vector3(0, 1.0 * size, 0), 2.0 * size, minf(seconds, 6.0))
 
 
 ## A trail of smoke behind a moving node (missiles, rockets, falling aircraft).
@@ -180,6 +220,90 @@ func _attach(node: Node3D, parent: Node3D, offset: Vector3) -> Node3D:
 	return node
 
 
+# ------------------------------------------------------------------ explosion parts
+
+## Dark chunks thrown up and falling back.
+func _debris(pos: Vector3, size: float) -> void:
+	var p := CPUParticles3D.new()
+	p.amount = maxi(roundi((5 + 7 * size) * Graphics.effects_scale), 2)
+	p.lifetime = 1.4
+	p.one_shot = true
+	p.explosiveness = 1.0
+	p.mesh = _debris_mesh()
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	p.direction = Vector3.UP
+	p.spread = 55.0
+	p.initial_velocity_min = 4.0 * sqrt(size)
+	p.initial_velocity_max = 9.0 * sqrt(size)
+	p.gravity = Vector3(0, -14.0, 0)
+	p.scale_amount_min = 0.5 * sqrt(size)
+	p.scale_amount_max = 1.4 * sqrt(size)
+	p.emitting = true
+	_add(p, pos, 1.6)
+
+
+## Dust rolling outward along the ground.
+func _dust_ring(pos: Vector3, size: float) -> void:
+	var p := _particles("smoke", int(16 * size) + 8, 1.6, Color(dust_color, 0.7), Color(dust_color, 0.0),
+		1.6 * size, 7.0 * size, 0.3)
+	p.direction = Vector3.RIGHT
+	p.spread = 180.0
+	p.flatness = 1.0
+	_add(p, pos + Vector3(0, 0.3, 0), 2.0)
+
+
+## A bright ring racing out over the ground.
+func _shockwave(pos: Vector3, size: float) -> void:
+	spawned += 1
+	var ring := MeshInstance3D.new()
+	var plane := PlaneMesh.new()
+	plane.size = Vector2.ONE * 2.0
+	ring.mesh = plane
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var mat := _ring_material().duplicate() as StandardMaterial3D
+	ring.material_override = mat
+	add_child(ring)
+	ring.global_position = pos + Vector3(0, 0.25, 0)
+	ring.scale = Vector3.ONE * 0.3
+	var reach := 3.5 + 3.5 * size
+	var tw := ring.create_tween().set_parallel()
+	tw.tween_property(ring, "scale", Vector3(reach, 1, reach), 0.45).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	tw.tween_property(mat, "albedo_color:a", 0.0, 0.45).set_ease(Tween.EASE_IN)
+	tw.chain().tween_callback(ring.queue_free)
+
+
+static func _debris_mesh() -> Mesh:
+	if not _meshes.has("debris"):
+		var b := BoxMesh.new()
+		b.size = Vector3(0.22, 0.14, 0.18)
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color(0.12, 0.1, 0.09)
+		m.roughness = 0.9
+		b.material = m
+		_meshes["debris"] = b
+	return _meshes["debris"]
+
+
+static func _ring_material() -> StandardMaterial3D:
+	if _materials.has("ring"):
+		return _materials["ring"]
+	var img := Image.create(64, 64, false, Image.FORMAT_RGBA8)
+	for y in 64:
+		for x in 64:
+			var d := Vector2(x - 31.5, y - 31.5).length() / 31.5
+			var a := clampf(1.0 - absf(d - 0.85) / 0.15, 0.0, 1.0)
+			img.set_pixel(x, y, Color(1, 1, 1, a * a))
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.albedo_texture = ImageTexture.create_from_image(img)
+	m.albedo_color = Color(1.0, 0.85, 0.6, 0.8)
+	_materials["ring"] = m
+	return m
+
+
 # ------------------------------------------------------------------ building blocks
 
 func _add(node: Node3D, pos: Vector3, seconds: float) -> void:
@@ -200,7 +324,11 @@ func _free_after(node: Node, seconds: float) -> void:
 
 
 func _light(pos: Vector3, color: Color, energy: float, seconds: float) -> void:
+	if lights_alive >= Graphics.max_effect_lights():
+		return
+	lights_alive += 1
 	var l := OmniLight3D.new()
+	l.tree_exited.connect(func(): lights_alive -= 1)
 	l.light_color = color
 	l.light_energy = energy
 	l.omni_range = 4.0 + energy

@@ -102,6 +102,7 @@ func _ready() -> void:
 func setup(p_map: GameMap, p_players: Array[Player]) -> void:
 	map = p_map
 	effects.marks = map.ground_marks
+	effects.dust_color = map.dust_color()
 	rng.seed = 20261212
 	players = p_players
 	for p in players:

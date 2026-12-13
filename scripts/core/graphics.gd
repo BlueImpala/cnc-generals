@@ -17,16 +17,17 @@ const SETTINGS_PATH := "user://settings.cfg"
 ## shadows (sun shadows on/off), shadow_atlas (directional shadow map size), shadow_splits (2 or 4),
 ## shadow_distance (m), soft_shadows (RenderingServer soft shadow filter quality 0-5), msaa (0/2/4/8),
 ## fxaa, ssao, ssil (Forward+ only), glow, effects (particle amount multiplier), terrain_detail (second texture
-## scale, rock side projection and crater relief in the terrain shader), lod (mesh LOD threshold, px).
+## scale, rock side projection and crater relief in the terrain shader), lod (mesh LOD threshold, px),
+## haze (heat haze over explosions and fires; Forward+ only), lights (most short-lived effect lights at once).
 const OPTIONS := {
 	"low": {"shadows": true, "shadow_atlas": 2048, "shadow_splits": 2, "shadow_distance": 110.0, "soft_shadows": 1,
-		"msaa": 0, "fxaa": true, "ssao": false, "ssil": false, "glow": false, "effects": 0.5, "terrain_detail": false, "lod": 4.0},
+		"msaa": 0, "fxaa": true, "ssao": false, "ssil": false, "glow": false, "effects": 0.5, "terrain_detail": false, "lod": 4.0, "haze": false, "lights": 4},
 	"medium": {"shadows": true, "shadow_atlas": 4096, "shadow_splits": 4, "shadow_distance": 160.0, "soft_shadows": 2,
-		"msaa": 2, "fxaa": false, "ssao": false, "ssil": false, "glow": true, "effects": 1.0, "terrain_detail": true, "lod": 1.0},
+		"msaa": 2, "fxaa": false, "ssao": false, "ssil": false, "glow": true, "effects": 1.0, "terrain_detail": true, "lod": 1.0, "haze": false, "lights": 8},
 	"high": {"shadows": true, "shadow_atlas": 4096, "shadow_splits": 4, "shadow_distance": 180.0, "soft_shadows": 3,
-		"msaa": 2, "fxaa": false, "ssao": true, "ssil": false, "glow": true, "effects": 1.0, "terrain_detail": true, "lod": 1.0},
+		"msaa": 2, "fxaa": false, "ssao": true, "ssil": false, "glow": true, "effects": 1.0, "terrain_detail": true, "lod": 1.0, "haze": true, "lights": 12},
 	"ultra": {"shadows": true, "shadow_atlas": 8192, "shadow_splits": 4, "shadow_distance": 220.0, "soft_shadows": 4,
-		"msaa": 4, "fxaa": false, "ssao": true, "ssil": true, "glow": true, "effects": 1.3, "terrain_detail": true, "lod": 1.0},
+		"msaa": 4, "fxaa": false, "ssao": true, "ssil": true, "glow": true, "effects": 1.3, "terrain_detail": true, "lod": 1.0, "haze": true, "lights": 16},
 }
 
 var quality := "medium"
@@ -56,6 +57,17 @@ func _ready() -> void:
 
 
 ## The preset a fresh install starts on: High on Forward+, Medium on Compatibility (web and fallback).
+## Heat haze needs the screen texture, which only Forward+ (desktop) gives cheaply; never on the web.
+func haze_enabled() -> bool:
+	return bool(options().get("haze", false)) and is_forward_plus()
+
+
+## Most short-lived effect lights (muzzle flashes, explosions) alive at once; fewer on Compatibility/web.
+func max_effect_lights() -> int:
+	var n: int = options().get("lights", 8)
+	return n if is_forward_plus() else mini(n, 6)
+
+
 func default_quality() -> String:
 	return "high" if is_forward_plus() else "medium"
 

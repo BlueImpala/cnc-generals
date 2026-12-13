@@ -139,9 +139,11 @@ other non-graphics modules come first; Modules 17, 18, 22 and 23 and fine-tuning
 - **Done when:** every model clearly beats the old one side by side, and the download grows by no more than ~40% ✔
   (`docs/screenshots/module22_*.jpg`; model data in the game 1044 KB → ~1475 KB, +41%)
 
-#### Module 23: Effects overhaul
-- [ ] Bigger explosions with debris and shockwaves, light from muzzle flashes, tracers, heat haze (desktop only)
-- **Done when:** the sandbox battle looks good and still runs smoothly on the web
+#### Module 23: Effects overhaul ✅
+- [x] Bigger explosions with debris and shockwaves, light from muzzle flashes, tracers, heat haze (desktop only)
+- **Done when:** the sandbox battle looks good and still runs smoothly on the web ✔
+  (`docs/screenshots/module23_battle_web.png`, `module23_battle_desktop.png`; draw calls in a 40-unit battle
+  ~2450 → ~2500 at the peak)
 
 ### Phase D: Polish
 
@@ -422,6 +424,15 @@ other non-graphics modules come first; Modules 17, 18, 22 and 23 and fine-tuning
   sizes (the added detail is a separate `Detail` mesh the game leaves out of its measurements);
   `tools/model_size.py` measures it. `tools/gallery.sh` takes `only=` and `zoom=` for close-ups. Before/after:
   `docs/screenshots/module22_*.jpg`. 4 new tests (178 total, all passing).
+- **Module 23: effects overhaul.** Explosions now have a flash and light, a bright core plus a billowing
+  fireball, a shockwave ring racing over the ground, a dust ring in the map's dust colour, debris chunks thrown
+  up, embers, a lingering smoke cloud and the crater. Every muzzle flash lights its surroundings (cannons add a
+  star-shaped flash); effect lights are capped by a new per-preset budget (Low 4, Medium 8, High 12, Ultra 16;
+  at most 6 on Compatibility/web). Bullets are longer glowing tracers, shells and rocket motors glow brighter
+  than white so they bloom on desktop, and shells leave a streak. Heat haze (a screen-distortion shader) over
+  big blasts and burning wrecks on desktop Forward+, High and Ultra only. Checked in the 40-unit sandbox
+  battle on Compatibility: draw calls barely change (~2450 → ~2500 at the peak), live particles ~2.5×. New
+  start option `perflog`. 4 new tests (182 total, all passing).
 
 ---
 

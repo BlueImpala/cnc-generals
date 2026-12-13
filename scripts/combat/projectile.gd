@@ -119,16 +119,22 @@ func _build_visual() -> void:
 	match kind:
 		"bullet":
 			m.mesh = _mesh("tracer")
-			m.material_override = _material("tracer", Color(1.0, 0.85, 0.35))
+			m.material_override = _glow_material("tracer", Color(1.0, 0.8, 0.35), 3.0)
 		"shell":
 			m.mesh = _mesh("shell")
-			m.material_override = _material("shell", Color(1.0, 0.7, 0.3))
+			m.material_override = _glow_material("shell", Color(1.0, 0.7, 0.3), 2.5)
+			var streak := MeshInstance3D.new()       # a glowing streak behind the shell
+			streak.mesh = _mesh("streak")
+			streak.material_override = _glow_material("streak", Color(1.0, 0.55, 0.2, 0.7), 2.0)
+			streak.position = Vector3(0, 0, 0.7)
+			streak.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(streak)
 		"rocket", "missile":
 			m.mesh = _mesh("rocket")
 			m.material_override = _material("rocket", Color(0.9, 0.9, 0.85))
 			var glow := MeshInstance3D.new()
 			glow.mesh = _mesh("shell")
-			glow.material_override = _material("glow", Color(1.0, 0.6, 0.2))
+			glow.material_override = _glow_material("glow", Color(1.0, 0.6, 0.2), 3.0)
 			glow.position = Vector3(0, 0, 0.45)
 			add_child(glow)
 		"flame":
@@ -144,8 +150,12 @@ static func _mesh(key: String) -> Mesh:
 	match key:
 		"tracer":
 			var b := BoxMesh.new()
-			b.size = Vector3(0.06, 0.06, 1.4)
+			b.size = Vector3(0.05, 0.05, 2.2)
 			mesh = b
+		"streak":
+			var st := BoxMesh.new()
+			st.size = Vector3(0.09, 0.09, 1.3)
+			mesh = st
 		"shell":
 			var s := SphereMesh.new()
 			s.radius = 0.14
@@ -179,6 +189,26 @@ static func _material(key: String, color: Color) -> StandardMaterial3D:
 	m.albedo_color = color
 	if color.a < 1.0:
 		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_materials[key] = m
+	return m
+
+
+## Tracer glow (Module 23): colours brighter than white, so the glow pass makes them bloom on desktop;
+## on the web (no HDR) they are simply bright.
+static func _glow_material(key: String, color: Color, energy: float) -> ShaderMaterial:
+	if _materials.has(key):
+		return _materials[key]
+	var sh := Shader.new()
+	sh.code = """shader_type spatial;
+render_mode unshaded, cull_disabled, shadows_disabled%s;
+uniform vec4 color : source_color;
+uniform float energy = 3.0;
+void fragment() { ALBEDO = color.rgb * energy; %s }
+""" % [", blend_add, depth_draw_never" if color.a < 1.0 else "", "ALPHA = color.a;" if color.a < 1.0 else ""]
+	var m := ShaderMaterial.new()
+	m.shader = sh
+	m.set_shader_parameter("color", color)
+	m.set_shader_parameter("energy", energy)
 	_materials[key] = m
 	return m
 
