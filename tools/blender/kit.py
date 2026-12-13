@@ -18,6 +18,7 @@ Node naming contract used by the game (see tests/test_models.gd):
   Exit       - empty where produced units appear (production buildings, HQ).
   Dock       - empty where oil trucks unload (refinery).
   Body       - all static geometry, joined into one mesh by finalize().
+  Detail     - the faction-styled shape detail (dress.py), static, kept out of the game's size measurements.
 """
 import math
 import re
@@ -31,6 +32,10 @@ MOVERS = ("Turret", "Rotor", "TailRotor", "Radar", "PumpArm", "Wheel", "Door", "
 MOVER_NAME = re.compile(r"^(%s)[0-9LR\-]*$" % "|".join(MOVERS))
 
 HALF_PI = math.pi / 2
+
+# set by the model scripts' build(): {"faction": ..., "kind": "unit" | "building"}; finalize() then adds the
+# faction's shape detail (dress.py) and the bake (bake.py) picks the texture size
+CONTEXT = None
 
 
 # --------------------------------------------------------------------------- palettes
@@ -169,11 +174,36 @@ def join(objs, name):
     return result
 
 
+def _span():
+    lo, hi = [1e9] * 2, [-1e9] * 2
+    for o in bpy.data.objects:
+        if o.type == "MESH":
+            for c in o.bound_box:
+                w = o.matrix_world @ Vector(c)
+                lo = [min(lo[0], w.x), min(lo[1], w.y)]
+                hi = [max(hi[0], w.x), max(hi[1], w.y)]
+    return max(hi[0] - lo[0], hi[1] - lo[1])
+
+
 def finalize(keep=()):
     """Join each kept part with its mesh children, and everything else static into one 'Body' mesh.
     Moving parts (MOVERS names without a parent) are always kept. Empties (Muzzle, Exit, Dock...) stay as they are."""
     bpy.context.view_layer.update()
-    kept = [bpy.data.objects[n] for n in keep if n in bpy.data.objects]
+    detail = []
+    if CONTEXT:
+        import dress
+        if CONTEXT["kind"] == "building":
+            detail = dress.dress_building(CONTEXT["faction"], small=_span() < 5.0)
+        else:
+            detail = dress.dress_vehicle(CONTEXT["faction"], aircraft="Rotor" in bpy.data.objects)
+        bpy.context.view_layer.update()
+        # details on the turret turn with it (joined below); the rest become one static "Detail" mesh, kept
+        # apart from Body so the game's measurements of the model (hull length, height) stay as they were
+        detail = [o for o in detail if o.parent is None]
+        if detail:
+            anchor = box("Detail", (0, 0, 0), (0.001, 0.001, 0.001), None)
+            detail = [join([anchor] + detail, "Detail")]
+    kept = [bpy.data.objects[n] for n in keep if n in bpy.data.objects] + detail
     kept += [o for o in bpy.data.objects if o.type == "MESH" and o.parent is None and MOVER_NAME.match(o.name)
              and o not in kept]
 

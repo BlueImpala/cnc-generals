@@ -185,11 +185,15 @@ func test_vehicle_motion_is_presentation_only() -> void:
 	var spots := []      # the same spawn points for both runs
 	for i in 3:
 		spots.append([_at(-78, 56 + i * 5.0), _at(-48, 56 + i * 5.0)])
+	var target := _at(-63, 62)
 	for animated in [true, false]:
 		session.queue_free()       # both runs on a fresh session
 		await wait_frames(3)
-		for k in 3:
-			await tree.physics_frame   # let the navigation map catch up with the freed and new nodes
+		# let the navigation map catch up with the freed nodes before spawning (spawns snap to it)
+		for k in 120:
+			await tree.physics_frame
+			if k >= 3 and map.closest_walkable(spots[0][0]).distance_to(spots[0][0]) < 1.0:
+				break
 		_new_session()
 		var squad := []
 		for i in 3:
@@ -199,7 +203,7 @@ func test_vehicle_motion_is_presentation_only() -> void:
 			for u in squad:
 				u.motion = null
 		for u in squad:
-			u.give_order(Order.make(Order.Type.ATTACK_MOVE, _at(-63, 62)))
+			u.give_order(Order.make(Order.Type.ATTACK_MOVE, target))
 		for i in 600:
 			session.step(DT)
 		var out := []

@@ -208,9 +208,21 @@ Opponent: by default the Federation is played by the computer on Normal; `-- ai=
 
 Base testing: `-- base` starts with a built Alliance base, a Helipad going up and the Builder placing a Missile Turret.
 
+## Model textures and detail (Module 22)
+Every model export (`common.export_glb`) also adds faction-styled shape detail (`tools/blender/dress.py`,
+placed by casting rays at the finished model) and bakes one texture per model (`tools/blender/bake.py`):
+ambient occlusion plus weathering, saved as `models/<faction>/<name>_bake.jpg` next to the model and used as a
+colour multiplier by its materials. In the game `ModelUtils` lays the faction's tiling detail texture
+(`models/common/detail_<faction>.jpg`, from `tools/blender/models_detail.py`: panel lines, rivets, welds,
+scratches) over vehicles and buildings, projected along the model's own axes; soldiers only get the bake.
+`NO_BAKE=1` skips baking for quick iterations. `python3 tools/model_size.py` prints what the models add to the
+game (after an import). Close-ups: `tools/gallery.sh units out.png only=al_hunter_tank,fd_heavy_tank zoom=0.6`.
+
 ## Model conventions (Blender)
 - 1 unit = 1 metre, models stand on the ground and face **-Y** in Blender (becomes +Z in Godot).
 - Colors are linear values. A material named **`TeamColor`** is recolored per player in-game.
+- Materials whose name contains glass, light, lamp, lens, glow, fire, flame, screen or tread, and glowing
+  materials, keep plain colours; all others get the model's baked texture.
 - Parts that move on their own are separate, named objects; the object's origin is its pivot: `Turret`, `Rotor`,
   `TailRotor`, `Radar`, `PumpArm`, `Wheel`, `Door`, `Flag`, `Fan`, `Scan`, `Piston`, `Rocker`, `Sway`, `Crane`,
   optionally followed by digits, `L`, `R` or `-` (e.g. `Wheel2L`, `Fan0`). `kit.finalize()` keeps these apart.

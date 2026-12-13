@@ -3,6 +3,7 @@ extends Node3D
 ## Run: godot --path . res://scenes/dev/model_gallery.tscn -- <section>
 ## Sections: units (default), buildings, props, or a faction filter like units:alliance
 ## poses: every soldier in every animation clip (Module 17), frozen at a telling moment
+## only=al_hunter_tank,al_hq   show only these entries (closer camera); zoom=0.7 moves the camera closer
 
 const POSES := [["idle", 0.5], ["walk", 0.0], ["walk", 0.25], ["run", 0.0], ["run", 0.166], ["aim", 0.0],
 	["fire", 0.07], ["throw", 0.3], ["die_1", 2.0], ["die_2", 2.0], ["die_3", 2.0]]
@@ -10,10 +11,18 @@ const PROPS := ["oil_field", "rock_a", "rock_b", "tree_pine", "tree_broad", "rui
 
 var section := "units"
 var faction_filter := ""
+var only: PackedStringArray = []
+var zoom := 1.0
 
 
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
+		if a.begins_with("only="):
+			only = a.trim_prefix("only=").split(",")
+			continue
+		if a.begins_with("zoom="):
+			zoom = a.trim_prefix("zoom=").to_float()
+			continue
 		var parts := a.split(":")
 		section = parts[0]
 		if parts.size() > 1:
@@ -37,7 +46,10 @@ func _ready() -> void:
 				continue
 			var list: Array = GameData.units_of(fid) if section == "units" else GameData.buildings_of(fid)
 			var color := GameData.color_of(fid)
-			rows.append(list.map(func(e): return {"name": e["name"], "model": e["model"], "color": color}))
+			if not only.is_empty():
+				list = list.filter(func(e): return e["id"] in only)
+			if not list.is_empty():
+				rows.append(list.map(func(e): return {"name": e["name"], "model": e["model"], "color": color}))
 	_layout(rows)
 
 
@@ -122,6 +134,7 @@ func _layout(rows: Array) -> void:
 	var dist := maxf(width * 0.8, depth_total * 1.4) + 3.0
 	if section == "poses":
 		dist = maxf(width * 0.62, depth_total * 1.2)
+	dist *= zoom
 	cam.position = center + Vector3(0, dist * 0.55, dist * 0.85)
 	cam.look_at(center + Vector3(0, 1.0, 0))
 	cam.current = true

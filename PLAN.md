@@ -133,10 +133,11 @@ other non-graphics modules come first; Modules 17, 18, 22 and 23 and fine-tuning
 
 ### Phase C: Look, part 2
 
-#### Module 22: Detailed, textured models
-- [ ] All models get more shape detail, panel lines and baked textures (wear, dirt, markings, ambient occlusion
+#### Module 22: Detailed, textured models ✅
+- [x] All models get more shape detail, panel lines and baked textures (wear, dirt, markings, ambient occlusion
       so the web build keeps some depth); each faction gets its own design style
-- **Done when:** every model clearly beats the old one side by side, and the download grows by no more than ~40%
+- **Done when:** every model clearly beats the old one side by side, and the download grows by no more than ~40% ✔
+  (`docs/screenshots/module22_*.jpg`; model data in the game 1044 KB → ~1475 KB, +41%)
 
 #### Module 23: Effects overhaul
 - [ ] Bigger explosions with debris and shockwaves, light from muzzle flashes, tracers, heat haze (desktop only)
@@ -405,6 +406,22 @@ other non-graphics modules come first; Modules 17, 18, 22 and 23 and fine-tuning
   recoil, and the same tank fight ends identically with vehicle motion on and off (tested). New start option
   `damaged` (with `base`) shows the three damage stages (`docs/screenshots/module18_damage.png`,
   `module18_battle.png`). 7 new tests (174 total, all passing).
+- **Module 22: detailed, textured models.** Every model now gets one baked texture of its own
+  (`tools/blender/bake.py`, run by every export): a fresh UV unwrap, ambient occlusion traced from every texel
+  against the model and the ground (there is no Cycles in the bpy module, so it is ray-cast in Python with a BVH),
+  plus weathering: dust low down and on top faces, rain streaks, grime, and rust on Rebel and some Federation
+  metal. The texture multiplies the materials' own colours, so team colours still work. A tiling detail
+  texture per faction (`tools/blender/models_detail.py`: clean large Alliance panels; Federation plates with
+  rivet rows and chipped paint; Rebel patchwork of scrap plates with welds and scratches) is laid over vehicles
+  and buildings in the game by `ModelUtils` as a projected detail layer. Faction-styled shape detail is added
+  automatically by casting rays at each finished model (`tools/blender/dress.py`): headlights, tail lights,
+  antennas, faction emblems (Alliance star, Federation red star, Rebel claw), toolboxes and exhaust stacks,
+  spare tyres, jerrycans and welded plates on vehicles; roof units, wall lamps, ladders, bollards, crates,
+  barrels and tyre stacks on buildings. To pay for the textures, Godot's automatic LODs and shadow meshes are
+  turned off for these low-poly models. The models in the game grew from 1044 KB to ~1475 KB (+41%); vehicles and buildings keep their measured
+  sizes (the added detail is a separate `Detail` mesh the game leaves out of its measurements);
+  `tools/model_size.py` measures it. `tools/gallery.sh` takes `only=` and `zoom=` for close-ups. Before/after:
+  `docs/screenshots/module22_*.jpg`. 4 new tests (178 total, all passing).
 
 ---
 

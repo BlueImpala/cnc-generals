@@ -1,6 +1,7 @@
 """Rebel models (Module 27): patched-up pickups and old trucks; mud brick, sandbags and tin roofs."""
 import math
 from common import reset_scene, export_glb, box, cylinder, cone, sphere, parent
+import kit
 from kit import (unit_palette, building_palette, wedge, bevel, wheel_set, turret, team_stripe, infantry,
                  empty, finalize, slab, windows, door, sandbags, flagpole, fan, searchlight, pivot, HALF_PI)
 
@@ -251,5 +252,7 @@ BUILDINGS = {
 def build():
     for name, fn in {**UNITS, **BUILDINGS}.items():
         reset_scene()
+        kit.CONTEXT = {"faction": F, "kind": "building" if name in BUILDINGS else "unit"}
         fn()
         export_glb(name, F)
+    kit.CONTEXT = None

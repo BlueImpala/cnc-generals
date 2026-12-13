@@ -94,6 +94,9 @@ def export_glb(name, subdir=""):
     out_dir = os.path.join(MODELS_DIR, subdir)
     os.makedirs(out_dir, exist_ok=True)
     path = os.path.join(out_dir, name + ".glb")
+    if os.environ.get("NO_BAKE") != "1":
+        import bake
+        bake.bake(name, subdir, out_dir)
     bpy.ops.object.select_all(action="SELECT")
     rigged = any(o.type == "ARMATURE" for o in bpy.data.objects)
     if rigged:
@@ -101,9 +104,10 @@ def export_glb(name, subdir=""):
         bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=True, export_apply=False,
                                   export_yup=True, export_animations=True, export_animation_mode="NLA_TRACKS",
                                   export_skins=True, export_def_bones=False, export_optimize_animation_size=True,
-                                  export_frame_step=2)
+                                  export_frame_step=2, export_image_format="AUTO", export_keep_originals=True)
     else:
         bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=True,
-                                  export_apply=True, export_yup=True)
+                                  export_apply=True, export_yup=True, export_image_format="AUTO",
+                                  export_keep_originals=True)
     print(f"  exported {os.path.relpath(path, ROOT)}")
     return path
