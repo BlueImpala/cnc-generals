@@ -324,7 +324,7 @@ other non-graphics modules come first; Modules 17, 18, 22 and 23 and fine-tuning
     person: lines and effects were checked by length and level only.
   - **Known, harmless:** quitting while sounds are still playing makes Godot report them at exit in the
     console.
-  (Full test suite: result to follow.)
+  7 new tests (146 total, all passing).
 
 ---
 
