@@ -275,6 +275,27 @@ other non-graphics modules come first; Modules 17, 18, 22 and 23 and fine-tuning
   web); online clients' cameras now start at their own base; the host sends the result the moment the game
   ends (the end screen used to pause it before the last report went out). 131 tests, all passing.
 
+- **Module 21 done.** Three new maps, each a JSON file in `data/maps/` plus a scene: Canyon Pass (160 m, 1v1:
+  a centre lane and two flank routes split by rock walls), Four Corners (240 m, 4 players, free-for-all by
+  default: walls between neighbours with passes by the edge and in the middle, 13 oil fields) and Frozen
+  Valley (260 × 200 m, 2v2 in snow: each team's bases side by side, two walls making three lanes). New
+  optional map keys: `default_teams`, and `look`, which recolors each ground layer in the terrain shader and
+  sets sky, fog and sun colors (how the snow is made; no new textures). `Game.MAPS` lists the maps;
+  `Game.assign_starts()` puts teammates side by side and each new team at the free start farthest from the
+  others. Skirmish setup: map, your faction, color and team, and for every other start position a computer
+  (faction, color, team, difficulty) or nobody; it won't start with only one team. The online lobby's host can
+  change the map (refused if more players than starts). Computer teammates: attack what an allied wave is
+  attacking, join an ally's attack early with a smaller wave, and send their home army to a teammate's base
+  under attack; in 1v1 the AI behaves exactly as before. In games of 3+ players a message says who was
+  knocked out, and that your team plays on if it was you. Options: `map=NAME`, `watch`, and `netmap=NAME`
+  for online testing. Checked: every base reaches every other base and every oil field, and every open spot
+  sampled is reachable, on all three maps; full computer games end with a winner on each (Canyon Pass 1v1 in
+  9:01, Frozen Valley 2v2 in 9:08, Four Corners 2v2 in 10:36), with allies joining waves and helping defend.
+  Online: a desktop host and desktop client (each side with a computer teammate) played a 2v2 on Frozen Valley
+  through the relay at 150 ms; both saw team 0 win at 11:24 with the same stats for all four players.
+  Test fix: map tests now wait for the old map's navigation to be dropped before loading the next map.
+  (Full test suite: result to follow.)
+
 ---
 
 # Version 1 (done)
