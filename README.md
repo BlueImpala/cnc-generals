@@ -22,13 +22,22 @@ by Python scripts in **Blender**. See [PLAN.md](PLAN.md) for the build plan and 
 tools/setup.sh          # install Godot 4.5 + Blender (bpy) into .tools/
 tools/build_models.sh   # rebuild all models from tools/blender/ and import them
 tools/run_tests.sh      # run all tests headless (non-zero exit on failure)
-tools/screenshot.sh     # render frames to .screenshots/ under a virtual display
+tools/screenshot.sh     # render frames to .screenshots/ under a virtual display (RENDERER=vulkan for Forward+)
 tools/stats_report.sh   # regenerate docs/STATS.md from the data files
 tools/gallery.sh units  # render a model gallery (units | buildings | props, optional :alliance / :federation)
 .tools/godot/Godot_v4.5-stable_linux.x86_64 --headless --path . --script res://tools/setup_input.gd  # rewrite the input map
 ```
 
 To play or edit, open the folder in the Godot 4.5 editor (or run `.tools/godot/Godot_v4.5-stable_linux.x86_64 --path .`).
+
+## Graphics
+Desktop builds use the **Forward+** renderer (Vulkan) and switch to **Compatibility** (OpenGL) by themselves
+when Vulkan isn't available (old GPUs, some virtual machines, WSL). The web build always uses Compatibility
+(WebGL 2). The `Graphics` autoload (`scripts/core/graphics.gd`) owns the lighting look and four quality
+presets — **Low / Medium / High / Ultra** (shadows, anti-aliasing, glow, effect amount; ambient occlusion and
+indirect light on Forward+ only). Forward+ starts on High, Compatibility on Medium (the version 1 cost).
+Change it under **Graphics** in the main menu or the pause menu (saved in `user://settings.cfg`), or for one
+run with `-- quality=low|medium|high|ultra`. F3 shows the renderer and preset in use.
 
 ## Builds
 `tools/export.sh` builds release versions for Linux, Windows and the web into `export/` and zips them into

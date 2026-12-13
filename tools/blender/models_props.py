@@ -25,9 +25,9 @@ def oil_field():
     """~8 m oil field: glossy black pool, pump jack with a moving arm, barrels."""
     oil = material("Oil", (0.005, 0.005, 0.006), metallic=0.3, roughness=0.05)
     dirt = material("OilDirt", (0.03, 0.025, 0.018), roughness=1.0)
-    metal = material("PumpMetal", (0.25, 0.2, 0.05), metallic=0.7, roughness=0.45)
-    dark = material("PumpDark", (0.03, 0.03, 0.03), metallic=0.5, roughness=0.6)
-    barrel = material("Barrel", (0.25, 0.05, 0.02), metallic=0.5, roughness=0.5)
+    metal = material("PumpMetal", (0.25, 0.2, 0.05), metallic=0.15, roughness=0.5)
+    dark = material("PumpDark", (0.03, 0.03, 0.03), metallic=0.15, roughness=0.65)
+    barrel = material("Barrel", (0.25, 0.05, 0.02), metallic=0.1, roughness=0.55)
     stain = cylinder("Stain", (0, 0, 0.02), 4.0, 0.04, dirt, vertices=20)
     _jitter(stain, 0.25, 1, flat=True)
     pool = cylinder("Pool", (-0.6, 0.4, 0.05), 2.6, 0.06, oil, vertices=20)

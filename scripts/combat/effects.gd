@@ -127,7 +127,7 @@ func _billboard(kind: String, color: Color, size: float) -> MeshInstance3D:
 func _particles(kind: String, amount: int, lifetime: float, start: Color, end: Color, size: float,
 		velocity: float, rise: float, gravity := 0.0, one_shot := true) -> CPUParticles3D:
 	var p := CPUParticles3D.new()
-	p.amount = maxi(amount, 1)
+	p.amount = maxi(roundi(amount * Graphics.effects_scale), 1)
 	p.lifetime = lifetime
 	p.one_shot = one_shot
 	p.explosiveness = 0.9 if one_shot else 0.0

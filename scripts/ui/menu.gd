@@ -66,6 +66,7 @@ func _build() -> void:
 	main_page.add_theme_constant_override("separation", 10)
 	pages.add_child(main_page)
 	_button(main_page, "Skirmish", show_setup)
+	main_page.add_child(Graphics.make_quality_row(120))
 	_button(main_page, "Quit", Game.quit)
 	# skirmish setup
 	setup_page = VBoxContainer.new()

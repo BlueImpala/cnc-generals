@@ -23,22 +23,22 @@ HALF_PI = math.pi / 2
 def unit_palette(faction):
     if faction == "alliance":
         return {
-            "body": material("AlBody", (0.19, 0.18, 0.14), metallic=0.3, roughness=0.55),
-            "dark": material("AlDark", (0.035, 0.04, 0.045), metallic=0.4, roughness=0.6),
-            "metal": material("AlMetal", (0.16, 0.16, 0.17), metallic=0.9, roughness=0.35),
+            "body": material("AlBody", (0.19, 0.18, 0.14), metallic=0.05, roughness=0.6),
+            "dark": material("AlDark", (0.035, 0.04, 0.045), metallic=0.1, roughness=0.65),
+            "metal": material("AlMetal", (0.45, 0.46, 0.48), metallic=0.85, roughness=0.42),
             "tire": material("Tire", (0.015, 0.015, 0.015), roughness=0.9),
-            "glass": material("AlGlass", (0.02, 0.06, 0.12), metallic=0.5, roughness=0.1,
+            "glass": material("AlGlass", (0.02, 0.06, 0.12), metallic=0.2, roughness=0.1,
                               emission=(0.05, 0.15, 0.3), emission_strength=0.6),
             "skin": material("Skin", (0.45, 0.27, 0.17), roughness=0.7),
             "cloth": material("AlCloth", (0.17, 0.16, 0.12), roughness=0.85),
             "team": team_material(),
         }
     return {
-        "body": material("FdBody", (0.075, 0.09, 0.035), metallic=0.2, roughness=0.65),
-        "dark": material("FdDark", (0.03, 0.028, 0.022), metallic=0.3, roughness=0.7),
-        "metal": material("FdMetal", (0.13, 0.09, 0.06), metallic=0.8, roughness=0.5),
+        "body": material("FdBody", (0.075, 0.09, 0.035), metallic=0.05, roughness=0.7),
+        "dark": material("FdDark", (0.03, 0.028, 0.022), metallic=0.1, roughness=0.72),
+        "metal": material("FdMetal", (0.36, 0.27, 0.19), metallic=0.75, roughness=0.55),
         "tire": material("Tire", (0.015, 0.015, 0.015), roughness=0.9),
-        "glass": material("FdGlass", (0.05, 0.05, 0.03), metallic=0.5, roughness=0.15,
+        "glass": material("FdGlass", (0.05, 0.05, 0.03), metallic=0.2, roughness=0.15,
                           emission=(0.25, 0.15, 0.02), emission_strength=0.4),
         "skin": material("Skin", (0.45, 0.27, 0.17), roughness=0.7),
         "cloth": material("FdCloth", (0.06, 0.07, 0.03), roughness=0.85),
@@ -50,11 +50,11 @@ def building_palette(faction):
     if faction == "alliance":
         return {
             "wall": material("AlWall", (0.22, 0.22, 0.21), roughness=0.8),
-            "roof": material("AlRoof", (0.09, 0.10, 0.11), metallic=0.3, roughness=0.6),
+            "roof": material("AlRoof", (0.11, 0.12, 0.13), metallic=0.05, roughness=0.65),
             "slab": material("AlSlab", (0.09, 0.09, 0.085), roughness=0.95),
-            "metal": material("AlBMetal", (0.2, 0.21, 0.22), metallic=0.9, roughness=0.35),
+            "metal": material("AlBMetal", (0.5, 0.52, 0.54), metallic=0.85, roughness=0.42),
             "dark": material("AlBDark", (0.03, 0.035, 0.04), roughness=0.7),
-            "glass": material("AlBGlass", (0.03, 0.1, 0.22), metallic=0.6, roughness=0.1,
+            "glass": material("AlBGlass", (0.03, 0.1, 0.22), metallic=0.2, roughness=0.1,
                               emission=(0.1, 0.35, 0.8), emission_strength=0.8),
             "light": material("AlLight", (0.6, 0.85, 1.0), emission=(0.5, 0.8, 1.0), emission_strength=4.0),
             "stripe": material("Stripe", (0.6, 0.5, 0.05), roughness=0.6),
@@ -62,11 +62,11 @@ def building_palette(faction):
         }
     return {
         "wall": material("FdWall", (0.12, 0.095, 0.06), roughness=0.9),
-        "roof": material("FdRoof", (0.08, 0.035, 0.02), metallic=0.4, roughness=0.6),
+        "roof": material("FdRoof", (0.1, 0.045, 0.025), metallic=0.05, roughness=0.7),
         "slab": material("FdSlab", (0.06, 0.05, 0.04), roughness=0.95),
-        "metal": material("FdBMetal", (0.14, 0.1, 0.07), metallic=0.8, roughness=0.5),
+        "metal": material("FdBMetal", (0.38, 0.28, 0.2), metallic=0.75, roughness=0.55),
         "dark": material("FdBDark", (0.025, 0.022, 0.018), roughness=0.75),
-        "glass": material("FdBGlass", (0.15, 0.09, 0.02), metallic=0.5, roughness=0.2,
+        "glass": material("FdBGlass", (0.15, 0.09, 0.02), metallic=0.2, roughness=0.2,
                           emission=(0.8, 0.45, 0.08), emission_strength=0.7),
         "light": material("FdLight", (1.0, 0.6, 0.2), emission=(1.0, 0.5, 0.1), emission_strength=4.0),
         "stripe": material("Stripe", (0.6, 0.5, 0.05), roughness=0.6),

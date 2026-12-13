@@ -39,7 +39,7 @@ def material(name, color, metallic=0.0, roughness=0.6, emission=None, emission_s
 
 def team_material():
     """Placeholder team colour (neutral blue); replaced per player at runtime."""
-    return material(TEAM_COLOR, (0.05, 0.2, 0.8), metallic=0.2, roughness=0.5)
+    return material(TEAM_COLOR, (0.05, 0.2, 0.8), metallic=0.05, roughness=0.55)
 
 
 def _finish(obj, name, mat, smooth):

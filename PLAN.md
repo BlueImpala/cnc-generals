@@ -1,14 +1,217 @@
-# Iron Front — First Version Build Plan
+# Iron Front — Build Plan
 
 A modern-warfare RTS in the style of classic base-building strategy games, with its own factions,
-units and weapons. All 3D models are made in **Blender** (Python scripts), the game is built in **Godot 4.5**.
+units and weapons. 3D models are made in **Blender** (Python scripts, plus free CC0 models for infantry where
+scripts can't match them), the game is built in **Godot 4.5**.
+
+- **Version 1 (done):** a playable 1v1 skirmish on one map against the computer. See [Version 1](#version-1-done) below.
+- **Version 2 (in progress):** a game that looks like a real RTS, with online multiplayer, a campaign, more maps,
+  ranks and commander powers, a third faction and superweapons.
+
+# Version 2
+
+**Goal:** detailed, animated models and textured terrain; online multiplayer for up to 4 players (desktop and web
+together); a story campaign; new maps with teams; veterancy and commander powers; the Rebels faction;
+superweapons. Fog of war comes last, at the user's request.
+
+**Rules for every module**
+- **Web first:** everything must work in the web build (Compatibility renderer, WebGL 2). Desktop-only extras
+  (Forward+ effects) are allowed, but only as bonuses on top.
+- **Multiplayer and campaign safe:** from Module 19 on, game state only changes through **commands** issued to
+  the session (see the design below). UI, AI, network and mission scripts all use the same commands. Nothing
+  outside the simulation (camera, effects, animation, sound) may change game state.
+- **Visuals never decide gameplay:** animations, effects and model detail are presentation only. Hit, range and
+  timing stay in the simulation, so better graphics can't change balance or cause desyncs.
+
+## Design for multiplayer and campaign (decided up front)
+
+- **Simulation and view are split.** The simulation runs on a fixed tick (planned: 20 ticks per second),
+  independent of the frame rate. Models, effects and animation interpolate between ticks.
+- **Commands.** Every player action (move, attack, build, train, sell, rally, powers...) becomes a small
+  serializable command: `{tick, player, type, unit ids, target}`. The local UI, the AI, network peers and
+  campaign scripts all submit commands; nothing else changes the game.
+- **Multiplayer model: host-authoritative.** One player's game (the host) runs the simulation. Other players send
+  commands and receive compact state updates (only changed values), with the view interpolating between them.
+  - Chosen over lockstep because desktop and web builds don't produce bit-identical floating-point results
+    (different compilers and math libraries), and the navigation server isn't guaranteed deterministic, so
+    lockstep across platforms would desync. The host model doesn't need identical results.
+  - It also lets the host send each player only what they can see once fog of war exists, so map hacks can't work.
+  - Connection: WebSocket through a small relay/lobby server (works in browsers and through home routers; a
+    browser can't accept incoming connections itself). Direct LAN/IP play for desktop as well.
+- **Stable ids and serialization.** Every entity has a numeric id that never changes; the full game state can be
+  written to and read from a dictionary. This one feature gives network state updates, save/load, replays
+  (commands + periodic snapshots) and campaign checkpoints.
+- **Seeded randomness.** All random numbers in the simulation come from one seeded generator owned by the session.
+- **Campaign hooks.** Missions are data (JSON) plus a small trigger system: conditions (time, area entered, unit
+  killed, building built, objective done) → actions (spawn units, give money, show dialogue, set objectives, win,
+  lose). Triggers issue the same commands as players. Co-op campaign missions come almost for free with the
+  multiplayer design.
+
+## Progress
+
+| # | Module | Phase | Status |
+|---|--------|-------|--------|
+| 15 | Renderer and graphics settings | A: Look | ✅ Done |
+| 16 | Terrain textures and ground marks | A: Look | ⬜ Next |
+| 17 | Animated infantry | A: Look | ⬜ |
+| 18 | Vehicle and building animation | A: Look | ⬜ |
+| 19 | Command-driven simulation (fixed tick, ids, save state) | B: Foundation | ⬜ |
+| 20 | Online multiplayer | B: Foundation | ⬜ |
+| 21 | New maps, 2–4 players, teams | B: Foundation | ⬜ |
+| 22 | Detailed, textured models | C: Look 2 | ⬜ |
+| 23 | Effects overhaul | C: Look 2 | ⬜ |
+| 24 | Settings menu, save/load, replays | D: Polish | ⬜ |
+| 25 | Real audio and unit voices | D: Polish | ⬜ |
+| 26 | Veterancy and commander powers | E: Depth | ⬜ |
+| 27 | Third faction: Rebels | E: Depth | ⬜ |
+| 28 | Superweapons | E: Depth | ⬜ |
+| 29 | Mission scripting | F: Campaign | ⬜ |
+| 30 | Campaign | F: Campaign | ⬜ |
+| 31 | Fog of war | G: Last | ⬜ |
+| 32 | Testing, balance and export | G: Last | ⬜ |
+
+Legend: ⬜ Not started · 🔄 In progress · ✅ Done
+
+## Modules
+
+### Phase A: Look
+
+#### Module 15: Renderer and graphics settings — ✅ Done
+- [x] Desktop builds use the Forward+ renderer; the web build keeps the Compatibility renderer; desktop falls back
+      to Compatibility automatically when Vulkan isn't available (old GPUs, some VMs/WSL)
+- [x] `Graphics` autoload with quality presets (Low / Medium / High / Ultra): shadows, ambient occlusion,
+      indirect light, anti-aliasing, glow, effect density
+- [x] Preset picked automatically per renderer (Forward+ → High, Compatibility → Medium), changeable in the main
+      menu and pause menu and with `-- quality=`, saved between runs (`user://settings.cfg`)
+- [x] Better lighting on every renderer: sun, sky, tonemapping, color grading tuned for the desert map
+- [x] Before/after screenshots for both renderers
+- **Done when:** the desktop builds look clearly better, and the web build runs no slower than it does now ✔
+
+#### Module 16: Terrain textures and ground marks
+- [ ] Terrain shader blends sand, rock, dirt and gravel by height and slope; roads get a road texture
+      (textures generated by script or CC0, tiled without visible repeats)
+- [ ] Ground marks: craters, tank tracks, scorch marks and wreck stains, fading over time (web-compatible)
+- **Done when:** the map no longer looks like flat colors, in both the web and desktop builds
+
+#### Module 17: Animated infantry
+- [ ] Rigged infantry (one shared skeleton) with idle, walk, run, aim, fire, throw and 3 death animations —
+      Blender-scripted rigs, or free CC0 models/animations where scripts can't match them (licence noted in
+      `docs/CREDITS.md`)
+- [ ] Animation state follows the unit's state; animation is presentation only
+- **Done when:** a squad walks, stops, shoots and dies with matching animations, and 100 units still run smoothly
+
+#### Module 18: Vehicle and building animation
+- [ ] Vehicles: moving tracks/wheels, firing recoil, suspension bounce, exhaust smoke and dust
+- [ ] Buildings: scaffolding while building, 3 damage stages, moving parts (doors, radars, refinery, helipad)
+- **Done when:** every unit and building has at least one moving part, and damage is visible at a glance
+
+### Phase B: Foundation for multiplayer and campaign
+
+#### Module 19: Command-driven simulation
+- [ ] Fixed simulation tick, view interpolation; stable entity ids; seeded random generator
+- [ ] All player, AI and debug actions go through commands; the command log is recorded
+- [ ] Full game state serializes to a dictionary and loads back
+- **Done when:** a game saved mid-fight and loaded again plays on the same, all tests pass, and nothing outside
+  the simulation changes game state
+
+#### Module 20: Online multiplayer
+- [ ] Relay/lobby server (small, headless), host-authoritative sessions for up to 4 players, desktop and web mixed
+- [ ] Lobby: create/join, players, factions, colors, teams, computer players, ready check, chat
+- [ ] State updates with only changed values, interpolation, latency hiding for order feedback, reconnect
+- **Done when:** a desktop host and a web client play a full game over the internet, smooth at 150 ms latency
+
+#### Module 21: New maps, 2–4 players, teams
+- [ ] Three new maps: small 1v1, 4-player free-for-all, 2v2 with a different setting (snow or ruined city)
+- [ ] Skirmish and lobby setup for up to 4 players (human or computer) in teams; AI teammates cooperate
+- **Done when:** a 2v2 computer game plays to a winner on each new map, and online on one of them
+
+### Phase C: Look, part 2
+
+#### Module 22: Detailed, textured models
+- [ ] All models get more shape detail, panel lines and baked textures (wear, dirt, markings, ambient occlusion
+      so the web build keeps some depth); each faction gets its own design style
+- **Done when:** every model clearly beats the old one side by side, and the download grows by no more than ~40%
+
+#### Module 23: Effects overhaul
+- [ ] Bigger explosions with debris and shockwaves, light from muzzle flashes, tracers, heat haze (desktop only)
+- **Done when:** the sandbox battle looks good and still runs smoothly on the web
+
+### Phase D: Polish
+
+#### Module 24: Settings menu, save/load, replays
+- [ ] Settings: graphics (Module 15 presets plus single options), volume, key bindings, camera speed
+- [ ] Save/load skirmishes (built on Module 19's serialization); replays of finished games
+- **Done when:** settings stick between runs, a saved game loads exactly, and a replay plays a whole game
+
+#### Module 25: Real audio and unit voices
+- [ ] CC0 sound effects replace the generated placeholders; unit acknowledgements; calm/battle music
+- **Done when:** none of the placeholder sounds are left
+
+### Phase E: Depth
+
+#### Module 26: Veterancy and commander powers
+- [ ] 3 unit ranks from kills (stronger, with a badge); command points earned in-game for powers such as
+      airstrike, recon sweep, supply drop, field repair; the AI uses them
+- **Done when:** veterans clearly beat new units of the same type, and the AI uses its powers
+
+#### Module 27: Third faction: Rebels
+- [ ] Cheap, fast ambush faction: technicals, RPG teams, a hijacker, tunnels; 7 units and 6–7 buildings
+- **Done when:** each faction wins at least 40% of computer-vs-computer games against each other faction
+
+#### Module 28: Superweapons
+- [ ] One late-game superweapon per faction, with a countdown everyone sees and alerts
+- **Done when:** firing one changes the game but doesn't instantly decide it
+
+### Phase F: Campaign
+
+#### Module 29: Mission scripting
+- [ ] Mission files (JSON): map, starting forces, objectives, triggers (conditions → actions), dialogue, briefing
+- [ ] Mission scripts act through commands, so missions can be played co-op online
+- **Done when:** a test mission with objectives, scripted reinforcements and a win/lose condition plays through
+
+#### Module 30: Campaign
+- [ ] Campaign menu, mission briefings, progress saved; first campaign: 6–8 missions per side
+- **Done when:** a campaign can be played from the first mission to the last
+
+### Phase G: Last
+
+#### Module 31: Fog of war
+- [ ] Sight ranges, unexplored/explored/visible areas, last-seen buildings, minimap follows the same rules
+- [ ] The AI only knows what it can see; the multiplayer host only sends each player what they can see
+- **Done when:** you can't see the enemy until you scout, and the AI still beats an idle player
+
+#### Module 32: Testing, balance and export
+- [ ] All tests, three-faction balance, performance on desktop and web, multiplayer soak test, new builds
+- **Done when:** downloadable, playable builds exist for Windows, Linux and the web
+
+## Version 2 change log
+- **Plan written.** Multiplayer and campaign designed in from the start (host-authoritative, command-driven
+  simulation). Fog of war moved to the end. CC0 models allowed for infantry.
+- **Module 15 done.** Desktop builds now run on Forward+ (Vulkan) with an automatic switch to Compatibility
+  (OpenGL) when Vulkan is missing — checked by running the Linux export with no Vulkan driver. The web build
+  stays on Compatibility (checked in headless Chromium: menu and a skirmish run with no errors). New
+  `Graphics` autoload: Low / Medium / High / Ultra presets (shadow map size, splits and distance, soft shadows,
+  MSAA/FXAA, glow, SSAO and SSIL on Forward+, particle amount), picked per renderer, in the main and pause
+  menus, saved, `-- quality=` override, shown in the F3 overlay. New lighting look for both renderers: deeper
+  sky, lower warmer sun, Filmic (Forward+) / AgX (Compatibility) tonemapping, contrast and saturation
+  grading, aerial fog; ambient occlusion on Forward+ grounds units and buildings. ACES was tried and dropped
+  because it washes out health bars and the placement ghost. Model fix: painted surfaces (vehicle bodies,
+  roofs, team color, pump, barrels) were set 20–40% metallic, which made them render nearly black on Forward+;
+  they're now non-metallic and the real metal parts are brighter steel (all models rebuilt). The web renderer
+  costs the same as before (3.4 fps vs 3.4 fps on the same software-rendered battle). 6 new tests (112 total,
+  all passing). Screenshots: `docs/screenshots/module15_*.png` (`module15_compare_battle.png`: v1 vs
+  Compatibility vs Forward+). `tools/screenshot.sh` takes `RENDERER=vulkan`.
+
+---
+
+# Version 1 (done)
 
 **First version goal:** a playable 1v1 skirmish on one map — you (**Alliance**) vs. an AI (**Federation**).
 Harvest oil, build a base, train units, fight. A side loses when all its buildings are destroyed.
 
-**Not in v1** (later): Rebels faction, rank & commander powers, superweapons, fog of war, multiplayer, campaign.
+**Not in v1** (moved to Version 2): Rebels faction, rank & commander powers, superweapons, fog of war, multiplayer, campaign.
 
-## Progress
+### Progress
 
 | # | Module | Status |
 |---|--------|--------|
@@ -31,9 +234,9 @@ Legend: ⬜ Not started · 🔄 In progress · ✅ Done
 
 ---
 
-## Modules
+### Modules
 
-### Module 1: Project setup — ✅ Done
+#### Module 1: Project setup — ✅ Done
 - [x] Godot project with folders: `models/`, `tools/`, `scenes/`, `scripts/`, `data/`, `ui/`, `tests/`
 - [x] Input map (camera, selection, orders, control groups, hotkeys) stored in `project.godot`
 - [x] Test map scene (ground, light, sky, fixed camera)
@@ -43,7 +246,7 @@ Legend: ⬜ Not started · 🔄 In progress · ✅ Done
 - [x] Script to render screenshots: `tools/screenshot.sh`
 - **Done when:** an empty map opens and runs without errors ✔
 
-### Module 2: Data and stats — ✅ Done
+#### Module 2: Data and stats — ✅ Done
 - [x] Unit, building and weapon stats in data files (`data/rules.json`, `data/weapons.json`, `data/factions/*.json`), not hard-coded
 - [x] Armor types: Infantry, Light, Heavy, Building, Air
 - [x] Weapon types: Bullet, Explosive, Fire, Anti-Air, with a damage chart against every armor type
@@ -51,7 +254,7 @@ Legend: ⬜ Not started · 🔄 In progress · ✅ Done
 - [x] Stats sheet generated from the data: `docs/STATS.md` (`tools/stats_report.sh`)
 - **Done when:** changing a number in the data changes the game without touching code ✔ (covered by tests)
 
-### Module 3: 3D models (Blender) — ✅ Done
+#### Module 3: 3D models (Blender) — ✅ Done
 - [x] One script per faction exports `.glb` files with team-color parts (`tools/blender/models_*.py`, shared parts in `kit.py`)
 - [x] **Alliance:** Builder, Oil Truck, Marine, Missile Trooper, Hunter Tank, Rocket Artillery, Attack Helicopter
 - [x] **Federation:** Builder, Oil Truck, Conscript, Flame Trooper, Heavy Tank, Siege Tank, Flak Truck
@@ -62,7 +265,7 @@ Legend: ⬜ Not started · 🔄 In progress · ✅ Done
 - [x] `ModelUtils` (team recolor, part lookup, bounds) and a model gallery (`tools/gallery.sh`)
 - **Done when:** every model loads in Godot at the right size and facing the right way ✔ (covered by tests)
 
-### Module 4: Map and terrain — ✅ Done
+#### Module 4: Map and terrain — ✅ Done
 - [x] One 2-player map, **Desert Crossing** (200 × 200 m, point-symmetric): hills, rocky ridges, rim, roads,
       ruins, ~150 scattered trees and rocks. Defined in `data/maps/desert_crossing.json`, built at load time
 - [x] Start positions, 2 oil fields near each base, 3 contested fields (centre and two flank corners)
@@ -70,14 +273,14 @@ Legend: ⬜ Not started · 🔄 In progress · ✅ Done
 - [x] `GameMap` API: `height_at`, `ground`, `find_path`, `closest_walkable`, `get_bounds`, start/oil positions
 - **Done when:** a test unit can reach any open spot on the map ✔ (grid of 800 open spots, all reachable)
 
-### Module 5: RTS camera and controls — ✅ Done
+#### Module 5: RTS camera and controls — ✅ Done
 - [x] Angled top-down camera (`RTSCamera`); WASD / arrows / screen-edge pan, mouse-wheel / Page Up-Down zoom
       (view gets steeper as you zoom out), Q/E and middle-mouse-drag rotation, H jumps home; all smoothed
 - [x] Camera stays inside the map edges and above the terrain
 - [x] `screen_to_ground()` turns a screen position into a map point (used for clicks in Module 6)
 - **Done when:** the whole map is easy to reach and look around ✔ (all corners reachable, map crossed in < 5 s)
 
-### Module 6: Selection and orders — ✅ Done
+#### Module 6: Selection and orders — ✅ Done
 - [x] Click select, drag box-select, Shift to add, double-click selects all of a type
 - [x] Control groups (Ctrl+1–9; press the number twice to centre the camera)
 - [x] Right-click orders: move / attack / harvest / repair depending on target
@@ -85,7 +288,7 @@ Legend: ⬜ Not started · 🔄 In progress · ✅ Done
 - [x] Players, game session, units with orders and a simple path-following mover (replaced in Module 7)
 - **Done when:** a group of units can be selected and given orders smoothly
 
-### Module 7: Units: movement and behavior — ✅ Done
+#### Module 7: Units: movement and behavior — ✅ Done
 - [x] Pathfinding, separation so units don't overlap, rotating tank turrets
 - [x] Unit states: idle, moving, attacking, guarding, dead
 - [x] Helicopters fly above the ground and ignore obstacles
@@ -93,48 +296,48 @@ Legend: ⬜ Not started · 🔄 In progress · ✅ Done
 - [x] Death animation (infantry fall, vehicles tip and sink, helicopters crash), then removal
 - **Done when:** 30+ units move together without getting stuck
 
-### Module 8: Combat and weapons — ✅ Done
+#### Module 8: Combat and weapons — ✅ Done
 - [x] Auto-targeting in range, fire rates (reload, bursts), idle units fight back, guard and attack-move engage
 - [x] Projectiles: bullets, rockets, artillery shells, flame, anti-air missiles (homing vs. ballistic arcs, splash)
 - [x] Damage uses the damage chart from Module 2; minimum range; air/ground targeting
 - [x] Effects: muzzle flash, explosions, smoke, burning wrecks, death effects
 - **Done when:** each unit wins and loses its expected matchups
 
-### Module 9: Economy
+#### Module 9: Economy
 - [x] Oil Fields hold a fixed amount of oil
 - [x] Oil Trucks loop between field and Refinery automatically
 - [x] Money counter and build costs
 - [x] Power: buildings use or produce power; low power slows production (the slowdown is applied by the production queues in Module 10)
 - **Done when:** money goes up from harvesting and spending works
 
-### Module 10: Buildings and construction
+#### Module 10: Buildings and construction
 - [x] Builder places buildings from a menu with a red/green ghost preview
 - [x] Construction progress; Builder can repair damaged buildings
 - [x] Production queues in Barracks, War Factory and Helipad, with rally points
 - [x] Tech requirements (e.g. War Factory needs Barracks)
 - **Done when:** a full base can be built from just an HQ
 
-### Module 11: HUD and interface
+#### Module 11: HUD and interface
 - [x] Top bar: money and power
 - [x] Bottom panel: selected unit/building, build buttons, queue
 - [x] Minimap (click to move the camera)
 - [x] Alerts ("Base under attack", "Low power") and hotkeys
 - **Done when:** a full game can be played with mouse and hotkeys, no debug keys needed
 
-### Module 12: AI opponent
+#### Module 12: AI opponent
 - [x] Set build order, keeps trucks harvesting, keeps power positive
 - [x] Trains a balanced army and attacks in waves
 - [x] Defends its base and rebuilds lost buildings
 - [x] Easy / Normal / Hard (speed and income)
 - **Done when:** the AI plays a full game against an idle player and wins
 
-### Module 13: Game flow
+#### Module 13: Game flow
 - [x] Main menu → skirmish setup (faction, AI difficulty, color) → game
 - [x] Pause menu, win/lose screens, end-of-game stats
 - [x] Basic sound effects and music placeholders
 - **Done when:** several games can be played in a row from the menu
 
-### Module 14: Testing, balance and export
+#### Module 14: Testing, balance and export
 - [x] Automated tests: economy, combat matchups, AI game outcomes
 - [x] Performance check with 100 units on screen
 - [x] Balance passes on costs, health and damage
@@ -143,13 +346,13 @@ Legend: ⬜ Not started · 🔄 In progress · ✅ Done
 
 ---
 
-## Build order
+### Build order
 1. **Foundation:** Modules 1 → 2 → 3 → 4 → 5 (map and camera working)
 2. **Units fight:** Modules 6 → 7 → 8 (first combat sandbox)
 3. **Economy and bases:** Modules 9 → 10 → 11 (playable against a target that doesn't fight back)
 4. **Full game:** Modules 12 → 13 → 14 (AI, menus, polish)
 
-## Change log
+### Change log
 - **Module 1 done.** Project structure, input map, test map, tool scripts (setup, models, tests, screenshots),
   headless test runner (fails on any engine error) with 4 smoke tests, all passing.
   Screenshot: `docs/screenshots/module1_test_map.png`. See `README.md` for how to run everything.

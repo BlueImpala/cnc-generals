@@ -29,6 +29,7 @@ func _ready() -> void:
 	var pbox := pause_panel.get_child(0)
 	_title(pbox, "Paused")
 	_button(pbox, "Resume", resume)
+	pbox.add_child(Graphics.make_quality_row(110))
 	_button(pbox, "Restart", func(): Game.restart())
 	_button(pbox, "Main menu", func(): Game.to_menu())
 	_button(pbox, "Quit", func(): Game.quit())

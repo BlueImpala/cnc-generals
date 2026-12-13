@@ -245,8 +245,9 @@ func _process(_delta: float) -> void:
 			cam_info += "  |  selected %d%s" % [sel.size(), "  [ATTACK-MOVE]" if selection.mode == SelectionManager.Mode.ATTACK_MOVE else ""]
 			if sel.size() == 1 and sel[0] is Unit:
 				cam_info += " (%s, %s)" % [sel[0].def.get("name", ""), sel[0].order.type_name()]
-		_debug_label.text = "IRON FRONT  |  %s  |  FPS %d%s  |  data: %d units, %d buildings, %d weapons%s  |  F3: debug  F5: reload data" % [
-			map.map_name, Engine.get_frames_per_second(), cam_info, GameData.units.size(), GameData.buildings.size(),
+		_debug_label.text = "IRON FRONT  |  %s  |  FPS %d  |  %s, %s%s  |  data: %d units, %d buildings, %d weapons%s  |  F3: debug  F5: reload data" % [
+			map.map_name, Engine.get_frames_per_second(), Graphics.renderer_name(), Graphics.PRESET_NAMES[Graphics.quality],
+			cam_info, GameData.units.size(), GameData.buildings.size(),
 			GameData.weapons.size(), "" if GameData.errors.is_empty() else "  (%d DATA ERRORS)" % GameData.errors.size()]
 
 

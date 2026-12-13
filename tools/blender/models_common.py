@@ -5,7 +5,7 @@ from common import reset_scene, material, team_material, box, cylinder, export_g
 def start_flag():
     """Start-position flag: grey pole, team-coloured flag, concrete base. ~3 m tall, flag points to -Y (front)."""
     reset_scene()
-    metal = material("Metal", (0.25, 0.25, 0.27), metallic=0.8, roughness=0.4)
+    metal = material("Metal", (0.5, 0.5, 0.52), metallic=0.8, roughness=0.45)
     concrete = material("Concrete", (0.18, 0.18, 0.17), roughness=0.9)
     box("Base", (0, 0, 0.1), (1.0, 1.0, 0.2), concrete)
     cylinder("Pole", (0, 0, 1.6), 0.05, 2.8, metal, vertices=12)

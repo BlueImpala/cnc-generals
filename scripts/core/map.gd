@@ -133,36 +133,15 @@ func find_path(from: Vector3, to: Vector3) -> PackedVector3Array:
 # ------------------------------------------------------------------ building
 
 func _build_environment() -> void:
-	var sky_mat := ProceduralSkyMaterial.new()
-	sky_mat.sky_top_color = Color(0.33, 0.47, 0.66)
-	sky_mat.sky_horizon_color = Color(0.76, 0.7, 0.6)
-	sky_mat.ground_horizon_color = Color(0.76, 0.7, 0.6)
-	sky_mat.ground_bottom_color = Color(0.3, 0.25, 0.2)
-	var sky := Sky.new()
-	sky.sky_material = sky_mat
 	var env := Environment.new()
-	env.background_mode = Environment.BG_SKY
-	env.sky = sky
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_energy = 0.55
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.glow_enabled = true
-	env.glow_intensity = 0.35
-	env.fog_enabled = true
-	env.fog_light_color = Color(0.78, 0.7, 0.58)
-	env.fog_density = 0.0015
 	var we := WorldEnvironment.new()
 	we.name = "WorldEnvironment"
 	we.environment = env
 	add_child(we)
 	var sun := DirectionalLight3D.new()
 	sun.name = "Sun"
-	sun.rotation_degrees = Vector3(-52, -38, 0)
-	sun.light_color = Color(1.0, 0.95, 0.85)
-	sun.light_energy = 1.1
-	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 160.0
 	add_child(sun)
+	Graphics.register_world(env, sun)
 
 
 func _build_terrain() -> void:
