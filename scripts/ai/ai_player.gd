@@ -17,7 +17,7 @@ extends RefCounted
 
 const DIFFICULTY := {
 	"easy":   {"think": 2.5, "trucks": 1, "builders": 1, "first_wave": 420.0, "wave": 5, "wave_growth": 1, "queue": 1, "defenses": 1, "hijackers": 0},
-	"normal": {"think": 1.0, "trucks": 2, "builders": 1, "first_wave": 270.0, "wave": 8, "wave_growth": 2, "queue": 2, "defenses": 2, "hijackers": 2},
+	"normal": {"think": 1.0, "trucks": 2, "builders": 1, "first_wave": 270.0, "wave": 8, "wave_growth": 2, "queue": 2, "defenses": 2, "hijackers": 1},
 	"hard":   {"think": 0.5, "trucks": 3, "builders": 2, "first_wave": 200.0, "wave": 8, "wave_growth": 3, "queue": 2, "defenses": 3, "hijackers": 3},
 }
 ## Build order by building name (the faction prefix is added); entries the faction doesn't have are skipped.
