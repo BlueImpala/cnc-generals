@@ -91,8 +91,9 @@ func _train(b: Building, unit_id: String) -> String:
 	return r if r is String else "refused"
 
 
-func _place(builder: Unit, building_id: String, pos: Vector3, yaw: float) -> Building:
-	return session.issue(Command.place(player, builder, building_id, pos, yaw))
+## True if the site was placed (or, in an online game's client, sent to the host).
+func _place(builder: Unit, building_id: String, pos: Vector3, yaw: float) -> bool:
+	return session.issue(Command.place(player, builder, building_id, pos, yaw)) != null
 
 
 func hq() -> Building:

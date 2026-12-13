@@ -21,6 +21,7 @@ signal impact(kind: String, splash: float, pos: Vector3)
 signal player_defeated(player: Player)
 ## Only one team is left (winner_team = -1 if nobody is).
 signal game_over(winner_team: int)
+signal stepped(tick: int)                    # after every simulation step (NetSync sends news from here)
 
 const ALERT_TEXT := {
 	"base_attacked": "Our base is under attack", "units_attacked": "Our units are under attack",
@@ -34,6 +35,7 @@ const TICK := 1.0 / TICK_RATE
 const SAVE_VERSION := 1
 const SAVE_FIELDS := ["tick", "sim_time", "_next_id", "_alert_times", "_low_power", "_power_check", "_defeat_check", "is_over",
 	"check_victory", "winner_team", "_obstructions_dirty"]
+const NET_INTERVAL := 0.1            # seconds between the host's news to network clients (NetSync)
 const GRID_CELL := 9.0               # must cover the furthest two touching units can be apart (see test)
 const SEPARATION_ITERATIONS := 3
 const OVERLAP_FACTOR := 0.9        # infantry may touch a little
@@ -59,6 +61,13 @@ var record_commands := true
 var _next_id := 1
 var _by_id := {}                      # entity_id -> Entity (alive or dying)
 var _loading := false                 # true while load_state() restores a match
+## Online games (Module 20). The host's session is the real game. A network client's session is a `replica`:
+## it doesn't simulate, it shows what the host sends (apply_net_delta) and sends its player's commands to the
+## host through `command_sink`.
+var replica := false
+var command_sink := Callable()
+var record_events := false            # host: keep what clients must see happen (shots, alerts) in `events`
+var events: Array = []
 
 var _obstacle_grid := {}
 var _obstructions_dirty := false
@@ -193,7 +202,9 @@ func _register(e: Entity, id := 0, alive := true) -> void:
 
 
 func _on_entity_died(e: Entity) -> void:
-	if e.player and not (e is Building and e.sold):
+	if replica:
+		pass        # the host counts losses and sends the alerts
+	elif e.player and not (e is Building and e.sold):
 		var killer: Player = e.last_attacker.player if is_instance_valid(e.last_attacker) and e.last_attacker is Entity else null
 		if e is Building:
 			e.player.buildings_lost += 1
@@ -203,7 +214,7 @@ func _on_entity_died(e: Entity) -> void:
 			e.player.units_lost += 1
 			if killer and killer.is_enemy_of(e.player):
 				killer.units_killed += 1
-	if e.player and not (e is Building and e.sold):
+	if e.player and not (e is Building and e.sold) and not replica:
 		send_alert(e.player, "building_lost" if e is Building else "unit_lost", e.global_position)
 	if e in entities:
 		entities.erase(e)
@@ -224,7 +235,7 @@ func _building_footprints() -> Array:
 ## The navmesh changed under the units: moving ground units find new routes.
 func _on_navigation_changed() -> void:
 	navigation_pending = false
-	if _loading:
+	if _loading or replica:
 		return    # a loaded match keeps the routes it was saved with
 	for e in entities:
 		if e is Unit and not e.is_flying():
@@ -240,14 +251,18 @@ func _on_navigation_changed() -> void:
 
 func _on_entity_exiting(e: Entity) -> void:
 	dying.erase(e)
-	_by_id.erase(e.entity_id)
+	if _by_id.get(e.entity_id) == e:
+		_by_id.erase(e.entity_id)
 	if e in entities:
 		entities.erase(e)
 		entity_removed.emit(e)
 
 
 func _physics_process(_delta: float) -> void:
-	step(TICK)
+	if replica:
+		view_step(TICK)
+	else:
+		step(TICK)
 
 
 ## Advance the simulation by `delta` seconds (tests call this directly with physics processing off).
@@ -286,6 +301,7 @@ func step(delta: float) -> void:
 		_obstructions_dirty = false
 		navigation_pending = true
 		map.set_obstructions(_building_footprints())
+	stepped.emit(tick)
 
 
 # ------------------------------------------------------------------ separation
@@ -430,7 +446,15 @@ func fire(weapon: Weapon, shooter: Node3D, target: Entity, point: Vector3) -> Pr
 	add_child(p)
 	p.reset_physics_interpolation()
 	projectiles.append(p)
+	if record_events:
+		events.append(["shot", weapon.id, shooter.entity_id if shooter is Entity else 0,
+			target.entity_id if is_instance_valid(target) else 0, from, point, scatter])
 	shot_fired.emit(weapon, from)
+	_muzzle_effects(weapon, p, from)
+	return p
+
+
+func _muzzle_effects(weapon: Weapon, p: Projectile, from: Vector3) -> void:
 	match weapon.projectile:
 		"bullet":
 			effects.muzzle_flash(from, 0.5)
@@ -441,7 +465,6 @@ func fire(weapon: Weapon, shooter: Node3D, target: Entity, point: Vector3) -> Pr
 		_:
 			effects.muzzle_flash(from, 0.8)
 			effects.smoke_trail(p, 8.0)
-	return p
 
 
 ## A projectile landed: damage the target it was aimed at, and every enemy within its splash radius
@@ -459,6 +482,11 @@ func resolve_hit(p: Projectile) -> void:
 			var d: float = e.center().distance_to(point) - e.radius * 0.5
 			if d <= p.splash:
 				_damage(e, p, 1.0 - 0.5 * clampf(d / p.splash, 0.0, 1.0))
+	_impact_effects(p)
+
+
+func _impact_effects(p: Projectile) -> void:
+	var point := p.aim_point
 	match p.kind:
 		"bullet":
 			effects.spark(point)
@@ -488,6 +516,8 @@ func send_alert(p: Player, kind: String, pos := Vector3.INF) -> void:
 	if cd > 0.0 and _alert_times.has(key) and sim_time - _alert_times[key] < cd:
 		return
 	_alert_times[key] = sim_time
+	if record_events:
+		events.append(["alert", p.id, kind, pos])
 	alert.emit(p, kind, ALERT_TEXT.get(kind, kind), pos)
 
 
@@ -511,6 +541,8 @@ func _check_defeat(delta: float) -> void:
 			for e in entities.duplicate():
 				if e.player == p and e is Unit:
 					e.die()      # leftover units give up
+			if record_events:
+				events.append(["defeated", p.id])
 			player_defeated.emit(p)
 	var teams := {}
 	for p in players:
@@ -519,6 +551,8 @@ func _check_defeat(delta: float) -> void:
 	if teams.size() <= 1:
 		is_over = true
 		winner_team = teams.keys()[0] if teams.size() == 1 else -1
+		if record_events:
+			events.append(["over", winner_team])
 		game_over.emit(winner_team)
 
 
@@ -823,8 +857,10 @@ func load_state(state: Dictionary) -> void:
 		projectiles.append(p)
 	for d in state["ais"]:
 		var owner := player_by_id(d["player"])
-		if owner:
+		if owner and not replica:
 			add_ai(owner, d["difficulty"]).load_state(d, self)
+	for d in state["players"]:
+		_apply_player(d)
 	_pending_free_units.clear()
 	for entry in state["pending_free_units"]:
 		var b := entity(entry[0])
@@ -857,6 +893,206 @@ func _restore_entity(d: Dictionary) -> Entity:
 	return e
 
 
+# ------------------------------------------------------------------ network (Module 20, see NetSync)
+
+## Host: what changed since the last call, for network clients. `cache` remembers what was sent (one per
+## stream of news); new entities are sent whole, then only the values that changed.
+func net_delta(cache: Dictionary) -> Dictionary:
+	var sent: Dictionary = cache.get_or_add("e", {})
+	var ents := {}
+	var seen := {}
+	for list in [entities, dying]:
+		for e in list:
+			if not is_instance_valid(e) or e.entity_id <= 0:
+				continue
+			var id: int = e.entity_id
+			seen[id] = true
+			var cur: Dictionary = e.net_state(self)
+			var prev: Dictionary = sent.get(id, {})
+			if prev.is_empty():
+				cur["k"] = "unit" if e is Unit else "building"
+				cur["d"] = e.def_id
+				cur["p"] = e.player.id if e.player else -1
+				sent[id] = cur
+				ents[id] = cur.duplicate()
+				continue
+			var changed := {}
+			for k in cur:
+				if not prev.has(k) or prev[k] != cur[k]:
+					changed[k] = cur[k]
+					prev[k] = cur[k]
+			if not changed.is_empty():
+				ents[id] = changed
+	var gone := []
+	for id in sent.keys():
+		if not seen.has(id):
+			gone.append(id)
+			sent.erase(id)
+	var sent_players: Dictionary = cache.get_or_add("p", {})
+	var pl := {}
+	for p in players:
+		var cur := p.save_state()
+		var prev: Dictionary = sent_players.get(p.id, {})
+		var changed := {}
+		for k in cur:
+			if not prev.has(k) or prev[k] != cur[k]:
+				changed[k] = cur[k]
+		if not changed.is_empty():
+			changed["id"] = p.id
+			pl[p.id] = changed
+			sent_players[p.id] = cur
+	var oil := oil_fields.map(func(f: OilField): return f.amount)
+	var d := {"tick": tick, "time": sim_time, "e": ents, "gone": gone, "p": pl, "ev": events,
+		"over": [is_over, winner_team]}
+	if oil != cache.get("oil", []):
+		d["oil"] = oil
+		cache["oil"] = oil
+	events = []
+	return d
+
+
+## Network client: apply news from the host.
+func apply_net_delta(d: Dictionary) -> void:
+	tick = d["tick"]
+	sim_time = d["time"]
+	var ents: Dictionary = d["e"]
+	for id in ents:
+		if entity(id) == null and ents[id].has("k"):
+			_net_create(id, ents[id])
+	for id in ents:
+		var e := entity(id)
+		if e:
+			e.apply_net_state(ents[id], self)
+	for id in d["gone"]:
+		var e := entity(id)
+		if e:
+			e.queue_free()
+	for pid in d["p"]:
+		_apply_player(d["p"][pid])
+	if d.has("oil"):
+		for i in mini(oil_fields.size(), d["oil"].size()):
+			oil_fields[i].amount = d["oil"][i]
+	for ev in d["ev"]:
+		_apply_event(ev)
+	if d["over"][0] and not is_over:
+		is_over = true
+		winner_team = d["over"][1]
+		game_over.emit(winner_team)
+
+
+## A player's saved values from the host (never who is at this computer).
+func _apply_player(d: Dictionary) -> void:
+	var p := player_by_id(d["id"])
+	if p == null:
+		return
+	var money := p.money
+	for f in Player.SAVE_FIELDS:
+		if d.has(f) and f != "is_local":
+			p.set(f, d[f])
+	if p.money != money:
+		p.money_changed.emit(p)
+
+
+func _net_create(id: int, d: Dictionary) -> Entity:
+	var is_unit: bool = d["k"] == "unit"
+	var def := GameData.unit(d["d"]) if is_unit else GameData.building(d["d"])
+	if def.is_empty():
+		push_error("GameSession: unknown %s '%s' from the host" % [d["k"], d["d"]])
+		return null
+	var e: Entity = Unit.new() if is_unit else Building.new()
+	e.setup(def, player_by_id(d["p"]))
+	e.session = self
+	e.map = map
+	if not is_unit:
+		e.is_complete = d.get("is_complete", true)
+		e.build_progress = d.get("build_progress", 1.0)
+		_obstructions_dirty = true
+	add_child(e)
+	e.set_net_pose(d["pose"], true)
+	_register(e, id)
+	return e
+
+
+func _apply_event(ev: Array) -> void:
+	match String(ev[0]):
+		"shot":
+			var w := Weapon.new(ev[1])
+			var shooter := entity(ev[2])
+			var p := Projectile.new()
+			p.setup(w, shooter.player if shooter else null, ev[4], entity(ev[3]), ev[5], map, ev[6])
+			p.shooter = shooter
+			add_child(p)
+			projectiles.append(p)
+			shot_fired.emit(w, ev[4])
+			_muzzle_effects(w, p, ev[4])
+		"alert":
+			var p := player_by_id(ev[1])
+			if p:
+				alert.emit(p, ev[2], ALERT_TEXT.get(ev[2], ev[2]), ev[3])
+		"defeated":
+			var p := player_by_id(ev[1])
+			if p:
+				p.defeated = true
+				player_defeated.emit(p)
+
+
+## Network client: one tick of the parts that are only for show (animation, wrecks, shots in flight).
+func view_step(delta: float) -> void:
+	sim_time += delta
+	for list in [entities, dying]:
+		for e in list.duplicate():
+			if is_instance_valid(e):
+				e.view_tick(delta)
+	for p in projectiles.duplicate():
+		if p.tick(delta):
+			projectiles.erase(p)
+			impact.emit(p.kind, p.splash, p.aim_point)
+			_impact_effects(p)
+			p.queue_free()
+	for f in oil_fields:
+		f.animate(delta)
+	if _obstructions_dirty and map and map.is_navigation_ready:
+		_obstructions_dirty = false
+		navigation_pending = true
+		map.set_obstructions(_building_footprints())
+
+
+## Network client: draw units between the host's last two reports.
+func _process(_delta: float) -> void:
+	if not replica:
+		return
+	var now := Time.get_ticks_msec() / 1000.0
+	for e in entities:
+		if e.net_time >= 0.0:
+			e.show_net_pose(clampf((now - e.net_time) / NET_INTERVAL, 0.0, 1.0))
+
+
+## Network client: check a command here (so the interface can say what's wrong at once) and send it to the
+## host. Returns what issue() would: "" or a problem for train, true for place, otherwise true.
+func _issue_remote(p: Player, cmd: Dictionary) -> Variant:
+	var result: Variant = true
+	match String(cmd.get("type", "")):
+		"train":
+			var b := _own_building(p, cmd.get("building", 0))
+			result = production_problem(b, String(cmd.get("unit", ""))) if b else "Not your building"
+			if result != "":
+				return result
+		"place":
+			var builder := entity(int(cmd.get("builder", 0))) as Unit
+			if builder == null or builder.player != p:
+				return null
+			var bid := String(cmd.get("building", ""))
+			if build_problem(p, bid) != "" or placement_problem(bid, cmd["pos"], float(cmd.get("yaw", 0.0))) != "":
+				return null
+	if command_sink.is_valid():
+		command_sink.call(cmd)
+	if record_commands:
+		var logged := cmd.duplicate(true)
+		logged["tick"] = tick
+		command_log.append(logged)
+	return result
+
+
 func entity(id: int) -> Entity:
 	var e: Entity = _by_id.get(id)
 	return e if is_instance_valid(e) else null
@@ -875,6 +1111,8 @@ func issue(cmd: Dictionary) -> Variant:
 	var p := player_by_id(int(cmd.get("player", -1)))
 	if p == null or p.defeated or is_over:
 		return null
+	if replica:
+		return _issue_remote(p, cmd)
 	var result: Variant = null
 	match String(cmd.get("type", "")):
 		"order":

@@ -9,6 +9,9 @@ var end_panel: PanelContainer
 var end_title: Label
 var end_stats: GridContainer
 var sfx: Sfx
+var online := false            # online games never pause, and can't be restarted
+var status_label: Label        # online: waiting for players, someone dropped...
+var _offline_only: Array[Button] = []
 
 
 func setup(p_session: GameSession, p_sfx: Sfx = null) -> void:
@@ -30,7 +33,7 @@ func _ready() -> void:
 	_title(pbox, "Paused")
 	_button(pbox, "Resume", resume)
 	pbox.add_child(Graphics.make_quality_row(110))
-	_button(pbox, "Restart", func(): Game.restart())
+	_offline_only.append(_button(pbox, "Restart", func(): Game.restart()))
 	_button(pbox, "Main menu", func(): Game.to_menu())
 	_button(pbox, "Quit", func(): Game.quit())
 	end_panel = _panel(root)
@@ -40,8 +43,30 @@ func _ready() -> void:
 	end_stats.columns = 3
 	end_stats.add_theme_constant_override("h_separation", 28)
 	ebox.add_child(end_stats)
-	_button(ebox, "Play again", func(): Game.restart())
+	_offline_only.append(_button(ebox, "Play again", func(): Game.restart()))
 	_button(ebox, "Main menu", func(): Game.to_menu())
+	status_label = Label.new()
+	status_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	status_label.position.y = 90
+	status_label.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	status_label.add_theme_font_size_override("font_size", 22)
+	status_label.add_theme_color_override("font_outline_color", Color.BLACK)
+	status_label.add_theme_constant_override("outline_size", 8)
+	status_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(status_label)
+
+
+## Online games: a message across the top of the screen ("" hides it).
+func show_status(text: String) -> void:
+	status_label.text = text
+	status_label.visible = text != ""
+
+
+func set_online(value: bool) -> void:
+	online = value
+	for b in _offline_only:
+		b.visible = not value
 
 
 func _panel(root: Control) -> PanelContainer:
@@ -68,7 +93,7 @@ func _title(parent: Node, text: String) -> Label:
 	return l
 
 
-func _button(parent: Node, text: String, on_press: Callable) -> void:
+func _button(parent: Node, text: String, on_press: Callable) -> Button:
 	var b := Button.new()
 	b.text = text
 	b.custom_minimum_size = Vector2(0, 40)
@@ -78,6 +103,7 @@ func _button(parent: Node, text: String, on_press: Callable) -> void:
 			sfx.play_ui("click")
 		on_press.call())
 	parent.add_child(b)
+	return b
 
 
 func is_paused() -> bool:
@@ -91,7 +117,8 @@ func toggle_pause() -> void:
 		resume()
 	else:
 		pause_panel.visible = true
-		get_tree().paused = true
+		if not online:
+			get_tree().paused = true
 
 
 func resume() -> void:
@@ -120,9 +147,11 @@ func show_end(won: bool) -> void:
 	for c in end_stats.get_children():
 		c.queue_free()
 	var t := int(session.sim_time)
+	end_stats.columns = 1 + session.players.size()
 	_cell("Game time")
 	_cell("%d:%02d" % [t / 60, t % 60])
-	_cell("")
+	for i in session.players.size() - 1:
+		_cell("")
 	_cell("")
 	for p in session.players:
 		_cell(p.name, p.color)
@@ -131,10 +160,11 @@ func show_end(won: bool) -> void:
 		["Enemy buildings destroyed", "buildings_destroyed"], ["Money from oil", "income_total"], ["Money spent", "spent_total"]]
 	for r in rows:
 		_cell(r[0])
-		for p in session.players.slice(0, 2):
+		for p in session.players:
 			_cell(str(p.get(r[1])))
 	end_panel.visible = true
-	get_tree().paused = true
+	if not online:
+		get_tree().paused = true
 
 
 func _cell(text: String, color := Color.WHITE) -> void:

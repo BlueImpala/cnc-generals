@@ -167,7 +167,7 @@ func _apply() -> void:
 	var vp := get_tree().root if is_inside_tree() else null
 	if vp:
 		vp.msaa_3d = _msaa(o["msaa"])
-		vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if o["fxaa"] else Viewport.SCREEN_SPACE_AA_DISABLED
+		vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if o["fxaa"] and is_forward_plus() else Viewport.SCREEN_SPACE_AA_DISABLED   # Compatibility has no FXAA
 		vp.mesh_lod_threshold = o["lod"]
 	RenderingServer.global_shader_parameter_set("terrain_detail", o["terrain_detail"])
 	RenderingServer.directional_shadow_atlas_set_size(o["shadow_atlas"], true)

@@ -32,6 +32,9 @@ var sold := false
 const BUILDING_SAVE_FIELDS := ["is_complete", "build_progress", "queue", "queue_progress", "rally_point", "target", "sold",
 	"_death_timer", "_scan_timer", "_turret_yaw"]
 
+const BUILDING_NET_FIELDS := ["is_complete", "build_progress", "queue", "queue_progress", "rally_point", "target", "sold",
+	"_turret_yaw"]
+
 var _death_timer := -1.0
 var _scan_timer := 0.0
 var _turret_yaw := 0.0
@@ -83,6 +86,40 @@ func load_state(d: Dictionary, s: GameSession) -> void:
 		_bar.visible = false
 	else:
 		_refresh_markers()
+
+
+func net_state(s: GameSession) -> Dictionary:
+	var d := super.net_state(s)
+	d.merge(SaveCodec.pack(self, BUILDING_NET_FIELDS, s))
+	d["alive_b"] = _death_timer < 0.0
+	return d
+
+
+func apply_net_state(d: Dictionary, s: GameSession) -> void:
+	if _death_timer >= 0.0:
+		return
+	var was_complete := is_complete
+	var queue_before := queue.duplicate()
+	super.apply_net_state(d, s)
+	SaveCodec.unpack(self, d, BUILDING_NET_FIELDS, s)
+	_update_construction_look()
+	if is_complete and not was_complete:
+		completed.emit(self)
+	if queue != queue_before:
+		queue_changed.emit(self)
+	if d.has("alive_b") and not d["alive_b"]:
+		die()
+
+
+## Network clients: the parts of a step that are only for show.
+func view_tick(delta: float) -> void:
+	if _death_timer >= 0.0:
+		_tick_death(delta)
+		return
+	if radar and is_complete:
+		radar.rotate_object_local(Vector3.UP, 1.5 * delta)
+	if turret:
+		turret.transform.basis = Basis(Vector3.UP, _turret_yaw) * _turret_rest
 
 
 func cost() -> int:

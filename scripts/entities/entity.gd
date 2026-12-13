@@ -25,6 +25,13 @@ var model: Node3D
 var last_attacker: Entity
 
 const SAVE_FIELDS := ["health", "max_health", "last_attacker"]
+const NET_FIELDS := ["health", "max_health"]   # what network clients need to show it (see NetSync)
+
+## Network clients: where the host last said this entity is (x, y, z, yaw), and where it was drawn when that
+## news came; GameSession draws it in between.
+var net_from := Vector4.ZERO
+var net_to := Vector4.ZERO
+var net_time := -1.0
 
 var _ring: MeshInstance3D
 var _bar: MeshInstance3D
@@ -84,6 +91,48 @@ func load_state(d: Dictionary, s: GameSession) -> void:
 	if model and d.has("model"):
 		model.transform = d["model"]
 	reset_physics_interpolation()
+
+
+# ------------------------------------------------------------------ network (NetSync)
+
+## Network clients: one tick of the parts that are only for show (Unit and Building fill it in).
+func view_tick(_delta: float) -> void:
+	pass
+
+
+func net_pose() -> Vector4:
+	return Vector4(global_position.x, global_position.y, global_position.z, rotation.y)
+
+
+func net_state(s: GameSession) -> Dictionary:
+	var d := SaveCodec.pack(self, NET_FIELDS, s)
+	d["pose"] = net_pose()
+	return d
+
+
+## Apply news from the host (only the keys that changed are present).
+func apply_net_state(d: Dictionary, s: GameSession) -> void:
+	var hp := health
+	SaveCodec.unpack(self, d, NET_FIELDS, s)
+	if d.has("pose"):
+		set_net_pose(d["pose"], net_time < 0.0)
+	if health != hp:
+		health_changed.emit(self)
+		_refresh_markers()
+
+
+func set_net_pose(pose: Vector4, snap: bool) -> void:
+	net_from = pose if snap else net_pose()
+	net_to = pose
+	net_time = Time.get_ticks_msec() / 1000.0
+	if snap:
+		show_net_pose(1.0)
+
+
+func show_net_pose(t: float) -> void:
+	var p := net_from.lerp(net_to, t)
+	global_position = Vector3(p.x, p.y, p.z)
+	rotation.y = lerp_angle(net_from.w, net_to.w, t)
 
 
 func is_alive() -> bool:

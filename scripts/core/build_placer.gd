@@ -109,11 +109,14 @@ func confirm(keep_placing := false) -> Building:
 	update_at(spot)
 	if problem != "":
 		return null
-	var b: Building = session.issue(Command.place(builder.player, builder, building_id, spot, yaw))
+	var result: Variant = session.issue(Command.place(builder.player, builder, building_id, spot, yaw))
+	if result == null:
+		return null
+	var b := result as Building       # null in an online game's client: the host places it
 	if b:
 		placed.emit(b)
-		if not keep_placing or session.build_problem(builder.player, building_id) != "":
-			cancel()
+	if not keep_placing or session.build_problem(builder.player, building_id) != "":
+		cancel()
 	return b
 
 

@@ -16,6 +16,10 @@ extends Node
 ##   cam_zoom=0.5        start zoom (0 = closest, 1 = farthest)
 ##   cam_yaw=45          start rotation in degrees
 ##   cam_focus=x,z       start looking at this map position instead of the home base
+##   nethost=URL / netjoin=URL  (main menu) host or join an online game automatically (testing)
+##   netai               online: a computer player plays your side through commands (testing)
+##   quit_on_end         print the result and quit when the game ends (testing)
+##   netlog              online: print the connection state every 5 seconds
 
 @export_file("*.tscn") var map_path := "res://scenes/maps/desert_crossing.tscn"
 
@@ -29,6 +33,9 @@ var command_panel: CommandPanel
 var hud: Hud
 var sfx: Sfx
 var menus: GameMenus
+var net_sync: NetSync          # online games only
+var online := false
+var _net_ai: AIPlayer          # netai: plays the local side of an online client
 var _debug_label: Label
 
 
@@ -62,7 +69,9 @@ func _place_camera(overview: bool) -> void:
 	rts_camera = RTSCamera.new()
 	rts_camera.name = "RTSCamera"
 	add_child(rts_camera)
-	rts_camera.setup(map, map.get_start_positions()[0])
+	var starts := map.get_start_positions()
+	var mine := clampi(int(Game.game_setup.get("local_slot", 0)), 0, starts.size() - 1)
+	rts_camera.setup(map, starts[mine])        # start looking at our own base
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("cam_zoom="):
 			rts_camera.set_zoom(float(arg.get_slice("=", 1)), true)
@@ -78,21 +87,39 @@ func _start_session(sandbox: bool) -> void:
 	session = GameSession.new()
 	session.name = "Session"
 	add_child(session)
-	var st: Dictionary = Game.settings
-	var players: Array[Player] = [
-		Player.new(0, "Player", st["faction"], 0, true),
-		Player.new(1, "Computer", st["enemy_faction"], 1),
-	]
-	players[0].color = Game.player_color()
-	players[1].color = Game.enemy_color()
+	# one player per slot of the match (a skirmish when the scene was started directly)
+	var m: Dictionary = Game.game_setup if not Game.game_setup.is_empty() else Game.skirmish_match()
+	online = m.get("online", false) and Net.in_room()
+	var players: Array[Player] = []
+	for i in m["slots"].size():
+		var slot: Dictionary = m["slots"][i]
+		var p := Player.new(i, slot["name"], slot["faction"], slot["team"], i == int(m.get("local_slot", 0)))
+		var c: Variant = slot.get("color", "")
+		p.color = c if c is Color else Game.COLORS.get(c, GameData.color_of(slot["faction"]))
+		p.is_ai = slot["kind"] == "ai"
+		players.append(p)
 	session.setup(map, players)
 	var args := OS.get_cmdline_user_args()
-	if not sandbox and not "noai" in args and not "base" in args:
-		var level: String = st["difficulty"]
-		for a in args:
-			if a.begins_with("ai="):
-				level = a.get_slice("=", 1)
-		session.add_ai(players[1], level)
+	if online:
+		net_sync = NetSync.new()
+		net_sync.name = "NetSync"
+		add_child(net_sync)
+		net_sync.setup(Net, session, m)
+		if "netlog" in args:
+			net_sync.log_every = 5.0
+		if net_sync.is_host:
+			for i in m["slots"].size():
+				if m["slots"][i]["kind"] == "ai":
+					session.add_ai(players[i], m["slots"][i].get("difficulty", "normal"))
+			session.check_victory = true
+	elif not sandbox and not "noai" in args and not "base" in args:
+		for i in m["slots"].size():
+			if m["slots"][i]["kind"] == "ai":
+				var level: String = m["slots"][i].get("difficulty", "normal")
+				for a in args:
+					if a.begins_with("ai="):
+						level = a.get_slice("=", 1)
+				session.add_ai(players[i], level)
 		session.check_victory = true
 	sfx = Sfx.new()
 	sfx.name = "Sfx"
@@ -104,6 +131,23 @@ func _start_session(sandbox: bool) -> void:
 	menus.name = "Menus"
 	add_child(menus)
 	menus.setup(session, sfx)
+	if "quit_on_end" in args:
+		session.game_over.connect(func(team):
+			var t := int(session.sim_time)
+			print("GAME OVER at %d:%02d, winner team %d, I am team %d" % [t / 60, t % 60, team, session.local_player.team])
+			for p in session.players:
+				print("  %s: built %d units / %d buildings, killed %d / %d" % [p.name, p.units_built, p.buildings_built, p.units_killed, p.buildings_destroyed])
+			get_tree().create_timer(1.0).timeout.connect(get_tree().quit))
+	if net_sync and "netai" in args:
+		if net_sync.is_host:
+			session.add_ai(session.local_player, "hard")
+		else:
+			_net_ai = session.add_ai(session.local_player, "easy")
+			session.ais.erase(_net_ai)        # a replica doesn't step; main ticks it
+	if net_sync:
+		menus.set_online(true)
+		net_sync.status.connect(menus.show_status)
+		menus.show_status("Waiting for the host..." if not net_sync.is_host else "Waiting for the other players to load...")
 	if rts_camera:
 		selection = SelectionManager.new()
 		selection.name = "Selection"
@@ -127,6 +171,9 @@ func _start_session(sandbox: bool) -> void:
 
 
 func _spawn_start_units(sandbox: bool) -> void:
+	if net_sync and not net_sync.is_host:
+		net_sync.announce_loaded()    # the host sends the whole game, start units included
+		return
 	var starts := map.get_start_positions()
 	for i in session.players.size():
 		var p := session.players[i]
@@ -142,6 +189,8 @@ func _spawn_start_units(sandbox: bool) -> void:
 		_spawn_sandbox()
 	if "base" in OS.get_cmdline_user_args():
 		_spawn_demo_base()
+	if net_sync:
+		net_sync.host_ready = true
 	if "endscreen" in OS.get_cmdline_user_args():
 		menus.show_end(true)     # screenshots of the end screen
 
@@ -233,6 +282,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("debug_reload_data"):
 		var ok := GameData.reload()
 		print("GameData reloaded: ", "OK" if ok else "%d error(s)" % GameData.errors.size())
+
+
+func _physics_process(_delta: float) -> void:
+	if _net_ai and net_sync.running and not session.is_over:
+		_net_ai.tick(GameSession.TICK)
 
 
 func _process(_delta: float) -> void:

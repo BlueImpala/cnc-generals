@@ -57,8 +57,8 @@ superweapons. Fog of war comes last, at the user's request.
 | 17 | Animated infantry | A: Look | ⏸ Later (after Phase B) |
 | 18 | Vehicle and building animation | A: Look | ⏸ Later (after Phase B) |
 | 19 | Command-driven simulation (fixed tick, ids, save state) | B: Foundation | ✅ Done |
-| 20 | Online multiplayer | B: Foundation | ⬜ Next |
-| 21 | New maps, 2–4 players, teams | B: Foundation | ⬜ |
+| 20 | Online multiplayer | B: Foundation | ✅ Done |
+| 21 | New maps, 2–4 players, teams | B: Foundation | ⬜ Next |
 | 22 | Detailed, textured models | C: Look 2 | ⬜ |
 | 23 | Effects overhaul | C: Look 2 | ⬜ |
 | 24 | Settings menu, save/load, replays | D: Polish | ⬜ |
@@ -121,9 +121,9 @@ other non-graphics modules come first; Modules 17, 18, 22 and 23 and fine-tuning
   the simulation changes game state
 
 #### Module 20: Online multiplayer
-- [ ] Relay/lobby server (small, headless), host-authoritative sessions for up to 4 players, desktop and web mixed
-- [ ] Lobby: create/join, players, factions, colors, teams, computer players, ready check, chat
-- [ ] State updates with only changed values, interpolation, latency hiding for order feedback, reconnect
+- [x] Relay/lobby server (small, headless), host-authoritative sessions for up to 4 players, desktop and web mixed
+- [x] Lobby: create/join, players, factions, colors, teams, computer players, ready check, chat
+- [x] State updates with only changed values, interpolation, latency hiding for order feedback, reconnect
 - **Done when:** a desktop host and a web client play a full game over the internet, smooth at 150 ms latency
 
 #### Module 21: New maps, 2–4 players, teams
@@ -248,6 +248,32 @@ other non-graphics modules come first; Modules 17, 18, 22 and 23 and fine-tuning
   now fails a test file that doesn't load (it used to report 0 tests). 124 tests, all passing. Note for multiplayer: a navigation
   rebuild reaches the navigation server a frame or more after the step that starts it, so that timing isn't
   bit-exact between machines. The host-authoritative design doesn't need it to be.
+
+- **Module 20 done.** Online play, host-authoritative. `RelayServer` (`scripts/net/relay_server.gd`, run with
+  `tools/relay_server.sh`) is a small headless WebSocket server. It handles rooms with 5-letter codes, up to
+  4 players, the creator hosting, relayed messages, reconnect tokens with 60 s grace, optional TLS (cert/key)
+  and an artificial delay for testing. `NetClient` (autoload `Net`) connects from desktop or web, compresses big
+  messages and reconnects by itself. `Lobby` belongs to the host: one slot per start position, with faction,
+  color (no duplicates), team, computer players with difficulty, ready check and chat; starting sends
+  everyone the same game setup (`Game.game_setup`, which a skirmish now also uses to make its players).
+  `NetSync` runs the game. The host simulates, accepts commands only for the sender's own side, and sends each
+  player the full game when they have loaded (or come back after a drop). Then 10 times a second it sends only
+  the values that changed, plus events (shots, alerts, defeats). A client's `GameSession` is a replica: it
+  draws units between reports, flies shots and plays effects itself, and checks its commands locally so the
+  interface answers at once. A player who leaves is replaced by a computer player. Menus: Multiplayer page
+  (server, game list, join by code, lobby table, chat); online games don't pause and can't be restarted.
+  Checked: 7 new tests over real WebSockets on localhost (rooms and messages, lobby rules, menu flow,
+  orders crossing with 150 ms delay each way, a client dropping and catching up, a leaver replaced, and a
+  full computer-vs-computer game with the client's side played through the network). Also, as separate
+  programs: a desktop host and desktop client played a full game through the relay at 150 ms (both saw the
+  same 9:04 win and stats). And the web build in headless Chromium (WebGL 2 on a software renderer, 2 fps)
+  joined a desktop host and played a full game the same way: both saw the 8:36 win and the same stats, and
+  the web client stayed within a few ticks of the host. A client receives about 8 KB/s. Not tested over the
+  real internet: there is no public server yet (see README, Online). Testing options: `nethost=`, `netjoin=`,
+  `netai`, `netlog`, `quit_on_end`.
+  Fixed on the way: FXAA was requested on the Compatibility renderer, which doesn't have it (an error on the
+  web); online clients' cameras now start at their own base; the host sends the result the moment the game
+  ends (the end screen used to pause it before the last report went out). 131 tests, all passing.
 
 ---
 

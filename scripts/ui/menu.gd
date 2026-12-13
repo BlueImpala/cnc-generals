@@ -1,5 +1,5 @@
 extends Control
-## Main menu → Skirmish setup (faction, color, difficulty) → game.
+## Main menu → Skirmish setup (faction, color, difficulty) → game, or Multiplayer → server, games, lobby → game.
 ## Started with game options on the command line (e.g. `-- sandbox`), it goes straight to the game.
 
 const GAME_ARGS := ["sandbox", "base", "overview", "showpaths", "noai", "battle", "army", "select_all", "endscreen"]
@@ -9,6 +9,7 @@ var setup_page: VBoxContainer
 var faction_pick: OptionButton
 var color_pick: OptionButton
 var difficulty_pick: OptionButton
+var multiplayer_page: MultiplayerMenu
 var sfx: Sfx
 
 
@@ -21,6 +22,11 @@ func _ready() -> void:
 	_build()
 	sfx = Sfx.new()
 	add_child(sfx)
+	multiplayer_page.sfx = sfx
+	for a in args:
+		if a.begins_with("nethost=") or a.begins_with("netjoin="):
+			show_multiplayer()
+			multiplayer_page.autostart("host" if a.begins_with("nethost=") else "guest", a.get_slice("=", 1))
 	sfx.play_music()
 
 
@@ -66,6 +72,7 @@ func _build() -> void:
 	main_page.add_theme_constant_override("separation", 10)
 	pages.add_child(main_page)
 	_button(main_page, "Skirmish", show_setup)
+	_button(main_page, "Multiplayer", show_multiplayer)
 	main_page.add_child(Graphics.make_quality_row(120))
 	_button(main_page, "Quit", Game.quit)
 	# skirmish setup
@@ -84,6 +91,10 @@ func _build() -> void:
 	setup_page.add_child(map)
 	_button(setup_page, "Start game", start_game)
 	_button(setup_page, "Back", show_main)
+	multiplayer_page = MultiplayerMenu.new(null, sfx)
+	multiplayer_page.visible = false
+	multiplayer_page.back.connect(show_main)
+	pages.add_child(multiplayer_page)
 
 
 func _button(parent: Node, text: String, on_press: Callable) -> Button:
@@ -122,6 +133,13 @@ func show_setup() -> void:
 func show_main() -> void:
 	main_page.visible = true
 	setup_page.visible = false
+	multiplayer_page.visible = false
+
+
+func show_multiplayer() -> void:
+	main_page.visible = false
+	setup_page.visible = false
+	multiplayer_page.open()
 
 
 ## The settings picked on the setup page.

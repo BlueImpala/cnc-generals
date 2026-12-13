@@ -62,6 +62,8 @@ const UNIT_SAVE_FIELDS := ["state", "path", "path_index", "goal", "velocity", "c
 	"_repath_timer", "_stuck_timer", "_best_dist", "_repaths", "_guard_pos", "_tilt", "_death_timer", "_settled_pos",
 	"_bob_phase", "_scan_timer", "_anchor", "_retaliating", "_chasing", "_crashed", "_mark_pos", "_repair_money"]
 
+const UNIT_NET_FIELDS := ["state", "target", "turret_yaw", "velocity", "current_speed"]
+
 var _turret_rest := Basis.IDENTITY
 var _repath_timer := 0.0
 var _stuck_timer := 0.0
@@ -150,6 +152,49 @@ func load_state(d: Dictionary, s: GameSession) -> void:
 		_bar.visible = false
 	else:
 		_refresh_markers()
+
+
+func net_state(s: GameSession) -> Dictionary:
+	var d := super.net_state(s)
+	d.merge(SaveCodec.pack(self, UNIT_NET_FIELDS, s))
+	d["order"] = [order.type, order.target_pos, SaveCodec.encode(order.target, s)]
+	if harvester:
+		d["harvest"] = [harvester.step, harvester.cargo, harvester.trips]
+	return d
+
+
+func apply_net_state(d: Dictionary, s: GameSession) -> void:
+	if state == State.DEAD:
+		return               # the wreck plays out here on its own
+	super.apply_net_state(d, s)
+	var was := state
+	SaveCodec.unpack(self, d, UNIT_NET_FIELDS, s)
+	if d.has("order"):
+		var o: Array = d["order"]
+		order = Order.make(o[0], o[1], SaveCodec.decode(o[2], s))
+		order_changed.emit(self)
+	if d.has("harvest") and harvester:
+		harvester.step = d["harvest"][0]
+		harvester.cargo = d["harvest"][1]
+		harvester.trips = d["harvest"][2]
+	if state == State.DEAD and was != State.DEAD:
+		state = was
+		die()
+	elif state != was:
+		state_changed.emit(self)
+
+
+## Network clients: the parts of a step that are only for show.
+func view_tick(delta: float) -> void:
+	if state == State.DEAD:
+		_tick_death(delta)
+		return
+	_animate(delta)
+	if is_flying():
+		if model:
+			model.transform = Transform3D(Basis(_tilt), Vector3(0, sin((session.sim_time if session else 0.0) * 1.6 + _bob_phase) * 0.15, 0))
+	elif map:
+		_update_tilt(global_position, delta)
 
 
 func is_unit() -> bool:
@@ -675,11 +720,15 @@ func post_move(delta: float) -> void:
 					p.z = cw.z
 			global_position = Vector3(p.x, map.height_at(p.x, p.z), p.z)
 			_settled_pos = global_position
-		if model and not is_infantry():
-			# vehicles lean with the slope (smoothed); the root stays upright for the ring and picking
-			var n := map.terrain.normal_at(p.x, p.z).rotated(Vector3.UP, -rotation.y)
-			_tilt = _tilt.slerp(Quaternion(Vector3.UP, n.normalized()), 1.0 - exp(-8.0 * delta))
-			model.basis = Basis(_tilt)
+		_update_tilt(p, delta)
+
+
+func _update_tilt(p: Vector3, delta: float) -> void:
+	if model and not is_infantry():
+		# vehicles lean with the slope (smoothed); the root stays upright for the ring and picking
+		var n := map.terrain.normal_at(p.x, p.z).rotated(Vector3.UP, -rotation.y)
+		_tilt = _tilt.slerp(Quaternion(Vector3.UP, n.normalized()), 1.0 - exp(-8.0 * delta))
+		model.basis = Basis(_tilt)
 
 
 ## Put the unit on the ground (or at flying height) right away. Used when spawning.
