@@ -62,7 +62,7 @@ superweapons. Fog of war comes last, at the user's request.
 | 22 | Detailed, textured models | C: Look 2 | ⏸ Later (graphics) |
 | 23 | Effects overhaul | C: Look 2 | ⏸ Later (graphics) |
 | 24 | Settings menu, save/load, replays | D: Polish | ⬜ Next |
-| 25 | Real audio and unit voices | D: Polish | ⬜ |
+| 25 | Real audio and unit voices | D: Polish | ✅ Done |
 | 26 | Veterancy and commander powers | E: Depth | ⬜ |
 | 27 | Third faction: Rebels | E: Depth | ⬜ |
 | 28 | Superweapons | E: Depth | ⬜ |
@@ -150,7 +150,7 @@ other non-graphics modules come first; Modules 17, 18, 22 and 23 and fine-tuning
 - **Done when:** settings stick between runs, a saved game loads exactly, and a replay plays a whole game
 
 #### Module 25: Real audio and unit voices
-- [ ] CC0 sound effects replace the generated placeholders; unit acknowledgements; calm/battle music
+- [x] CC0 sound effects replace the generated placeholders; unit acknowledgements; calm/battle music
 - **Done when:** none of the placeholder sounds are left
 
 ### Phase E: Depth
@@ -295,6 +295,36 @@ other non-graphics modules come first; Modules 17, 18, 22 and 23 and fine-tuning
   through the relay at 150 ms; both saw team 0 win at 11:24 with the same stats for all four players.
   Test fix: map tests now wait for the old map's navigation to be dropped before loading the next map.
   9 new tests (140 total, all passing).
+
+- **Module 25 done** (done before Module 24, at the user's request). Every synthesized placeholder sound is
+  gone.
+  - **Effects:** CC0 recordings from two public GitHub collections, pinned to a commit: Warfork's weapons and
+    explosions, a CC0 cannon and gunshot pack, Superpowers (Sparklin Labs), and Kenney's interface, impact
+    and jingle packs. Each library lists the license of every pack it holds. There are 35 effect files for
+    17 sounds. New sounds: infantry deaths, building collapses, a heavy thud when a building is placed, an
+    error buzz, a radio beep before announcements, and victory and defeat jingles.
+  - **Music:** five CC0 tracks by fvi from Warfork, sorted calm and battle by measured loudness and tempo,
+    leveled to the same loudness. It crossfades to battle music while fighting goes on within 50 m of your
+    forces and back to calm 25 s after it stops.
+  - **Voices:** generated with the Kokoro text-to-speech model (Apache-2.0), because no CC0 recordings fit an
+    RTS. 14 unit types × 3 events (select, move, attack) × 3 lines each, with a radio filter: Alliance voices
+    American, Federation voices British. One announcer per faction covers every alert plus "Building",
+    "Training", "Insufficient funds", "A player has been defeated", "Mission accomplished" and "Mission
+    failed". Lines don't overlap: unit lines wait for each other and announcements queue, with no repeat
+    within 4 s. Only a newly selected unit answers.
+  - **Volume buses:** `SFX`, `Voice` and `Music`, ready for the Module 24 settings.
+  - **Build tool:** `tools/build_sounds.sh` (`tools/audio/sounds.json` and `voices.json`) fetches the sources,
+    trims, fades, levels and encodes everything to Ogg Vorbis. It writes `sounds/manifest.json` and
+    `sounds/CREDITS.md` (source and author of every file). `sounds/` is 15 MB, 12 MB of it music; the web
+    download grows by about that much.
+  - **Checked:** 7 new tests. They cover: every effect is an Ogg recording with variety; the sound code
+    synthesizes nothing; every file is credited; every unit and every alert has a voice for both factions;
+    music tracks are full length; the buses exist; and a fight plays weapons, deaths and battle music, then
+    returns to calm. Only your own alerts are announced, and victory is announced. Not listened to by a
+    person: lines and effects were checked by length and level only.
+  - **Known, harmless:** quitting while sounds are still playing makes Godot report them at exit in the
+    console.
+  (Full test suite: result to follow.)
 
 ---
 

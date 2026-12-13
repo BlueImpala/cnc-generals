@@ -1,0 +1,38 @@
+{
+	"_about": "Spoken lines, generated with the Kokoro TTS model (Apache-2.0) by tools/build_sounds.sh. Units get a radio filter, announcers a lighter one. Keys: <faction>_<unit or announcer> -> voice, speed and lines per event. Output: sounds/voice/<key>_<event>_<n>.ogg",
+	"units": {
+		"al_builder":            {"voice": "am_liam",    "speed": 1.05, "select": ["Construction crew.", "What are we building?", "Tools ready."], "move": ["On my way.", "Moving.", "Right away."], "attack": ["We're builders, not fighters!", "Moving.", "If you say so."]},
+		"al_oil_truck":          {"voice": "am_echo",    "speed": 1.05, "select": ["Oil truck.", "Ready to haul.", "Tank's empty."], "move": ["Rolling.", "Heading out.", "Got it."], "attack": ["I'm just a truck!", "Rolling.", "Okay."]},
+		"al_marine":             {"voice": "am_michael", "speed": 1.1,  "select": ["Marines ready.", "Awaiting orders.", "Sir!"], "move": ["Moving out.", "On the double.", "Roger that."], "attack": ["Engaging!", "Open fire!", "Taking them down!"]},
+		"al_missile_trooper":    {"voice": "am_eric",    "speed": 1.1,  "select": ["Missile team.", "Launcher ready.", "Point me at armor."], "move": ["Relocating.", "Moving.", "Affirmative."], "attack": ["Missile away!", "Target locked.", "Firing!"]},
+		"al_hunter_tank":        {"voice": "am_adam",    "speed": 1.05, "select": ["Hunter tank.", "Armor standing by.", "Ready to roll."], "move": ["Rolling out.", "Moving.", "Copy that."], "attack": ["Target acquired.", "Main gun firing!", "Hunting them down."]},
+		"al_rocket_artillery":   {"voice": "am_onyx",    "speed": 1.05, "select": ["Rocket battery.", "Give me coordinates.", "Artillery ready."], "move": ["Repositioning.", "Moving.", "Roger."], "attack": ["Fire mission!", "Rockets away!", "Bombarding!"]},
+		"al_attack_helicopter":  {"voice": "am_puck",    "speed": 1.1,  "select": ["Gunship ready.", "Rotors turning.", "Eyes in the sky."], "move": ["Flying.", "Heading there now.", "Copy, en route."], "attack": ["Attack run!", "Guns hot!", "Engaging from above!"]},
+		"fd_builder":            {"voice": "bm_lewis",   "speed": 1.05, "select": ["Engineers here.", "What shall we build?", "Ready to work."], "move": ["On my way.", "Moving.", "Very well."], "attack": ["We build, comrade!", "Moving.", "As you wish."]},
+		"fd_oil_truck":          {"voice": "bm_fable",   "speed": 1.05, "select": ["Oil truck.", "Ready for the oil.", "Tank is empty."], "move": ["Driving.", "Heading out.", "Understood."], "attack": ["I carry oil, not guns!", "Driving.", "Understood."]},
+		"fd_conscript":          {"voice": "bm_george",  "speed": 1.1,  "select": ["Conscripts ready.", "For the Federation!", "Orders?"], "move": ["Marching.", "Forward!", "At once."], "attack": ["Attack!", "Fire!", "For the Federation!"]},
+		"fd_flame_trooper":      {"voice": "bm_daniel",  "speed": 1.1,  "select": ["Flame trooper.", "Tanks are full.", "Need something burned?"], "move": ["Moving.", "Advancing.", "Yes."], "attack": ["Burn them!", "Torching!", "Fire!"]},
+		"fd_heavy_tank":         {"voice": "bm_george",  "speed": 0.95, "select": ["Heavy tank.", "Armor ready.", "Steel and fire."], "move": ["Advancing.", "Moving.", "Understood."], "attack": ["Crush them!", "Firing!", "Target destroyed soon."]},
+		"fd_siege_tank":         {"voice": "bm_lewis",   "speed": 1.0,  "select": ["Siege gun.", "Long range ready.", "Give me a target."], "move": ["Repositioning.", "Moving.", "Very well."], "attack": ["Shelling!", "Fire for effect!", "Bombarding!"]},
+		"fd_flak_truck":         {"voice": "bm_fable",   "speed": 1.05, "select": ["Flak truck.", "Watching the skies.", "Anti air ready."], "move": ["Driving.", "Moving.", "Right."], "attack": ["Flak up!", "Shoot them down!", "Firing!"]}
+	},
+	"announcers": {
+		"alliance":   {"voice": "af_sarah",    "speed": 1.0},
+		"federation": {"voice": "bf_isabella", "speed": 1.0}
+	},
+	"announcer_lines": {
+		"construction_complete": "Construction complete.",
+		"unit_ready":            "Unit ready.",
+		"base_attacked":         "Our base is under attack.",
+		"units_attacked":        "Our units are under attack.",
+		"low_power":             "Low power.",
+		"building_lost":         "Building lost.",
+		"unit_lost":             "Unit lost.",
+		"building":              "Building.",
+		"training":              "Training.",
+		"insufficient_funds":    "Insufficient funds.",
+		"player_defeated":       "A player has been defeated.",
+		"victory":               "Mission accomplished.",
+		"defeat":                "Mission failed."
+	}
+}

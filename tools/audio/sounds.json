@@ -1,0 +1,100 @@
+{
+	"_about": "Sound effects and music: which CC0 recording each game sound uses. tools/build_sounds.sh fetches the sources at the pinned commits, then trims (start/length in seconds), fades, levels (peak dB) and encodes them into sounds/. Every listed file is CC0 or public domain; see sounds/CREDITS.md.",
+	"sources": {
+		"lib": {"repo": "https://github.com/Robj1925/free-sfx-library", "commit": "813cc8a0956de622a273504a2d173e1462894e3b",
+			"about": "A collection where every file is CC0, public domain or Unlicense, with the license texts in licenses/."},
+		"ef":  {"repo": "https://github.com/EternityForest/free-sfx", "commit": "73c6ab9fb2b6afb2b4c02f89c3c5a31e6a399c8f",
+			"about": "Public domain sound effects in Opus format (CC0 LICENSE in the repository)."}
+	},
+	"authors": {
+		"lib:sounds/lavender-cc0-sounds/warfork-cc0/": "Team Forbidden (Warfork), CC0 1.0",
+		"lib:sounds/lavender-cc0-sounds/25-CC0-bang-sfx/": "rubberduck (25 CC0 bang SFX), via lavender.pet's CC0 collection, CC0 1.0",
+		"lib:sounds/lavender-cc0-sounds/kenney_": "Kenney (kenney.nl), CC0 1.0",
+		"lib:sounds/kenney-interface-sounds/": "Kenney (kenney.nl), CC0 1.0",
+		"lib:sounds/barty-motion-graphics/impact/kenney": "Kenney (kenney.nl), CC0 1.0",
+		"lib:sounds/barty-motion-graphics/impact/fs-": "Freesound recordist (CC0 1.0, listed in the collection's barty-motion-graphics LICENSES.md)",
+		"ef:Superpowers/": "Pixel-boy / Sparklin Labs (Superpowers asset packs), CC0 1.0"
+	},
+	"peak_db": -1.0,
+	"sfx": {
+		"rifle": [
+			{"src": "lib:sounds/lavender-cc0-sounds/25-CC0-bang-sfx/shot_01.ogg"},
+			{"src": "lib:sounds/lavender-cc0-sounds/25-CC0-bang-sfx/shot_02.ogg"},
+			{"src": "lib:sounds/lavender-cc0-sounds/25-CC0-bang-sfx/shot_03.ogg"},
+			{"src": "ef:Superpowers/western-fps-2d/gun-5.opus"}
+		],
+		"mg": [
+			{"src": "lib:sounds/lavender-cc0-sounds/warfork-cc0/sounds/weapons/machinegun_fire.ogg"}
+		],
+		"cannon": [
+			{"src": "lib:sounds/lavender-cc0-sounds/25-CC0-bang-sfx/cannon_01.ogg", "length": 1.1},
+			{"src": "lib:sounds/lavender-cc0-sounds/25-CC0-bang-sfx/cannon_03.ogg"},
+			{"src": "lib:sounds/lavender-cc0-sounds/25-CC0-bang-sfx/cannon_04.ogg"}
+		],
+		"rocket": [
+			{"src": "lib:sounds/lavender-cc0-sounds/warfork-cc0/sounds/weapons/rocket_fire_strong.ogg"},
+			{"src": "lib:sounds/lavender-cc0-sounds/warfork-cc0/sounds/weapons/grenlaunch_strong.ogg"}
+		],
+		"missile": [
+			{"src": "lib:sounds/lavender-cc0-sounds/warfork-cc0/sounds/weapons/rocket_fly_strong.ogg", "length": 1.0}
+		],
+		"flame": [
+			{"src": "ef:Superpowers/top-down-shooter/flame-thrower.opus"}
+		],
+		"explosion": [
+			{"src": "lib:sounds/lavender-cc0-sounds/warfork-cc0/sounds/weapons/gren_strong_explosion1.ogg"},
+			{"src": "lib:sounds/lavender-cc0-sounds/warfork-cc0/sounds/weapons/gren_strong_explosion2.ogg"},
+			{"src": "ef:Superpowers/western-fps-2d/explosion-1.opus"}
+		],
+		"big_explosion": [
+			{"src": "lib:sounds/lavender-cc0-sounds/warfork-cc0/sounds/weapons/rocket_strong_explosion.ogg"},
+			{"src": "lib:sounds/barty-motion-graphics/impact/kenney-sci-lowfrequency-explosion-000.ogg"},
+			{"src": "ef:Superpowers/western-fps-2d/explosion-2.opus"},
+			{"src": "ef:Superpowers/western-fps-2d/explosion-3.opus"}
+		],
+		"collapse": [
+			{"src": "lib:sounds/barty-motion-graphics/impact/fs-347561-micheal-bay-hit.ogg", "length": 3.0},
+			{"src": "lib:sounds/barty-motion-graphics/impact/fs-177242-cinematic-impact.ogg", "length": 3.0}
+		],
+		"infantry_death": [
+			{"src": "lib:sounds/lavender-cc0-sounds/warfork-cc0/sounds/players/male/death.ogg"},
+			{"src": "lib:sounds/lavender-cc0-sounds/warfork-cc0/sounds/players/male/pain100.ogg"},
+			{"src": "ef:Superpowers/western-fps-2d/scream-1.opus"},
+			{"src": "ef:Superpowers/western-fps-2d/scream-2.opus"}
+		],
+		"place": [
+			{"src": "lib:sounds/lavender-cc0-sounds/kenney_impactsounds/Audio/impactMetal_heavy_000.ogg"},
+			{"src": "lib:sounds/lavender-cc0-sounds/kenney_impactsounds/Audio/impactMetal_heavy_001.ogg"}
+		],
+		"click": [
+			{"src": "lib:sounds/kenney-interface-sounds/click_001.wav"}
+		],
+		"select": [
+			{"src": "lib:sounds/kenney-interface-sounds/select_001.wav"}
+		],
+		"error": [
+			{"src": "lib:sounds/kenney-interface-sounds/error_004.wav"}
+		],
+		"radio": [
+			{"src": "ef:Superpowers/top-down-shooter/alert.opus"}
+		],
+		"victory_jingle": [
+			{"src": "lib:sounds/lavender-cc0-sounds/kenney_musicjingles/Audio/Steel jingles/jingles_STEEL12.ogg"}
+		],
+		"defeat_jingle": [
+			{"src": "lib:sounds/lavender-cc0-sounds/kenney_musicjingles/Audio/Steel jingles/jingles_STEEL14.ogg"}
+		]
+	},
+	"music": {
+		"_about": "Calm tracks play while nothing is fighting near your forces, battle tracks during fights. By fvi for Warfork (Team Forbidden), CC0 1.0.",
+		"calm": [
+			{"src": "lib:sounds/lavender-cc0-sounds/warfork-cc0/music/fvi-MeditatingBeat.ogg"},
+			{"src": "lib:sounds/lavender-cc0-sounds/warfork-cc0/music/fvi-3amWestEnd.ogg"}
+		],
+		"battle": [
+			{"src": "lib:sounds/lavender-cc0-sounds/warfork-cc0/music/fvi-Chronos.ogg"},
+			{"src": "lib:sounds/lavender-cc0-sounds/warfork-cc0/music/fvi-Fireworks.ogg"},
+			{"src": "lib:sounds/lavender-cc0-sounds/warfork-cc0/music/fvi-Goodnightmare.ogg"}
+		]
+	}
+}

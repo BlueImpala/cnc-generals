@@ -1,0 +1,354 @@
+{
+ "announcer": {
+  "alliance": {
+   "base_attacked": "res://sounds/voice/announcer_alliance_base_attacked.ogg",
+   "building": "res://sounds/voice/announcer_alliance_building.ogg",
+   "building_lost": "res://sounds/voice/announcer_alliance_building_lost.ogg",
+   "construction_complete": "res://sounds/voice/announcer_alliance_construction_complete.ogg",
+   "defeat": "res://sounds/voice/announcer_alliance_defeat.ogg",
+   "insufficient_funds": "res://sounds/voice/announcer_alliance_insufficient_funds.ogg",
+   "low_power": "res://sounds/voice/announcer_alliance_low_power.ogg",
+   "player_defeated": "res://sounds/voice/announcer_alliance_player_defeated.ogg",
+   "training": "res://sounds/voice/announcer_alliance_training.ogg",
+   "unit_lost": "res://sounds/voice/announcer_alliance_unit_lost.ogg",
+   "unit_ready": "res://sounds/voice/announcer_alliance_unit_ready.ogg",
+   "units_attacked": "res://sounds/voice/announcer_alliance_units_attacked.ogg",
+   "victory": "res://sounds/voice/announcer_alliance_victory.ogg"
+  },
+  "federation": {
+   "base_attacked": "res://sounds/voice/announcer_federation_base_attacked.ogg",
+   "building": "res://sounds/voice/announcer_federation_building.ogg",
+   "building_lost": "res://sounds/voice/announcer_federation_building_lost.ogg",
+   "construction_complete": "res://sounds/voice/announcer_federation_construction_complete.ogg",
+   "defeat": "res://sounds/voice/announcer_federation_defeat.ogg",
+   "insufficient_funds": "res://sounds/voice/announcer_federation_insufficient_funds.ogg",
+   "low_power": "res://sounds/voice/announcer_federation_low_power.ogg",
+   "player_defeated": "res://sounds/voice/announcer_federation_player_defeated.ogg",
+   "training": "res://sounds/voice/announcer_federation_training.ogg",
+   "unit_lost": "res://sounds/voice/announcer_federation_unit_lost.ogg",
+   "unit_ready": "res://sounds/voice/announcer_federation_unit_ready.ogg",
+   "units_attacked": "res://sounds/voice/announcer_federation_units_attacked.ogg",
+   "victory": "res://sounds/voice/announcer_federation_victory.ogg"
+  }
+ },
+ "music": {
+  "battle": [
+   "res://sounds/music/battle_1.ogg",
+   "res://sounds/music/battle_2.ogg",
+   "res://sounds/music/battle_3.ogg"
+  ],
+  "calm": [
+   "res://sounds/music/calm_1.ogg",
+   "res://sounds/music/calm_2.ogg"
+  ]
+ },
+ "sfx": {
+  "big_explosion": [
+   "res://sounds/sfx/big_explosion_1.ogg",
+   "res://sounds/sfx/big_explosion_2.ogg",
+   "res://sounds/sfx/big_explosion_3.ogg",
+   "res://sounds/sfx/big_explosion_4.ogg"
+  ],
+  "cannon": [
+   "res://sounds/sfx/cannon_1.ogg",
+   "res://sounds/sfx/cannon_2.ogg",
+   "res://sounds/sfx/cannon_3.ogg"
+  ],
+  "click": [
+   "res://sounds/sfx/click_1.ogg"
+  ],
+  "collapse": [
+   "res://sounds/sfx/collapse_1.ogg",
+   "res://sounds/sfx/collapse_2.ogg"
+  ],
+  "defeat_jingle": [
+   "res://sounds/sfx/defeat_jingle_1.ogg"
+  ],
+  "error": [
+   "res://sounds/sfx/error_1.ogg"
+  ],
+  "explosion": [
+   "res://sounds/sfx/explosion_1.ogg",
+   "res://sounds/sfx/explosion_2.ogg",
+   "res://sounds/sfx/explosion_3.ogg"
+  ],
+  "flame": [
+   "res://sounds/sfx/flame_1.ogg"
+  ],
+  "infantry_death": [
+   "res://sounds/sfx/infantry_death_1.ogg",
+   "res://sounds/sfx/infantry_death_2.ogg",
+   "res://sounds/sfx/infantry_death_3.ogg",
+   "res://sounds/sfx/infantry_death_4.ogg"
+  ],
+  "mg": [
+   "res://sounds/sfx/mg_1.ogg"
+  ],
+  "missile": [
+   "res://sounds/sfx/missile_1.ogg"
+  ],
+  "place": [
+   "res://sounds/sfx/place_1.ogg",
+   "res://sounds/sfx/place_2.ogg"
+  ],
+  "radio": [
+   "res://sounds/sfx/radio_1.ogg"
+  ],
+  "rifle": [
+   "res://sounds/sfx/rifle_1.ogg",
+   "res://sounds/sfx/rifle_2.ogg",
+   "res://sounds/sfx/rifle_3.ogg",
+   "res://sounds/sfx/rifle_4.ogg"
+  ],
+  "rocket": [
+   "res://sounds/sfx/rocket_1.ogg",
+   "res://sounds/sfx/rocket_2.ogg"
+  ],
+  "select": [
+   "res://sounds/sfx/select_1.ogg"
+  ],
+  "victory_jingle": [
+   "res://sounds/sfx/victory_jingle_1.ogg"
+  ]
+ },
+ "voice": {
+  "al_attack_helicopter": {
+   "attack": [
+    "res://sounds/voice/al_attack_helicopter_attack_1.ogg",
+    "res://sounds/voice/al_attack_helicopter_attack_2.ogg",
+    "res://sounds/voice/al_attack_helicopter_attack_3.ogg"
+   ],
+   "move": [
+    "res://sounds/voice/al_attack_helicopter_move_1.ogg",
+    "res://sounds/voice/al_attack_helicopter_move_2.ogg",
+    "res://sounds/voice/al_attack_helicopter_move_3.ogg"
+   ],
+   "select": [
+    "res://sounds/voice/al_attack_helicopter_select_1.ogg",
+    "res://sounds/voice/al_attack_helicopter_select_2.ogg",
+    "res://sounds/voice/al_attack_helicopter_select_3.ogg"
+   ]
+  },
+  "al_builder": {
+   "attack": [
+    "res://sounds/voice/al_builder_attack_1.ogg",
+    "res://sounds/voice/al_builder_attack_2.ogg",
+    "res://sounds/voice/al_builder_attack_3.ogg"
+   ],
+   "move": [
+    "res://sounds/voice/al_builder_move_1.ogg",
+    "res://sounds/voice/al_builder_move_2.ogg",
+    "res://sounds/voice/al_builder_move_3.ogg"
+   ],
+   "select": [
+    "res://sounds/voice/al_builder_select_1.ogg",
+    "res://sounds/voice/al_builder_select_2.ogg",
+    "res://sounds/voice/al_builder_select_3.ogg"
+   ]
+  },
+  "al_hunter_tank": {
+   "attack": [
+    "res://sounds/voice/al_hunter_tank_attack_1.ogg",
+    "res://sounds/voice/al_hunter_tank_attack_2.ogg",
+    "res://sounds/voice/al_hunter_tank_attack_3.ogg"
+   ],
+   "move": [
+    "res://sounds/voice/al_hunter_tank_move_1.ogg",
+    "res://sounds/voice/al_hunter_tank_move_2.ogg",
+    "res://sounds/voice/al_hunter_tank_move_3.ogg"
+   ],
+   "select": [
+    "res://sounds/voice/al_hunter_tank_select_1.ogg",
+    "res://sounds/voice/al_hunter_tank_select_2.ogg",
+    "res://sounds/voice/al_hunter_tank_select_3.ogg"
+   ]
+  },
+  "al_marine": {
+   "attack": [
+    "res://sounds/voice/al_marine_attack_1.ogg",
+    "res://sounds/voice/al_marine_attack_2.ogg",
+    "res://sounds/voice/al_marine_attack_3.ogg"
+   ],
+   "move": [
+    "res://sounds/voice/al_marine_move_1.ogg",
+    "res://sounds/voice/al_marine_move_2.ogg",
+    "res://sounds/voice/al_marine_move_3.ogg"
+   ],
+   "select": [
+    "res://sounds/voice/al_marine_select_1.ogg",
+    "res://sounds/voice/al_marine_select_2.ogg",
+    "res://sounds/voice/al_marine_select_3.ogg"
+   ]
+  },
+  "al_missile_trooper": {
+   "attack": [
+    "res://sounds/voice/al_missile_trooper_attack_1.ogg",
+    "res://sounds/voice/al_missile_trooper_attack_2.ogg",
+    "res://sounds/voice/al_missile_trooper_attack_3.ogg"
+   ],
+   "move": [
+    "res://sounds/voice/al_missile_trooper_move_1.ogg",
+    "res://sounds/voice/al_missile_trooper_move_2.ogg",
+    "res://sounds/voice/al_missile_trooper_move_3.ogg"
+   ],
+   "select": [
+    "res://sounds/voice/al_missile_trooper_select_1.ogg",
+    "res://sounds/voice/al_missile_trooper_select_2.ogg",
+    "res://sounds/voice/al_missile_trooper_select_3.ogg"
+   ]
+  },
+  "al_oil_truck": {
+   "attack": [
+    "res://sounds/voice/al_oil_truck_attack_1.ogg",
+    "res://sounds/voice/al_oil_truck_attack_2.ogg",
+    "res://sounds/voice/al_oil_truck_attack_3.ogg"
+   ],
+   "move": [
+    "res://sounds/voice/al_oil_truck_move_1.ogg",
+    "res://sounds/voice/al_oil_truck_move_2.ogg",
+    "res://sounds/voice/al_oil_truck_move_3.ogg"
+   ],
+   "select": [
+    "res://sounds/voice/al_oil_truck_select_1.ogg",
+    "res://sounds/voice/al_oil_truck_select_2.ogg",
+    "res://sounds/voice/al_oil_truck_select_3.ogg"
+   ]
+  },
+  "al_rocket_artillery": {
+   "attack": [
+    "res://sounds/voice/al_rocket_artillery_attack_1.ogg",
+    "res://sounds/voice/al_rocket_artillery_attack_2.ogg",
+    "res://sounds/voice/al_rocket_artillery_attack_3.ogg"
+   ],
+   "move": [
+    "res://sounds/voice/al_rocket_artillery_move_1.ogg",
+    "res://sounds/voice/al_rocket_artillery_move_2.ogg",
+    "res://sounds/voice/al_rocket_artillery_move_3.ogg"
+   ],
+   "select": [
+    "res://sounds/voice/al_rocket_artillery_select_1.ogg",
+    "res://sounds/voice/al_rocket_artillery_select_2.ogg",
+    "res://sounds/voice/al_rocket_artillery_select_3.ogg"
+   ]
+  },
+  "fd_builder": {
+   "attack": [
+    "res://sounds/voice/fd_builder_attack_1.ogg",
+    "res://sounds/voice/fd_builder_attack_2.ogg",
+    "res://sounds/voice/fd_builder_attack_3.ogg"
+   ],
+   "move": [
+    "res://sounds/voice/fd_builder_move_1.ogg",
+    "res://sounds/voice/fd_builder_move_2.ogg",
+    "res://sounds/voice/fd_builder_move_3.ogg"
+   ],
+   "select": [
+    "res://sounds/voice/fd_builder_select_1.ogg",
+    "res://sounds/voice/fd_builder_select_2.ogg",
+    "res://sounds/voice/fd_builder_select_3.ogg"
+   ]
+  },
+  "fd_conscript": {
+   "attack": [
+    "res://sounds/voice/fd_conscript_attack_1.ogg",
+    "res://sounds/voice/fd_conscript_attack_2.ogg",
+    "res://sounds/voice/fd_conscript_attack_3.ogg"
+   ],
+   "move": [
+    "res://sounds/voice/fd_conscript_move_1.ogg",
+    "res://sounds/voice/fd_conscript_move_2.ogg",
+    "res://sounds/voice/fd_conscript_move_3.ogg"
+   ],
+   "select": [
+    "res://sounds/voice/fd_conscript_select_1.ogg",
+    "res://sounds/voice/fd_conscript_select_2.ogg",
+    "res://sounds/voice/fd_conscript_select_3.ogg"
+   ]
+  },
+  "fd_flak_truck": {
+   "attack": [
+    "res://sounds/voice/fd_flak_truck_attack_1.ogg",
+    "res://sounds/voice/fd_flak_truck_attack_2.ogg",
+    "res://sounds/voice/fd_flak_truck_attack_3.ogg"
+   ],
+   "move": [
+    "res://sounds/voice/fd_flak_truck_move_1.ogg",
+    "res://sounds/voice/fd_flak_truck_move_2.ogg",
+    "res://sounds/voice/fd_flak_truck_move_3.ogg"
+   ],
+   "select": [
+    "res://sounds/voice/fd_flak_truck_select_1.ogg",
+    "res://sounds/voice/fd_flak_truck_select_2.ogg",
+    "res://sounds/voice/fd_flak_truck_select_3.ogg"
+   ]
+  },
+  "fd_flame_trooper": {
+   "attack": [
+    "res://sounds/voice/fd_flame_trooper_attack_1.ogg",
+    "res://sounds/voice/fd_flame_trooper_attack_2.ogg",
+    "res://sounds/voice/fd_flame_trooper_attack_3.ogg"
+   ],
+   "move": [
+    "res://sounds/voice/fd_flame_trooper_move_1.ogg",
+    "res://sounds/voice/fd_flame_trooper_move_2.ogg",
+    "res://sounds/voice/fd_flame_trooper_move_3.ogg"
+   ],
+   "select": [
+    "res://sounds/voice/fd_flame_trooper_select_1.ogg",
+    "res://sounds/voice/fd_flame_trooper_select_2.ogg",
+    "res://sounds/voice/fd_flame_trooper_select_3.ogg"
+   ]
+  },
+  "fd_heavy_tank": {
+   "attack": [
+    "res://sounds/voice/fd_heavy_tank_attack_1.ogg",
+    "res://sounds/voice/fd_heavy_tank_attack_2.ogg",
+    "res://sounds/voice/fd_heavy_tank_attack_3.ogg"
+   ],
+   "move": [
+    "res://sounds/voice/fd_heavy_tank_move_1.ogg",
+    "res://sounds/voice/fd_heavy_tank_move_2.ogg",
+    "res://sounds/voice/fd_heavy_tank_move_3.ogg"
+   ],
+   "select": [
+    "res://sounds/voice/fd_heavy_tank_select_1.ogg",
+    "res://sounds/voice/fd_heavy_tank_select_2.ogg",
+    "res://sounds/voice/fd_heavy_tank_select_3.ogg"
+   ]
+  },
+  "fd_oil_truck": {
+   "attack": [
+    "res://sounds/voice/fd_oil_truck_attack_1.ogg",
+    "res://sounds/voice/fd_oil_truck_attack_2.ogg",
+    "res://sounds/voice/fd_oil_truck_attack_3.ogg"
+   ],
+   "move": [
+    "res://sounds/voice/fd_oil_truck_move_1.ogg",
+    "res://sounds/voice/fd_oil_truck_move_2.ogg",
+    "res://sounds/voice/fd_oil_truck_move_3.ogg"
+   ],
+   "select": [
+    "res://sounds/voice/fd_oil_truck_select_1.ogg",
+    "res://sounds/voice/fd_oil_truck_select_2.ogg",
+    "res://sounds/voice/fd_oil_truck_select_3.ogg"
+   ]
+  },
+  "fd_siege_tank": {
+   "attack": [
+    "res://sounds/voice/fd_siege_tank_attack_1.ogg",
+    "res://sounds/voice/fd_siege_tank_attack_2.ogg",
+    "res://sounds/voice/fd_siege_tank_attack_3.ogg"
+   ],
+   "move": [
+    "res://sounds/voice/fd_siege_tank_move_1.ogg",
+    "res://sounds/voice/fd_siege_tank_move_2.ogg",
+    "res://sounds/voice/fd_siege_tank_move_3.ogg"
+   ],
+   "select": [
+    "res://sounds/voice/fd_siege_tank_select_1.ogg",
+    "res://sounds/voice/fd_siege_tank_select_2.ogg",
+    "res://sounds/voice/fd_siege_tank_select_3.ogg"
+   ]
+  }
+ }
+}

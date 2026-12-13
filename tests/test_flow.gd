@@ -84,25 +84,6 @@ func test_stats_are_counted() -> void:
 	await _teardown()
 
 
-func test_sounds_are_made() -> void:
-	for name in Sfx.SOUNDS:
-		var s := Sfx.stream(name)
-		check(s != null and s.data.size() > 500, "sound '%s' (%d bytes)" % [name, s.data.size() if s else 0])
-	var m := Sfx.stream("music")
-	check(m.loop_mode == AudioStreamWAV.LOOP_FORWARD and m.get_length() >= 15.0, "music loops (%.0f s)" % m.get_length())
-	await _setup()
-	var sfx := Sfx.new()
-	tree.root.add_child(sfx)
-	sfx.listen_to(session)
-	var a := session.spawn_unit("al_hunter_tank", me, map.ground(Vector2(0, 0)))
-	session.spawn_unit("fd_heavy_tank", cpu, map.ground(Vector2(12, 0)))
-	_step(4.0)
-	check(sfx.played > 0, "battle makes sounds (%d)" % sfx.played)
-	check(a != null, "")
-	sfx.queue_free()
-	await _teardown()
-
-
 ## Done when: several games can be played in a row (menu -> game -> end -> again).
 func test_several_games_in_a_row() -> void:
 	var menu := (load(Game.MENU_SCENE) as PackedScene).instantiate()

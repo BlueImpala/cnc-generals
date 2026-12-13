@@ -196,3 +196,7 @@ func _switch(path: String) -> void:
 		old.queue_free()
 	tree.root.add_child(scene)
 	tree.current_scene = scene
+
+
+func _exit_tree() -> void:
+	sound_cache.clear()      # loaded sounds, so they are released before the engine checks for leaks at exit

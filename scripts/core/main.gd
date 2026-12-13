@@ -183,6 +183,7 @@ func _start_session(sandbox: bool) -> void:
 		hud.setup(session, selection, rts_camera, placer)
 		hud.menu_pressed.connect(func(): menus.toggle_pause())
 		command_panel = hud.command_panel
+		sfx.listen_to_ui(selection, command_panel, placer)
 	if map.is_navigation_ready:
 		_spawn_start_units(sandbox)
 	else:

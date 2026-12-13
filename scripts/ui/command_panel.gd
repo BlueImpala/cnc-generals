@@ -8,6 +8,7 @@ extends PanelContainer
 ## Every build/train button has a letter hotkey, shown in brackets.
 
 signal message(text: String)
+signal trained(unit_id: String)      # a unit was queued
 
 const REFRESH := 0.2
 ## Keys already used by the camera, orders and menus; button hotkeys never take these.
@@ -198,6 +199,8 @@ func _on_train(id: String) -> void:
 		var problem: String = session.issue(Command.train(session.local_player, b, id))
 		if problem != "":
 			message.emit(problem)
+		else:
+			trained.emit(id)
 		_refresh(false)
 
 
