@@ -9,6 +9,7 @@ then given a radio filter. Writes sounds/manifest.json (what the game loads) and
 Usage: tools/build_sounds.sh [sfx] [music] [voice]   (default: all)
 Needs ffmpeg and git. Voices also need Python 3 with venv (the model and packages go into .tools/tts).
 """
+import hashlib
 import json
 import os
 import shutil
@@ -173,16 +174,32 @@ def build_voices(manifest, credits):
                 rel = "voice/announcer_%s_%s.ogg" % (faction, line)
                 jobs.append([text, a["voice"], a.get("speed", 1.0), os.path.join(tmp, "%d.wav" % len(jobs)), rel, ANNOUNCER])
                 manifest["announcer"][faction][line] = "res://sounds/" + rel
-        job_file = os.path.join(tmp, "jobs.json")
-        json.dump([j[:4] for j in jobs], open(job_file, "w"))
-        run([py, "-I", os.path.join(HERE, "make_voices.py"), TTS_DIR, job_file])
+        # A line is only made again when its text, voice, speed or filter changed (voices.lock.json), so
+        # rebuilding doesn't rewrite every file (the encoder isn't byte-for-byte repeatable).
+        lock_path = os.path.join(HERE, "voices.lock.json")
+        lock = json.load(open(lock_path)) if os.path.exists(lock_path) else {}
         for text, voice, speed, wav, rel, filt in jobs:
+            credits.append((rel, '"%s" (voice %s)' % (text, voice), "Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0"))
+        key = lambda j: "%s|%s|%s|%s" % (j[0], j[1], j[2], hashlib.sha1(j[5].encode()).hexdigest()[:10])
+        todo = [j for j in jobs if lock.get(j[4]) != key(j) or not os.path.exists(os.path.join(OUT, j[4]))]
+        job_file = os.path.join(tmp, "jobs.json")
+        json.dump([j[:4] for j in todo], open(job_file, "w"))
+        if todo:
+            run([py, "-I", os.path.join(HERE, "make_voices.py"), TTS_DIR, job_file])
+        for j in todo:
+            text, voice, speed, wav, rel, filt = j
             mid = wav + ".f.wav"
             ffmpeg(["-i", wav, "-af", filt + ",silenceremove=start_periods=1:start_threshold=-50dB", "-ar", "44100", "-ac", "1", mid])
             gain = -1.5 - peak_db(mid)
             ffmpeg(["-i", mid, "-af", "volume=%.2fdB" % gain, "-c:a", "libvorbis", "-q:a", "4", os.path.join(OUT, rel)])
-            credits.append((rel, '"%s" (voice %s)' % (text, voice), "Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0"))
-    print("  voices %d" % len(jobs))
+            lock[rel] = key(j)
+        lock = {j[4]: lock[j[4]] for j in jobs if j[4] in lock}
+        keep = {os.path.basename(j[4]) for j in jobs}
+        for f in os.listdir(vdir):          # lines that were removed
+            if f.split(".ogg")[0] + ".ogg" not in keep:
+                os.remove(os.path.join(vdir, f))
+        json.dump(lock, open(lock_path, "w"), indent=1, sort_keys=True)
+    print("  voices %d (%d made)" % (len(jobs), len(todo)))
 
 
 # ------------------------------------------------------------------ main
@@ -203,8 +220,8 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     fetch_sources(cfg, wanted)
     for part in parts:
-        sub = {"sfx": "sfx", "music": "music", "voice": "voice"}[part]
-        shutil.rmtree(os.path.join(OUT, sub), ignore_errors=True)
+        if part != "voice":       # voices are kept and only remade when changed (see build_voices)
+            shutil.rmtree(os.path.join(OUT, part), ignore_errors=True)
     if "sfx" in parts:
         build_sfx(cfg, manifest, credits)
     if "music" in parts:

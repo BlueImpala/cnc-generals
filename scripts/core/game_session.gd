@@ -21,20 +21,24 @@ signal impact(kind: String, splash: float, pos: Vector3)
 signal player_defeated(player: Player)
 ## Only one team is left (winner_team = -1 if nobody is).
 signal game_over(winner_team: int)
+## A commander power was used (Module 26).
+signal power_used(player: Player, power_id: String, pos: Vector3)
 signal stepped(tick: int)                    # after every simulation step (NetSync sends news from here)
 
 const ALERT_TEXT := {
 	"base_attacked": "Our base is under attack", "units_attacked": "Our units are under attack",
 	"low_power": "Low power", "construction_complete": "Construction complete", "unit_ready": "Unit ready",
 	"building_lost": "Building lost", "unit_lost": "Unit lost",
+	"unit_promoted": "Unit promoted", "command_point": "Command point earned",
+	"airstrike_inbound": "Airstrike inbound", "enemy_airstrike": "Enemy airstrike incoming",
 }
-const ALERT_COOLDOWN := {"base_attacked": 15.0, "units_attacked": 20.0, "unit_lost": 10.0}
+const ALERT_COOLDOWN := {"base_attacked": 15.0, "units_attacked": 20.0, "unit_lost": 10.0, "unit_promoted": 6.0}
 
 const TICK_RATE := 30                # simulation steps per second (physics ticks per second match it)
 const TICK := 1.0 / TICK_RATE
 const SAVE_VERSION := 1
 const SAVE_FIELDS := ["tick", "sim_time", "_next_id", "_alert_times", "_low_power", "_power_check", "_defeat_check", "is_over",
-	"check_victory", "winner_team", "_obstructions_dirty"]
+	"check_victory", "winner_team", "_obstructions_dirty", "_commander_check", "_strikes"]
 const NET_INTERVAL := 0.1            # seconds between the host's news to network clients (NetSync)
 const GRID_CELL := 9.0               # must cover the furthest two touching units can be apart (see test)
 const SEPARATION_ITERATIONS := 3
@@ -80,6 +84,8 @@ var _defeat_check := 0.0
 var is_over := false
 var check_victory := false                   # the real game turns this on; unit-only test setups leave it off
 var winner_team := -1
+var _commander_check := 0.0
+var _strikes: Array = []                     # airstrikes on their way: {at, player, power, pos, dir}
 var _pending_free_units: Array = []          # [building, unit_id]: spawned once the footprint is cut out             # Vector2i -> Array of obstacle dicts (static, built once)
 
 
@@ -193,6 +199,8 @@ func _register(e: Entity, id := 0, alive := true) -> void:
 	e.assign_id(id)
 	_by_id[id] = e
 	e.died.connect(_on_entity_died)
+	if e is Unit:
+		e.promoted.connect(_on_promoted)
 	e.tree_exiting.connect(_on_entity_exiting.bind(e))
 	if alive:
 		entities.append(e)
@@ -214,6 +222,11 @@ func _on_entity_died(e: Entity) -> void:
 			e.player.units_lost += 1
 			if killer and killer.is_enemy_of(e.player):
 				killer.units_killed += 1
+		if killer and killer.is_enemy_of(e.player):
+			var value := float(e.def.get("cost", 0))
+			if e.last_attacker is Unit and is_instance_valid(e.last_attacker):
+				e.last_attacker.gain_xp(value)
+			_add_command_value(killer, value)
 	if e.player and not (e is Building and e.sold) and not replica:
 		send_alert(e.player, "building_lost" if e is Building else "unit_lost", e.global_position)
 	if e in entities:
@@ -293,6 +306,8 @@ func step(delta: float) -> void:
 	for f in oil_fields:
 		f.animate(delta)
 	_check_power_alerts(delta)
+	_check_commander(delta)
+	_check_strikes()
 	_check_defeat(delta)
 	for u in dying.duplicate():
 		if is_instance_valid(u):
@@ -443,6 +458,8 @@ func fire(weapon: Weapon, shooter: Node3D, target: Entity, point: Vector3) -> Pr
 	var p := Projectile.new()
 	p.setup(weapon, shooter.player, from, target, point, map, scatter)
 	p.shooter = shooter
+	if shooter is Unit:
+		p.damage *= shooter.damage_factor()      # veterans hit harder
 	add_child(p)
 	p.reset_physics_interpolation()
 	projectiles.append(p)
@@ -772,6 +789,160 @@ static func _distance_to_polygon(p: Vector2, poly: PackedVector2Array) -> float:
 # ------------------------------------------------------------------ commands (Module 19)
 
 ## The entity with this id, or null (gone, or never existed).
+# ------------------------------------------------------------------ veterancy and commander powers (Module 26)
+
+const POWER_COLORS := {"spot": Color(1.0, 0.35, 0.25), "repair": Color(0.35, 1.0, 0.45), "bombard": Color(1.0, 0.7, 0.2)}
+
+
+func _on_promoted(u: Unit) -> void:
+	if not replica and u.player:
+		send_alert(u.player, "unit_promoted", u.global_position)
+
+
+## Command points: one every commander.points_every seconds for players with an HQ.
+func _check_commander(delta: float) -> void:
+	_commander_check -= delta
+	if _commander_check > 0.001:      # (1/30 added up 30 times isn't exactly 1)
+		return
+	_commander_check += 1.0
+	var every := float(GameData.rule("commander.points_every", 150))
+	for p in players:
+		if p.defeated or buildings_of(p, "hq", true).is_empty():
+			continue
+		p.cp_time += 1.0
+		if p.cp_time >= every:
+			p.cp_time -= every
+			_give_command_point(p)
+
+
+func _add_command_value(p: Player, value: float) -> void:
+	var per := float(GameData.rule("commander.value_per_point", 2500))
+	p.cp_value += value
+	while p.cp_value >= per:
+		p.cp_value -= per
+		_give_command_point(p)
+
+
+func _give_command_point(p: Player) -> void:
+	if p.command_points >= int(GameData.rule("commander.max_points", 10)):
+		return
+	p.command_points += 1
+	send_alert(p, "command_point")
+
+
+## Why a player can't use this power now ("" = they can).
+func power_problem(p: Player, power_id: String) -> String:
+	var d := GameData.power(power_id)
+	if d.is_empty() or not GameData.powers_of(p.faction_id).any(func(x): return x["id"] == power_id):
+		return "Not available"
+	if buildings_of(p, "hq", true).is_empty():
+		return "Needs Headquarters"
+	var cd := p.power_cooldown(power_id, sim_time)
+	if cd > 0.0:
+		return "Ready in %d s" % ceili(cd)
+	if p.command_points < int(d["cost"]):
+		return "Needs %d command points" % int(d["cost"])
+	return ""
+
+
+## Use a commander power at `pos` (ignored by powers without a target). Returns "" or the problem.
+func use_power(p: Player, power_id: String, pos: Vector3) -> String:
+	var problem := power_problem(p, power_id)
+	if problem != "":
+		return problem
+	var d := GameData.power(power_id)
+	p.command_points -= int(d["cost"])
+	p.power_ready[power_id] = sim_time + float(d["cooldown"])
+	p.powers_used += 1
+	var r := float(d.get("radius", 0.0))
+	if map and d["target"] == "point":
+		pos.y = map.height_at(pos.x, pos.z)
+	match String(d["effect"]):
+		"spot":
+			for e in entities:
+				if e.player and e.player.is_enemy_of(p) and _flat_distance(e.global_position, pos) <= r + e.radius:
+					e.spotted_until = sim_time + float(d.get("duration", 20.0))
+					e.spotted_factor = float(d.get("spotted_damage", 1.25))
+		"repair":
+			for e in entities:
+				if e.player == p and e.is_alive() and _flat_distance(e.global_position, pos) <= r + e.radius \
+						and not (e is Building and not e.is_complete):
+					e.heal(e.max_health * float(d.get("heal", 0.5)))
+		"money":
+			p.earn(int(d.get("money", 1000)), false)
+		"bombard":
+			var h := buildings_of(p, "hq", true)
+			var from: Vector3 = h[0].global_position if not h.is_empty() else pos + Vector3(0, 0, 50)
+			var dir := Vector3(pos.x - from.x, 0, pos.z - from.z)
+			dir = dir.normalized() if dir.length() > 1.0 else Vector3.FORWARD
+			_strikes.append({"at": sim_time + float(d.get("delay", 4.0)), "player": p.id, "power": power_id, "pos": pos, "dir": dir})
+			send_alert(p, "airstrike_inbound", pos)
+			for other in players:
+				if other.is_enemy_of(p) and _has_entities_near(other, pos, r + 25.0):
+					send_alert(other, "enemy_airstrike", pos)
+	if record_events:
+		events.append(["power", p.id, power_id, pos])
+	_power_effects(power_id, pos)
+	power_used.emit(p, power_id, pos)
+	return ""
+
+
+func _has_entities_near(p: Player, pos: Vector3, r: float) -> bool:
+	for e in entities:
+		if e.player == p and _flat_distance(e.global_position, pos) <= r:
+			return true
+	return false
+
+
+static func _flat_distance(a: Vector3, b: Vector3) -> float:
+	return Vector2(a.x - b.x, a.z - b.z).length()
+
+
+## A ring on the ground where a power was used (here and on network clients).
+func _power_effects(power_id: String, pos: Vector3) -> void:
+	var d := GameData.power(power_id)
+	if effects and d.get("target", "") == "point":
+		effects.pulse(pos, float(d.get("radius", 5.0)), POWER_COLORS.get(d.get("effect", ""), Color.WHITE))
+
+
+## Airstrikes whose delay is over drop their bombs: a line through the target along the flight direction.
+func _check_strikes() -> void:
+	if _strikes.is_empty():
+		return
+	for s in _strikes.duplicate():
+		if sim_time < float(s["at"]):
+			continue
+		_strikes.erase(s)
+		var p := player_by_id(int(s["player"]))
+		var d := GameData.power(String(s["power"]))
+		if p == null or d.is_empty():
+			continue
+		var w := Weapon.new(String(d["weapon"]))
+		var r := float(d.get("radius", 10.0))
+		var n := int(d.get("bombs", 8))
+		var dir: Vector3 = s["dir"]
+		# bombs spread over the circle, dropped in order along the flight path
+		var points: Array[Vector3] = []
+		for i in n:
+			var a := rng.randf() * TAU
+			var dist := sqrt((i + rng.randf()) / n) * r       # evenly spread from the middle out
+			points.append(s["pos"] + Vector3(cos(a), 0, sin(a)) * dist)
+		points.sort_custom(func(x, y): return x.dot(dir) < y.dot(dir))
+		for i in n:
+			var point := points[i]
+			if map:
+				point.y = map.height_at(point.x, point.z)
+			var from := point - dir * (20.0 + i * 2.5) + Vector3(0, 35.0 + i * 1.5, 0)
+			var shot := Projectile.new()
+			shot.setup(w, p, from, null, point, map)
+			add_child(shot)
+			shot.reset_physics_interpolation()
+			projectiles.append(shot)
+			if record_events:
+				events.append(["shot", w.id, 0, 0, from, point, Vector2.ZERO, p.id])
+			shot_fired.emit(w, from)
+
+
 # ------------------------------------------------------------------ save / load
 # A save is the whole simulation as plain values (see SaveCodec). Loading it into a fresh session on the same
 # map, with players made by players_from_state(), continues the match exactly where it was saved. Effects,
@@ -988,7 +1159,7 @@ func _apply_player(d: Dictionary) -> void:
 	var money := p.money
 	for f in Player.SAVE_FIELDS:
 		if d.has(f) and f != "is_local":
-			p.set(f, d[f])
+			p.set(f, d[f].duplicate() if d[f] is Dictionary else d[f])
 	if p.money != money:
 		p.money_changed.emit(p)
 
@@ -1019,7 +1190,8 @@ func _apply_event(ev: Array) -> void:
 			var w := Weapon.new(ev[1])
 			var shooter := entity(ev[2])
 			var p := Projectile.new()
-			p.setup(w, shooter.player if shooter else null, ev[4], entity(ev[3]), ev[5], map, ev[6])
+			var owner: Player = shooter.player if shooter else (player_by_id(ev[7]) if ev.size() > 7 else null)
+			p.setup(w, owner, ev[4], entity(ev[3]), ev[5], map, ev[6])
 			p.shooter = shooter
 			add_child(p)
 			projectiles.append(p)
@@ -1029,6 +1201,8 @@ func _apply_event(ev: Array) -> void:
 			var p := player_by_id(ev[1])
 			if p:
 				alert.emit(p, ev[2], ALERT_TEXT.get(ev[2], ev[2]), ev[3])
+		"power":
+			_power_effects(ev[2], ev[3])
 		"defeated":
 			var p := player_by_id(ev[1])
 			if p:
@@ -1075,6 +1249,10 @@ func _issue_remote(p: Player, cmd: Dictionary) -> Variant:
 		"train":
 			var b := _own_building(p, cmd.get("building", 0))
 			result = production_problem(b, String(cmd.get("unit", ""))) if b else "Not your building"
+			if result != "":
+				return result
+		"power":
+			result = power_problem(p, String(cmd.get("power", "")))
 			if result != "":
 				return result
 		"place":
@@ -1135,6 +1313,8 @@ func issue(cmd: Dictionary) -> Variant:
 		"sell":
 			var b := _own_building(p, cmd.get("building", 0))
 			result = sell(b) if b else 0
+		"power":
+			result = use_power(p, String(cmd.get("power", "")), cmd.get("pos", Vector3.ZERO))
 		_:
 			push_error("GameSession: unknown command '%s'" % cmd.get("type", ""))
 			return null

@@ -24,8 +24,11 @@ var is_hovered := false
 var model: Node3D
 var last_attacker: Entity
 
-const SAVE_FIELDS := ["health", "max_health", "last_attacker"]
-const NET_FIELDS := ["health", "max_health"]   # what network clients need to show it (see NetSync)
+var spotted_until := -1.0  # recon sweep (Module 26): takes spotted_factor x damage until this sim time
+var spotted_factor := 1.0
+
+const SAVE_FIELDS := ["health", "max_health", "last_attacker", "spotted_until", "spotted_factor"]
+const NET_FIELDS := ["health", "max_health", "spotted_until"]   # what network clients need to show it (see NetSync)
 
 ## Network clients: where the host last said this entity is (x, y, z, yaw), and where it was drawn when that
 ## news came; GameSession draws it in between.
@@ -175,11 +178,27 @@ func take_damage(amount: float, source: Node3D = null) -> void:
 		return
 	if source is Entity:
 		last_attacker = source
+	amount *= damage_taken_factor()
 	health = maxf(health - amount, 0.0)
 	health_changed.emit(self)
 	_refresh_markers()
 	if health <= 0.0:
 		die()
+
+
+## Multiplies damage taken: more while spotted by a recon sweep (veteran units take less, see Unit).
+func damage_taken_factor() -> float:
+	return spotted_factor if is_spotted() else 1.0
+
+
+func is_spotted() -> bool:
+	return session_time() < spotted_until
+
+
+## The game time of the session this entity is in (0 outside one).
+func session_time() -> float:
+	var s: Variant = get("session")
+	return s.sim_time if s is GameSession else 0.0
 
 
 func heal(amount: float) -> void:

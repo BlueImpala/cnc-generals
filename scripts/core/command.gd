@@ -14,8 +14,10 @@ extends RefCounted
 ##   cancel  building: int, index: int (queue slot, -1 = last)     -> issue() returns true if one was cancelled
 ##   place   builder: int, building: String (def id), pos: Vector3, yaw: float -> issue() returns the Building or null
 ##   sell    building: int                                          -> issue() returns the money refunded
+##   power   power: String (power id), pos: Vector3 (ignored by powers without a target)
+##                                                                 -> issue() returns "" or the reason it can't
 
-const TYPES := ["order", "rally", "train", "cancel", "place", "sell"]
+const TYPES := ["order", "rally", "train", "cancel", "place", "sell", "power"]
 
 
 static func order(player: Player, units: Array, order_type: Order.Type, points: Array, target: Entity = null) -> Dictionary:
@@ -46,6 +48,10 @@ static func place(player: Player, builder: Unit, building_id: String, pos: Vecto
 
 static func sell(player: Player, building: Building) -> Dictionary:
 	return {"type": "sell", "player": player.id, "building": building.entity_id}
+
+
+static func power(player: Player, power_id: String, pos := Vector3.ZERO) -> Dictionary:
+	return {"type": "power", "player": player.id, "power": power_id, "pos": pos}
 
 
 static func ids(entities: Array) -> Array:

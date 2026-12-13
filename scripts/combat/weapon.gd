@@ -75,7 +75,7 @@ func try_fire(target: Entity, shooter: Node3D, session: GameSession) -> bool:
 	_burst_target = target
 	_burst_point = target.center()
 	_burst_left = burst
-	cooldown = reload
+	cooldown = reload * (shooter.reload_factor() if shooter.has_method("reload_factor") else 1.0)
 	_burst_timer = 0.0
 	_shoot(shooter, session)
 	_burst_timer = burst_delay

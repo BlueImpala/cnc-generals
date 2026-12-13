@@ -205,3 +205,45 @@ func test_alerts() -> void:
 func _step_for(seconds: float) -> void:
 	for i in int(seconds / DT):
 		session.step(DT)
+
+
+## Module 26: the commander bar shows command points and powers; aimed powers are used with a click on the map.
+func test_commander_powers_from_the_bar() -> void:
+	await _setup()
+	var bar := hud.commander_bar
+	check_eq(bar.power_buttons.size(), GameData.powers_of("alliance").size(), "a button per power")
+	check(bar.power_buttons.values().all(func(b): return b.disabled), "no HQ and no points: every power is greyed out")
+	await _build("al_hq", me, -30, 20)
+	me.command_points = 3
+	bar.refresh()
+	check(bar.points_label.text.contains("3"), "the bar shows the command points (%s)" % bar.points_label.text)
+	check(not bar.power_buttons["airstrike"].disabled, "with an HQ and 3 points the airstrike is ready")
+	# a power without a target is used at once
+	var money := me.money
+	bar.power_buttons["supply_drop"].pressed.emit()
+	check_eq(me.money, money + 2000, "supply drop pays at once")
+	check_eq(me.command_points, 1, "and costs 2 points")
+	bar.refresh()
+	check(bar.power_buttons["supply_drop"].text.contains(" s"), "its button counts down (%s)" % bar.power_buttons["supply_drop"].text)
+	check(bar.power_buttons["airstrike"].disabled, "1 point isn't enough for the airstrike")
+	# an aimed power waits for a click on the map
+	bar.power_buttons["recon_sweep"].pressed.emit()
+	check_eq(sel.mode, SelectionManager.Mode.POWER, "recon sweep: pick a point")
+	sel.cancel()
+	check_eq(sel.mode, SelectionManager.Mode.NORMAL, "Esc cancels it")
+	check_eq(me.command_points, 1, "nothing used")
+	var tank := session.spawn_unit("fd_heavy_tank", enemy, _spot(10, 10))
+	bar.use("recon_sweep")
+	check_eq(sel.use_power_at(_spot(8, 8)), "", "a click uses it there")
+	check(tank.is_spotted(), "the enemy there is spotted")
+	check_eq(me.command_points, 0, "the point is spent")
+	check_eq(sel.mode, SelectionManager.Mode.NORMAL, "back to normal")
+	bar.use("field_repair")
+	check(hud.alerts_shown[-1].begins_with("Needs"), "using a power without points says why (%s)" % hud.alerts_shown[-1])
+	# rank in the selection info
+	var vet := session.spawn_unit("al_hunter_tank", me, _spot(-5, 5))
+	vet.set_rank(2)
+	sel.set_selection([vet])
+	hud.refresh(true)
+	check(hud.info_text.text.contains("Rank: Elite"), "the info panel shows the rank (%s)" % hud.info_text.text)
+	await _teardown()

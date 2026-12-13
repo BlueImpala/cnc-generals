@@ -13,5 +13,7 @@
 	"fd_tank_cannon":      { "name": "125mm Cannon",       "type": "explosive", "damage": 60, "reload": 2.6, "range": 17, "projectile": "shell",   "projectile_speed": 55, "targets": ["ground"] },
 	"fd_siege_cannon":     { "name": "Siege Cannon",       "type": "explosive", "damage": 110,"reload": 5.5, "range": 44, "min_range": 12, "splash": 4.5, "projectile": "shell", "projectile_speed": 35, "targets": ["ground"] },
 	"fd_flak_cannon":      { "name": "Flak Cannon",        "type": "anti_air",  "damage": 14, "reload": 0.35,"range": 22, "splash": 1.5, "projectile": "bullet", "projectile_speed": 90, "targets": ["ground", "air"] },
-	"fd_bunker_mg":        { "name": "Heavy Machine Gun",  "type": "bullet",    "damage": 12, "reload": 0.25,"range": 20, "projectile": "bullet",  "projectile_speed": 90, "targets": ["ground"] }
+	"fd_bunker_mg":        { "name": "Heavy Machine Gun",  "type": "bullet",    "damage": 12, "reload": 0.25,"range": 20, "projectile": "bullet",  "projectile_speed": 90, "targets": ["ground"] },
+
+	"pw_airstrike_bomb":   { "name": "Airstrike Bomb",     "type": "explosive", "damage": 200,"reload": 1.0, "range": 100, "min_range": 1, "splash": 5.0, "projectile": "shell", "projectile_speed": 70, "targets": ["ground"] }
 }

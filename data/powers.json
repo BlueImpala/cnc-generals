@@ -1,0 +1,12 @@
+{
+	"_about": "Commander powers, paid for with command points (rules.commander). effect: spot | repair | money | bombard. target: point (click the map) or none. cooldown in seconds; radius in metres.",
+
+	"recon_sweep":  { "name": "Recon Sweep",  "effect": "spot",    "cost": 1, "cooldown": 60,  "target": "point", "radius": 25, "duration": 20, "spotted_damage": 1.25,
+		"description": "Spots enemies in the area: they take 25% more damage for 20 seconds." },
+	"field_repair": { "name": "Field Repair", "effect": "repair",  "cost": 1, "cooldown": 90,  "target": "point", "radius": 15, "heal": 0.5,
+		"description": "Repairs your units and buildings in the area by half their health." },
+	"supply_drop":  { "name": "Supply Drop",  "effect": "money",   "cost": 2, "cooldown": 150, "target": "none", "money": 2000,
+		"description": "A supply plane drops $2000 at your base." },
+	"airstrike":    { "name": "Airstrike",    "effect": "bombard", "cost": 3, "cooldown": 180, "target": "point", "radius": 10, "delay": 4, "bombs": 12, "weapon": "pw_airstrike_bomb",
+		"description": "Jets carpet-bomb the area a few seconds later." }
+}

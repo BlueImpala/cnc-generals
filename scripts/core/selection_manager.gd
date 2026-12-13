@@ -10,6 +10,7 @@ extends Node
 ##                       build/repair an own building (builders), otherwise move in formation;
 ##                       with a production building selected: set its rally point
 ##   F then click        attack-move;  X stop;  G guard;  Esc cancel mode / clear selection
+##   Commander power     (from the power bar) left click uses it there; right click / Esc cancels
 ##   Ctrl + 1-9          assign control group;  1-9 recall (press twice to centre the camera)
 ##
 ## Every action is also a public method (click, box_select, command, ...) so tests and the AI-free
@@ -17,13 +18,14 @@ extends Node
 
 signal selection_changed(selected: Array)
 signal order_issued(order_type: Order.Type, units: Array)
+signal power_result(power_id: String, problem: String)   # problem "" = used
 
 const DRAG_THRESHOLD := 6.0          # pixels before a click becomes a box drag
 const DOUBLE_CLICK_TIME := 0.35
 const DOUBLE_TAP_TIME := 0.4
 const OIL_PICK_RADIUS := 7.0
 
-enum Mode { NORMAL, ATTACK_MOVE }
+enum Mode { NORMAL, ATTACK_MOVE, POWER }
 
 var session: GameSession
 var rts_camera: RTSCamera
@@ -42,6 +44,8 @@ var _last_group_time := -10.0
 var _overlay: _BoxOverlay
 var _markers: Node3D
 var placer: BuildPlacer              # building placement mode (takes the mouse while active)
+var power_id := ""                   # the commander power being aimed (Mode.POWER)
+var _power_ring: MeshInstance3D
 
 
 func setup(p_session: GameSession, p_camera: RTSCamera) -> void:
@@ -304,6 +308,42 @@ func attack_move_to(screen_pos: Vector2) -> void:
 	move(units, ground, Order.Type.ATTACK_MOVE)
 
 
+## Aim a commander power: the next left click uses it there.
+func begin_power(id: String) -> void:
+	power_id = id
+	mode = Mode.POWER
+	if _power_ring == null:
+		_power_ring = MeshInstance3D.new()
+		_power_ring.name = "PowerTarget"
+		_power_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		m.albedo_color = Color(1.0, 0.75, 0.25)
+		_power_ring.material_override = m
+		add_child(_power_ring)
+	_power_ring.mesh = Entity._ring_mesh(maxf(float(GameData.power(id).get("radius", 5.0)), 1.0))
+	_power_ring.visible = false
+
+
+## Use the power being aimed at a ground point. Returns "" or the problem.
+func use_power_at(ground: Vector3) -> String:
+	var id := power_id
+	_end_power()
+	var r: Variant = session.issue(Command.power(session.local_player, id, ground))
+	var problem: String = r if r is String else "Not available"
+	power_result.emit(id, problem)
+	return problem
+
+
+func _end_power() -> void:
+	power_id = ""
+	if mode == Mode.POWER:
+		mode = Mode.NORMAL
+	if _power_ring:
+		_power_ring.visible = false
+
+
 func begin_attack_move() -> void:
 	if not commandable().is_empty():
 		mode = Mode.ATTACK_MOVE
@@ -323,6 +363,7 @@ func guard() -> void:
 
 func cancel() -> void:
 	if mode != Mode.NORMAL:
+		_end_power()
 		mode = Mode.NORMAL
 	else:
 		set_selection([])
@@ -361,6 +402,12 @@ func _unhandled_input(event: InputEvent) -> void:
 					attack_move_to(mb.position)
 					get_viewport().set_input_as_handled()
 					return
+				if mode == Mode.POWER:
+					var ground: Variant = rts_camera.screen_to_ground(mb.position)
+					if ground != null:
+						use_power_at(ground)
+					get_viewport().set_input_as_handled()
+					return
 				_pressing = true
 				_dragging = false
 				_press_pos = mb.position
@@ -374,6 +421,7 @@ func _unhandled_input(event: InputEvent) -> void:
 					click(mb.position, mb.shift_pressed)
 		elif event.is_action_pressed("command"):
 			if mode != Mode.NORMAL:
+				_end_power()
 				mode = Mode.NORMAL
 			else:
 				command(mb.position)
@@ -413,8 +461,13 @@ func _process(_delta: float) -> void:
 		hovered = h
 		if hovered:
 			hovered.set_hovered(true)
+	if mode == Mode.POWER and _power_ring:
+		var ground: Variant = rts_camera.screen_to_ground(mouse)
+		_power_ring.visible = ground != null
+		if ground != null:
+			_power_ring.global_position = ground + Vector3(0, 0.3, 0)
 	var shape := Input.CURSOR_ARROW
-	if mode == Mode.ATTACK_MOVE:
+	if mode == Mode.ATTACK_MOVE or mode == Mode.POWER:
 		shape = Input.CURSOR_CROSS
 	elif hovered and not commandable().is_empty() and hovered.player and hovered.player.is_enemy_of(_local()):
 		shape = Input.CURSOR_CROSS

@@ -14,6 +14,7 @@ const PROJECTILES := ["instant", "bullet", "rocket", "shell", "flame", "missile"
 const UNIT_CATEGORIES := ["infantry", "vehicle", "aircraft"]
 const MOVEMENTS := ["foot", "wheels", "tracks", "air"]
 const ABILITIES := ["build", "repair", "harvest"]
+const POWER_EFFECTS := ["spot", "repair", "money", "bombard"]
 const BUILDING_ROLES := ["hq", "power", "production", "refinery", "defense", "support"]
 
 const WEAPON_DEFAULTS := {"min_range": 0.0, "splash": 0.0, "burst": 1, "burst_delay": 0.0, "projectile_speed": 0.0}
@@ -38,6 +39,7 @@ var weapons: Dictionary = {}
 var units: Dictionary = {}
 var buildings: Dictionary = {}
 var factions: Dictionary = {}
+var powers: Dictionary = {}          # commander powers (Module 26), from powers.json if present
 var errors: Array[String] = []
 
 ## When false (tests that load broken data on purpose), problems are collected in `errors`
@@ -64,6 +66,7 @@ func load_from(dir: String) -> bool:
 	units = {}
 	buildings = {}
 	factions = {}
+	powers = {}
 
 	rules = _read_json(dir.path_join("rules.json"))
 	var raw_weapons := _read_json(dir.path_join("weapons.json"))
@@ -71,6 +74,12 @@ func load_from(dir: String) -> bool:
 		if str(id).begins_with("_"):
 			continue
 		weapons[id] = _with_defaults(raw_weapons[id], WEAPON_DEFAULTS, {"id": id})
+
+	if FileAccess.file_exists(dir.path_join("powers.json")):
+		var raw_powers := _read_json(dir.path_join("powers.json"))
+		for id in raw_powers:
+			if not str(id).begins_with("_"):
+				powers[id] = _with_defaults(raw_powers[id], {"radius": 0.0}, {"id": id})
 
 	var faction_dir := dir.path_join("factions")
 	var files := DirAccess.get_files_at(faction_dir)
@@ -120,6 +129,16 @@ func faction(id: String) -> Dictionary:
 ## A unit or a building with this id.
 func entity(id: String) -> Dictionary:
 	return units.get(id, buildings.get(id, {}))
+
+
+func power(id: String) -> Dictionary:
+	return powers.get(id, {})
+
+
+## The commander powers a faction has, in data-file order (the faction's "powers" list, or every power).
+func powers_of(faction_id: String) -> Array:
+	var ids: Array = faction(faction_id).get("powers", powers.keys())
+	return ids.filter(func(id): return powers.has(id)).map(func(id): return powers[id])
 
 
 func faction_ids() -> Array:
@@ -283,6 +302,16 @@ func _validate() -> void:
 		var targets: Array = w.get("targets", [])
 		if targets.is_empty() or targets.any(func(t): return not t in TARGET_KINDS):
 			_error(where + ": targets must be a non-empty list of %s" % [TARGET_KINDS])
+
+	for id in powers:
+		var pw: Dictionary = powers[id]
+		var where := "power '%s'" % id
+		_check_fields(pw, {"name": TYPE_STRING, "effect": TYPE_STRING, "cost": TYPE_FLOAT, "cooldown": TYPE_FLOAT, "target": TYPE_STRING}, where)
+		_check_in(pw, "target", ["point", "none"], where)
+		_check_in(pw, "effect", POWER_EFFECTS, where)
+		_check_positive(pw, ["cost", "cooldown"], where)
+		if pw.has("weapon") and not weapons.has(pw["weapon"]):
+			_error(where + ": unknown weapon '%s'" % pw["weapon"])
 
 	for fid in factions:
 		var f: Dictionary = factions[fid]

@@ -17,6 +17,7 @@ var placer: BuildPlacer
 
 var command_panel: CommandPanel
 var minimap: Minimap
+var commander_bar: CommanderBar
 var money_label: Label
 var power_label: Label
 var power_bar: ProgressBar
@@ -41,6 +42,9 @@ func setup(p_session: GameSession, p_selection: SelectionManager, p_camera: RTSC
 	command_panel.setup(session, selection, placer)
 	command_panel.message.connect(show_alert)
 	minimap.setup(session, rts_camera, selection)
+	commander_bar.setup(session, selection)
+	commander_bar.message.connect(show_alert)
+	selection.power_result.connect(func(_id, problem): if problem != "": show_alert(problem))
 	session.alert.connect(_on_alert)
 	selection.selection_changed.connect(func(_s): _update_info())
 	refresh(true)
@@ -92,6 +96,12 @@ func _build() -> void:
 	alert_label.add_theme_constant_override("outline_size", 6)
 	alert_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(alert_label)
+	# commander powers, on the left
+	commander_bar = CommanderBar.new()
+	commander_bar.set_anchors_preset(Control.PRESET_CENTER_LEFT)
+	commander_bar.grow_vertical = Control.GROW_DIRECTION_BOTH
+	commander_bar.offset_left = 6
+	root.add_child(commander_bar)
 	# bottom bar
 	var bottom := HBoxContainer.new()
 	bottom.name = "BottomBar"
@@ -189,6 +199,9 @@ func _update_info() -> void:
 		info_health.value = e.health
 		var lines: Array[String] = ["Health %d / %d" % [roundi(e.health), roundi(e.max_health)]]
 		if e is Unit:
+			if e.rank > 0 or (e.can_attack() and e.player == session.local_player):
+				lines.append("Rank: %s%s" % [Unit.rank_name(e.rank), "" if e.rank >= Unit.MAX_RANK else
+					"  (xp %d / %d)" % [e.xp, e.xp_for_rank(e.rank + 1)]])
 			lines.append("Order: %s" % e.order.type_name())
 			if e.harvester:
 				lines.append("Oil: %s, carrying %d" % [e.harvester.step_name(), e.harvester.cargo])

@@ -155,8 +155,8 @@ other non-graphics modules come first; Modules 17, 18, 22 and 23 and fine-tuning
 
 ### Phase E: Depth
 
-#### Module 26: Veterancy and commander powers
-- [ ] 3 unit ranks from kills (stronger, with a badge); command points earned in-game for powers such as
+#### Module 26: Veterancy and commander powers ✅
+- [x] 3 unit ranks from kills (stronger, with a badge); command points earned in-game for powers such as
       airstrike, recon sweep, supply drop, field repair; the AI uses them
 - **Done when:** veterans clearly beat new units of the same type, and the AI uses its powers
 
@@ -325,6 +325,33 @@ other non-graphics modules come first; Modules 17, 18, 22 and 23 and fine-tuning
   - **Known, harmless:** quitting while sounds are still playing makes Godot report them at exit in the
     console.
   7 new tests (146 total, all passing).
+
+- **Module 26 done.** Veterancy and commander powers.
+  - **Ranks:** a unit that destroys an enemy earns xp equal to the victim's cost. At 1×, 2.5× and 5× its own
+    cost (at least $300) it becomes Veteran, Elite, Heroic. Per rank: damage ×1.2 / 1.4 / 1.6, reload
+    ×0.95 / 0.9 / 0.8, damage taken ×0.85 / 0.7 / 0.55; Elite and Heroic heal 0.5% / 1% of their health a
+    second. Gold chevrons over the unit (one per rank), "Unit promoted" alert, rank and xp in the info panel.
+    All numbers in `rules.json` → `veterancy`.
+  - **Command points:** one every 150 s while you have a Headquarters, plus one per $2500 of enemies
+    destroyed, up to 10 (`rules.json` → `commander`). "Command point available" alert.
+  - **Powers** (`data/powers.json`, new `power` command, so they work online, in saves and in replays):
+    Recon Sweep (1 point: enemies in 25 m take 25% more damage for 20 s), Field Repair (1: own units and
+    buildings in 15 m get half their health back), Supply Drop (2: $2000), Airstrike (3: 4 s later 12 bombs
+    over a 10 m circle, enemies only; the caster hears "Airstrike inbound", enemies nearby "Enemy airstrike
+    incoming"). Each has a cooldown. A Commander panel on the left shows the points, progress to the next
+    one, and a button per power (cost, countdown, reason when it can't be used). Aimed powers show a ring under
+    the mouse; left click uses, right click or Esc cancels. An expanding ring marks where a power was used.
+  - **AI:** saves its points for an airstrike and drops it where the most enemy value is (at least $1800 of
+    it); while the airstrike cools down it repairs groups of hurt units, calls a supply drop when broke, and
+    sweeps the target of its attack.
+  - **Voices:** four new announcer lines. The voice build now remakes only changed lines
+    (`tools/audio/voices.lock.json`) instead of rewriting every file.
+  - **Checked:** veterans beat recruits of the same type in every test fight, both ways round: Veteran Hunter
+    Tanks and Heavy Tanks (2 v 2, none lost), Marines and Conscripts (4 v 4), and Heroic tanks and Marines. In an
+    AI-vs-AI game both computers used powers by 7:30 (airstrikes, recon sweep, supply drop). Saving with an
+    airstrike on its way and loading again lands the same bombs. New `veterans` sandbox option (ranked squads,
+    5 points, an HQ) for screenshots.
+  8 new tests (154 total, all passing).
 
 ---
 

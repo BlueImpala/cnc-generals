@@ -58,6 +58,29 @@ func explosion(pos: Vector3, size := 1.0) -> void:
 		marks.crater(pos, size)
 
 
+## An expanding ring on the ground (commander powers). `radius` in metres.
+func pulse(pos: Vector3, radius: float, color: Color) -> void:
+	if not enabled:
+		return
+	spawned += 1
+	var ring := MeshInstance3D.new()
+	ring.mesh = Entity._ring_mesh(maxf(radius, 1.0))
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.albedo_color = color
+	ring.material_override = m
+	add_child(ring)
+	ring.global_position = pos + Vector3(0, 0.3, 0)
+	ring.scale = Vector3(0.15, 1, 0.15)
+	var tw := ring.create_tween()
+	tw.tween_property(ring, "scale", Vector3.ONE, 0.6).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	tw.tween_property(m, "albedo_color:a", 0.0, 1.4)
+	tw.tween_callback(ring.queue_free)
+
+
 ## Scorched ground (flame hits, burning buildings): a ground mark only. `radius` in metres.
 func scorch(pos: Vector3, radius := 1.5, strength := 0.8) -> void:
 	if enabled and marks:

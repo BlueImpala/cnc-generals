@@ -33,6 +33,10 @@
 		"insufficient_funds":    "Insufficient funds.",
 		"player_defeated":       "A player has been defeated.",
 		"victory":               "Mission accomplished.",
-		"defeat":                "Mission failed."
+		"defeat":                "Mission failed.",
+		"unit_promoted":         "Unit promoted.",
+		"command_point":         "Command point available.",
+		"airstrike_inbound":     "Airstrike inbound.",
+		"enemy_airstrike":       "Warning. Enemy airstrike incoming."
 	}
 }

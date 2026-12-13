@@ -116,29 +116,37 @@ No attribution is required; the authors are listed because it is kind. Built by 
 | `voice/al_rocket_artillery_select_1.ogg` | "Rocket battery." (voice am_onyx) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
 | `voice/al_rocket_artillery_select_2.ogg` | "Give me coordinates." (voice am_onyx) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
 | `voice/al_rocket_artillery_select_3.ogg` | "Artillery ready." (voice am_onyx) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/announcer_alliance_airstrike_inbound.ogg` | "Airstrike inbound." (voice af_sarah) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
 | `voice/announcer_alliance_base_attacked.ogg` | "Our base is under attack." (voice af_sarah) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
 | `voice/announcer_alliance_building.ogg` | "Building." (voice af_sarah) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
 | `voice/announcer_alliance_building_lost.ogg` | "Building lost." (voice af_sarah) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/announcer_alliance_command_point.ogg` | "Command point available." (voice af_sarah) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
 | `voice/announcer_alliance_construction_complete.ogg` | "Construction complete." (voice af_sarah) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
 | `voice/announcer_alliance_defeat.ogg` | "Mission failed." (voice af_sarah) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/announcer_alliance_enemy_airstrike.ogg` | "Warning. Enemy airstrike incoming." (voice af_sarah) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
 | `voice/announcer_alliance_insufficient_funds.ogg` | "Insufficient funds." (voice af_sarah) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
 | `voice/announcer_alliance_low_power.ogg` | "Low power." (voice af_sarah) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
 | `voice/announcer_alliance_player_defeated.ogg` | "A player has been defeated." (voice af_sarah) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
 | `voice/announcer_alliance_training.ogg` | "Training." (voice af_sarah) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
 | `voice/announcer_alliance_unit_lost.ogg` | "Unit lost." (voice af_sarah) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/announcer_alliance_unit_promoted.ogg` | "Unit promoted." (voice af_sarah) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
 | `voice/announcer_alliance_unit_ready.ogg` | "Unit ready." (voice af_sarah) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
 | `voice/announcer_alliance_units_attacked.ogg` | "Our units are under attack." (voice af_sarah) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
 | `voice/announcer_alliance_victory.ogg` | "Mission accomplished." (voice af_sarah) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/announcer_federation_airstrike_inbound.ogg` | "Airstrike inbound." (voice bf_isabella) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
 | `voice/announcer_federation_base_attacked.ogg` | "Our base is under attack." (voice bf_isabella) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
 | `voice/announcer_federation_building.ogg` | "Building." (voice bf_isabella) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
 | `voice/announcer_federation_building_lost.ogg` | "Building lost." (voice bf_isabella) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/announcer_federation_command_point.ogg` | "Command point available." (voice bf_isabella) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
 | `voice/announcer_federation_construction_complete.ogg` | "Construction complete." (voice bf_isabella) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
 | `voice/announcer_federation_defeat.ogg` | "Mission failed." (voice bf_isabella) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/announcer_federation_enemy_airstrike.ogg` | "Warning. Enemy airstrike incoming." (voice bf_isabella) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
 | `voice/announcer_federation_insufficient_funds.ogg` | "Insufficient funds." (voice bf_isabella) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
 | `voice/announcer_federation_low_power.ogg` | "Low power." (voice bf_isabella) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
 | `voice/announcer_federation_player_defeated.ogg` | "A player has been defeated." (voice bf_isabella) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
 | `voice/announcer_federation_training.ogg` | "Training." (voice bf_isabella) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
 | `voice/announcer_federation_unit_lost.ogg` | "Unit lost." (voice bf_isabella) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/announcer_federation_unit_promoted.ogg` | "Unit promoted." (voice bf_isabella) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
 | `voice/announcer_federation_unit_ready.ogg` | "Unit ready." (voice bf_isabella) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
 | `voice/announcer_federation_units_attacked.ogg` | "Our units are under attack." (voice bf_isabella) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
 | `voice/announcer_federation_victory.ogg` | "Mission accomplished." (voice bf_isabella) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |

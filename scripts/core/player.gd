@@ -20,6 +20,12 @@ var buildings_built := 0
 var buildings_lost := 0
 var buildings_destroyed := 0
 var defeated := false
+# commander powers (Module 26)
+var command_points := 0
+var cp_time := 0.0          # seconds towards the next free point
+var cp_value := 0.0         # enemy value destroyed towards the next point
+var power_ready := {}       # power id -> sim_time it can be used again
+var powers_used := 0
 
 signal money_changed(player: Player)
 
@@ -33,16 +39,19 @@ func _init(p_id: int, p_name: String, p_faction: String, p_team: int, p_local :=
 	is_ai = not p_local
 	color = GameData.color_of(p_faction)
 	money = int(GameData.rule("economy.starting_money", 5000))
+	command_points = int(GameData.rule("commander.start_points", 0))
 
 
 const SAVE_FIELDS := ["name", "faction_id", "color", "team", "is_local", "is_ai", "money", "income_total", "spent_total",
-	"units_built", "units_lost", "units_killed", "buildings_built", "buildings_lost", "buildings_destroyed", "defeated"]
+	"units_built", "units_lost", "units_killed", "buildings_built", "buildings_lost", "buildings_destroyed", "defeated",
+	"command_points", "cp_time", "cp_value", "power_ready", "powers_used"]
 
 
 func save_state() -> Dictionary:
 	var d := {"id": id}
 	for f in SAVE_FIELDS:
-		d[f] = get(f)
+		var v: Variant = get(f)
+		d[f] = v.duplicate() if v is Dictionary else v     # a copy, so changes later can be told apart
 	return d
 
 
@@ -50,7 +59,7 @@ static func from_state(d: Dictionary) -> Player:
 	var p := Player.new(d["id"], d["name"], d["faction_id"], d["team"], d["is_local"])
 	for f in SAVE_FIELDS:
 		if d.has(f):
-			p.set(f, d[f])
+			p.set(f, d[f].duplicate() if d[f] is Dictionary else d[f])
 	return p
 
 
@@ -70,6 +79,11 @@ func spend(amount: int) -> bool:
 	spent_total += amount
 	money_changed.emit(self)
 	return true
+
+
+## Seconds until a commander power can be used again (0 = ready).
+func power_cooldown(power_id: String, now: float) -> float:
+	return maxf(float(power_ready.get(power_id, 0.0)) - now, 0.0)
 
 
 func earn(amount: int, from_oil := true) -> void:

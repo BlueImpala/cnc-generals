@@ -4,6 +4,7 @@ extends Node
 ## Command-line options (after --):
 ##   battle              (with sandbox) both squads start close to the middle and attack-move at each other
 ##   army                (with sandbox) three times as many Alliance units, starting in the base
+##   veterans            (with sandbox) units get ranks 0-3 and you get 5 command points and an HQ (Module 26)
 ##   select_all          (with sandbox) start with your squad selected and heading toward the enemy
 ##   base                start with a built Alliance base, a building going up and the Builder placing a turret
 ##   endscreen           show the victory screen right away (screenshots)
@@ -270,6 +271,17 @@ func _spawn_sandbox() -> void:
 		for k in list.size():
 			var pos := origin + right * ((k % cols) - (cols - 1) / 2.0) * 4.5 + toward * floorf(float(k) / cols) * 4.5
 			session.spawn_unit(list[k], p, pos, atan2(toward.x, toward.z))
+	if "veterans" in OS.get_cmdline_user_args():
+		for i in squads:
+			var k := 0
+			for u in session.units_of(session.players[i]):
+				u.set_rank(k % 4)
+				k += 1
+		session.players[0].command_points = 5
+		var toward0 := (-starts[0]).normalized()
+		if session.buildings_of(session.players[0], "hq").is_empty():
+			session.spawn_building(GameData.faction(session.players[0].faction_id)["start_buildings"][0], session.players[0],
+				starts[0] - toward0 * 8.0, atan2(toward0.x, toward0.z))
 	var hurt := session.units_of(session.players[0])
 	if hurt.size() > 2:
 		hurt[2].take_damage(hurt[2].max_health * 0.45)   # setup

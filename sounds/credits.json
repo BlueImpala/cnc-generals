@@ -505,6 +505,11 @@
 "Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0"
 ],
 [
+"voice/announcer_alliance_airstrike_inbound.ogg",
+"\"Airstrike inbound.\" (voice af_sarah)",
+"Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0"
+],
+[
 "voice/announcer_alliance_base_attacked.ogg",
 "\"Our base is under attack.\" (voice af_sarah)",
 "Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0"
@@ -520,6 +525,11 @@
 "Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0"
 ],
 [
+"voice/announcer_alliance_command_point.ogg",
+"\"Command point available.\" (voice af_sarah)",
+"Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0"
+],
+[
 "voice/announcer_alliance_construction_complete.ogg",
 "\"Construction complete.\" (voice af_sarah)",
 "Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0"
@@ -527,6 +537,11 @@
 [
 "voice/announcer_alliance_defeat.ogg",
 "\"Mission failed.\" (voice af_sarah)",
+"Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0"
+],
+[
+"voice/announcer_alliance_enemy_airstrike.ogg",
+"\"Warning. Enemy airstrike incoming.\" (voice af_sarah)",
 "Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0"
 ],
 [
@@ -555,6 +570,11 @@
 "Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0"
 ],
 [
+"voice/announcer_alliance_unit_promoted.ogg",
+"\"Unit promoted.\" (voice af_sarah)",
+"Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0"
+],
+[
 "voice/announcer_alliance_unit_ready.ogg",
 "\"Unit ready.\" (voice af_sarah)",
 "Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0"
@@ -567,6 +587,11 @@
 [
 "voice/announcer_alliance_victory.ogg",
 "\"Mission accomplished.\" (voice af_sarah)",
+"Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0"
+],
+[
+"voice/announcer_federation_airstrike_inbound.ogg",
+"\"Airstrike inbound.\" (voice bf_isabella)",
 "Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0"
 ],
 [
@@ -585,6 +610,11 @@
 "Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0"
 ],
 [
+"voice/announcer_federation_command_point.ogg",
+"\"Command point available.\" (voice bf_isabella)",
+"Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0"
+],
+[
 "voice/announcer_federation_construction_complete.ogg",
 "\"Construction complete.\" (voice bf_isabella)",
 "Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0"
@@ -592,6 +622,11 @@
 [
 "voice/announcer_federation_defeat.ogg",
 "\"Mission failed.\" (voice bf_isabella)",
+"Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0"
+],
+[
+"voice/announcer_federation_enemy_airstrike.ogg",
+"\"Warning. Enemy airstrike incoming.\" (voice bf_isabella)",
 "Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0"
 ],
 [
@@ -617,6 +652,11 @@
 [
 "voice/announcer_federation_unit_lost.ogg",
 "\"Unit lost.\" (voice bf_isabella)",
+"Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0"
+],
+[
+"voice/announcer_federation_unit_promoted.ogg",
+"\"Unit promoted.\" (voice bf_isabella)",
 "Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0"
 ],
 [

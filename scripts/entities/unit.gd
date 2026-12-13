@@ -16,6 +16,7 @@ extends Entity
 
 signal order_changed(unit: Unit)
 signal state_changed(unit: Unit)
+signal promoted(unit: Unit)
 
 enum State { IDLE, MOVING, ATTACKING, GUARDING, DEAD }
 const STATE_NAMES := {State.IDLE: "idle", State.MOVING: "moving", State.ATTACKING: "attacking",
@@ -60,9 +61,17 @@ var tail_rotor: Node3D
 
 const UNIT_SAVE_FIELDS := ["state", "path", "path_index", "goal", "velocity", "current_speed", "target", "turret_yaw",
 	"_repath_timer", "_stuck_timer", "_best_dist", "_repaths", "_guard_pos", "_tilt", "_death_timer", "_settled_pos",
-	"_bob_phase", "_scan_timer", "_anchor", "_retaliating", "_chasing", "_crashed", "_mark_pos", "_repair_money"]
+	"_bob_phase", "_scan_timer", "_anchor", "_retaliating", "_chasing", "_crashed", "_mark_pos", "_repair_money", "xp", "rank"]
 
-const UNIT_NET_FIELDS := ["state", "target", "turret_yaw", "velocity", "current_speed"]
+const UNIT_NET_FIELDS := ["state", "target", "turret_yaw", "velocity", "current_speed", "rank"]
+const MAX_RANK := 3
+
+## Veterancy (Module 26): xp from destroying enemies (their cost); ranks 1-3 hit harder, reload faster, take less
+## damage and (from Elite) heal. Numbers in rules.json "veterancy".
+var xp := 0.0
+var rank := 0
+var _badge: MeshInstance3D
+static var _badge_meshes := {}
 
 var _turret_rest := Basis.IDENTITY
 var _repath_timer := 0.0
@@ -147,6 +156,7 @@ func load_state(d: Dictionary, s: GameSession) -> void:
 		harvester.load_state(d["harvester"], s)
 	if turret and d.has("turret"):
 		turret.transform = d["turret"]
+	_update_badge()
 	if state == State.DEAD:
 		_ring.visible = false
 		_bar.visible = false
@@ -168,7 +178,11 @@ func apply_net_state(d: Dictionary, s: GameSession) -> void:
 		return               # the wreck plays out here on its own
 	super.apply_net_state(d, s)
 	var was := state
+	var old_rank := rank
 	SaveCodec.unpack(self, d, UNIT_NET_FIELDS, s)
+	if rank != old_rank:
+		_update_badge()
+		promoted.emit(self)
 	if d.has("order"):
 		var o: Array = d["order"]
 		order = Order.make(o[0], o[1], SaveCodec.decode(o[2], s))
@@ -315,6 +329,112 @@ func is_aimed_at(point: Vector3, tolerance := 0.08) -> bool:
 	return absf(angle_difference(facing, want)) <= tolerance
 
 
+# ------------------------------------------------------------------ veterancy (Module 26)
+
+## A veterancy number for a rank from rules.json (e.g. vet_value("damage", 2)).
+static func vet_value(key: String, r: int) -> float:
+	var list: Array = GameData.rule("veterancy." + key, [])
+	if list.is_empty():
+		return 1.0 if key != "heal_per_second" else 0.0
+	return float(list[clampi(r, 0, list.size() - 1)])
+
+
+static func rank_name(r: int) -> String:
+	var names: Array = GameData.rule("veterancy.rank_names", ["Recruit", "Veteran", "Elite", "Heroic"])
+	return names[clampi(r, 0, names.size() - 1)]
+
+
+## Xp needed to reach rank `r` (1-3).
+func xp_for_rank(r: int) -> float:
+	var needed: Array = GameData.rule("veterancy.xp_needed", [1.0, 2.5, 5.0])
+	var base := maxf(float(def.get("cost", 0)), float(GameData.rule("veterancy.min_cost", 300)))
+	return float(needed[clampi(r - 1, 0, needed.size() - 1)]) * base
+
+
+## Called when this unit destroys an enemy worth `value`. Returns true if it was promoted.
+func gain_xp(value: float) -> bool:
+	if state == State.DEAD or rank >= MAX_RANK:
+		return false
+	xp += value
+	var before := rank
+	while rank < MAX_RANK and xp >= xp_for_rank(rank + 1):
+		rank += 1
+	if rank == before:
+		return false
+	set_rank(rank)
+	promoted.emit(self)
+	return true
+
+
+## Set the rank directly (scripted veterans, tests). Keeps xp at least at the rank's need.
+func set_rank(r: int) -> void:
+	rank = clampi(r, 0, MAX_RANK)
+	if rank > 0:
+		xp = maxf(xp, xp_for_rank(rank))
+	_update_badge()
+
+
+func damage_factor() -> float:
+	return vet_value("damage", rank)
+
+
+func reload_factor() -> float:
+	return vet_value("reload", rank)
+
+
+func damage_taken_factor() -> float:
+	return super.damage_taken_factor() * vet_value("damage_taken", rank)
+
+
+## Gold chevrons over the health bar, one per rank.
+func _update_badge() -> void:
+	if not is_inside_tree() and _badge == null and rank == 0:
+		return
+	if rank <= 0 or state == State.DEAD:
+		if _badge:
+			_badge.visible = false
+		return
+	if _badge == null:
+		_badge = MeshInstance3D.new()
+		_badge.name = "RankBadge"
+		_badge.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		m.albedo_color = Color(1.0, 0.82, 0.25)
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		m.no_depth_test = true
+		m.render_priority = 2
+		_badge.material_override = m
+		add_child(_badge)
+	_badge.mesh = _badge_mesh(rank)
+	_badge.position.y = height + 1.5
+	var s := clampf(radius * 0.8, 0.7, 2.0)
+	_badge.scale = Vector3(s, s, s)
+	_badge.visible = true
+
+
+## `n` stacked chevrons (V shapes pointing up) in a unit square.
+static func _badge_mesh(n: int) -> ArrayMesh:
+	if _badge_meshes.has(n):
+		return _badge_meshes[n]
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var w := 0.5
+	var t := 0.13
+	for i in n:
+		var y := i * 0.24 - (n - 1) * 0.12
+		var tip := Vector3(0, y + 0.12, 0)
+		var l := Vector3(-w, y - 0.12, 0)
+		var r := Vector3(w, y - 0.12, 0)
+		var down := Vector3(0, -t, 0)
+		for v in [l, tip, tip + down, l, tip + down, l + down, tip, r, r + down, tip, r + down, tip + down]:
+			st.add_vertex(v)
+	var mesh := st.commit()
+	_badge_meshes[n] = mesh
+	return mesh
+
+
 # ------------------------------------------------------------------ orders
 
 func give_order(new_order: Order) -> void:
@@ -451,6 +571,9 @@ func tick(delta: float) -> void:
 		return
 	for w in weapons:
 		w.tick(delta, self, session)
+	var regen := float(vet_value("heal_per_second", rank))
+	if regen > 0.0 and health < max_health:
+		heal(max_health * regen * delta)
 	if order.type == Order.Type.HARVEST and harvester and session:
 		harvester.tick(delta)
 	elif order.type == Order.Type.REPAIR or order.type == Order.Type.BUILD:
@@ -805,6 +928,8 @@ func die() -> void:
 	set_hovered(false)
 	_ring.visible = false
 	_bar.visible = false
+	if _badge:
+		_badge.visible = false
 	state = State.DEAD
 	_death_timer = 0.0
 	var fx := _effects()

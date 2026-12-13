@@ -8,6 +8,8 @@ extends RefCounted
 ##   Economy  keeps Oil Trucks harvesting
 ##   Army     trains a mix of units (more anti-air when the enemy has aircraft), gathers them at a staging
 ##            point and attacks in waves that grow over time; pulls everything back to defend the base
+##   Powers   (Module 26) airstrikes on the richest group of enemies, field repair where its forces are hurt,
+##            a supply drop when broke, a recon sweep ahead of its attack; saves up for the airstrike
 ##   Team     with teammates (Module 21): attacks what an allied computer's wave is attacking, joins an
 ##            ally's wave early with a smaller one, and sends its home army to a teammate's base under attack
 
@@ -25,6 +27,9 @@ const MAX_TRUCKS := 5
 const CORE_STEPS := 5               # the first build order steps get money before the army
 const POWER_MARGIN := 2             # build a Power Plant before power would drop below this
 const HELP_RANGE := 230.0           # help teammates whose base is at most this far away
+const STRIKE_MIN_VALUE := 1800.0    # an airstrike needs at least this much enemy value under it
+const REPAIR_MIN_MISSING := 700.0   # field repair needs at least this much missing health in range
+const SUPPLY_BELOW := 600           # supply drop when money is below this
 
 var session: GameSession
 var player: Player
@@ -36,6 +41,7 @@ var defending := false
 var helping := false                # the home army is helping a teammate's base
 var wave_target: Entity = null      # what the current wave was sent at
 var decisions: Array[String] = []   # what the AI decided, for tests and debugging
+var powers_used: Array[String] = []  # commander powers used, in order
 
 var _prefix := ""
 var _think_timer := 0.0
@@ -54,7 +60,7 @@ func _init(p_session: GameSession, p_player: Player, p_difficulty := "normal") -
 	_think_timer = float(player.id) * 0.13      # don't think on the same step as other AIs
 
 
-const SAVE_FIELDS := ["waves_sent", "wave_units", "defending", "helping", "wave_target", "decisions", "_think_timer", "_home", "_toward", "_staging"]
+const SAVE_FIELDS := ["waves_sent", "wave_units", "defending", "helping", "wave_target", "decisions", "powers_used", "_think_timer", "_home", "_toward", "_staging"]
 
 
 func save_state(s: GameSession) -> Dictionary:
@@ -81,6 +87,7 @@ func tick(delta: float) -> void:
 	_manage_trucks()
 	_manage_production()
 	_manage_army()
+	_manage_powers()
 
 
 # ------------------------------------------------------------------ helpers
@@ -457,3 +464,86 @@ func _manage_army() -> void:
 			for u in wave_units:
 				_order([u], Order.Type.ATTACK_MOVE, target.global_position)
 			_note("wave %d: %d units -> %s%s" % [waves_sent, wave_units.size(), target.def_id, " (with ally)" if joining else ""])
+
+
+# ------------------------------------------------------------------ commander powers (Module 26)
+
+func _manage_powers() -> void:
+	if player.command_points <= 0:
+		return
+	var by_effect := {}
+	for d in GameData.powers_of(player.faction_id):
+		by_effect[d["effect"]] = d
+	# keep points for the airstrike unless it is cooling down anyway
+	var reserve := 0
+	if by_effect.has("bombard"):
+		var strike: Dictionary = by_effect["bombard"]
+		if player.power_cooldown(strike["id"], session.sim_time) <= 0.0:
+			if player.command_points >= int(strike["cost"]):
+				var at := _strike_point(float(strike.get("radius", 10.0)))
+				if at != Vector3.INF and _cast(strike, at):
+					return
+			reserve = int(strike["cost"])
+	for effect in ["repair", "money", "spot"]:
+		if not by_effect.has(effect):
+			continue
+		var d: Dictionary = by_effect[effect]
+		if player.command_points - int(d["cost"]) < reserve:
+			continue
+		if session.power_problem(player, d["id"]) != "":
+			continue
+		var at := Vector3.INF
+		match effect:
+			"repair":
+				at = _repair_point(float(d.get("radius", 15.0)))
+			"money":
+				at = _home if player.money < SUPPLY_BELOW else Vector3.INF
+			"spot":
+				if not wave_units.is_empty() and is_instance_valid(wave_target) and wave_target.is_alive() \
+						and _enemies_near(wave_target.global_position, float(d.get("radius", 25.0))).size() >= 3:
+					at = wave_target.global_position
+		if at != Vector3.INF and _cast(d, at):
+			return
+
+
+func _cast(d: Dictionary, at: Vector3) -> bool:
+	var r: Variant = session.issue(Command.power(player, d["id"], at))
+	if r is String and r == "":
+		powers_used.append(d["id"])
+		_note("power %s at (%d, %d)" % [d["id"], at.x, at.z])
+		return true
+	return false
+
+
+## The point where an airstrike would destroy the most enemy value (by cost), or INF if nothing is worth it.
+func _strike_point(r: float) -> Vector3:
+	var best := Vector3.INF
+	var best_value := STRIKE_MIN_VALUE
+	var enemies := session.entities.filter(func(e): return e.player and e.player.is_enemy_of(player) and e.is_alive() \
+		and not (e is Unit and e.is_flying()))
+	for e in enemies:
+		var value := 0.0
+		for o in enemies:
+			if GameSession._flat_distance(o.global_position, e.global_position) <= r * 0.8:
+				value += float(o.def.get("cost", 0)) * (0.5 if o is Building else 1.0)
+		if value > best_value:
+			best_value = value
+			best = e.global_position
+	return best
+
+
+## The point where field repair would restore the most missing health, or INF.
+func _repair_point(r: float) -> Vector3:
+	var best := Vector3.INF
+	var best_missing := REPAIR_MIN_MISSING
+	var mine := session.entities.filter(func(e): return e.player == player and e.is_alive() and e.health < e.max_health * 0.7 \
+		and not (e is Building and not e.is_complete))
+	for e in mine:
+		var missing := 0.0
+		for o in mine:
+			if GameSession._flat_distance(o.global_position, e.global_position) <= r * 0.8:
+				missing += o.max_health - o.health
+		if missing > best_missing:
+			best_missing = missing
+			best = e.global_position
+	return best

@@ -60,7 +60,27 @@ Where it comes from: `tools/audio/sounds.json` names the CC0 recording used for 
 with the Kokoro text-to-speech model (Apache-2.0) and given a radio filter. `tools/build_sounds.sh` fetches,
 trims, levels and encodes everything and writes `sounds/CREDITS.md`, which lists the source and author of
 every file. To change a line or a sound, edit those JSON files and rebuild (`tools/build_sounds.sh voice` or
-`sfx` or `music` rebuilds one part).
+`sfx` or `music` rebuilds one part). Voices are only remade for lines whose text or voice changed
+(`tools/audio/voices.lock.json`).
+
+## Veterancy and commander powers
+- **Ranks:** a unit that destroys enemies earns xp equal to their cost. At 1×, 2.5× and 5× its own cost it
+  becomes Veteran, Elite and Heroic (gold chevrons over it): it hits harder, reloads faster and takes less
+  damage; Elite and Heroic units also heal slowly. Numbers in `data/rules.json` → `veterancy`.
+- **Command points:** you earn one every 150 s while you have a Headquarters, and one for every $2500 of enemy
+  units and buildings you destroy (`rules.json` → `commander`). Spend them on the left-hand Commander panel:
+
+  | Power | Points | Cooldown | Effect |
+  |-------|--------|----------|--------|
+  | Recon Sweep | 1 | 60 s | Enemies in a 25 m circle are spotted: they take 25% more damage for 20 s |
+  | Field Repair | 1 | 90 s | Your units and buildings in a 15 m circle get half their health back |
+  | Supply Drop | 2 | 150 s | $2000 |
+  | Airstrike | 3 | 180 s | 4 s later, 12 bombs hit a 10 m circle (enemies only); everyone near it is warned |
+
+  Aimed powers: click the button, then left click the map (right click or Esc cancels). Powers are in
+  `data/powers.json`; a faction can list its own with a `"powers"` key. The computer uses them too: airstrikes
+  on the richest group of enemies, repairs where its forces are hurt, supply drops when broke, recon sweeps
+  ahead of its attacks.
 
 ## Simulation, commands and saves
 The match runs in `GameSession` on a fixed **30 Hz tick** (`GameSession.TICK`). Units, buildings and shots are
@@ -165,6 +185,7 @@ Base testing: `-- base` starts with a built Alliance base, a Helipad going up an
 | Control groups | Ctrl+1–9 assign, 1–9 recall (twice = centre camera) |
 | Cancel | Esc: leave attack-move mode, then clear the selection |
 | Minimap | Left click / drag: move the camera there; right click: send the selection there |
+| Commander powers | Left-hand panel: click a power; aimed ones then take a left click on the map (right click / Esc cancels) |
 | Last alert | Space: jump to where the last alert happened (e.g. "Our base is under attack") |
 | Pause menu | P or F10 (or the Menu button): resume, restart, main menu, quit |
 | Debug overlay / reload data | F3 / F5 (not needed to play) |
