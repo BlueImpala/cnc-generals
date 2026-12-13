@@ -294,7 +294,7 @@ other non-graphics modules come first; Modules 17, 18, 22 and 23 and fine-tuning
   Online: a desktop host and desktop client (each side with a computer teammate) played a 2v2 on Frozen Valley
   through the relay at 150 ms; both saw team 0 win at 11:24 with the same stats for all four players.
   Test fix: map tests now wait for the old map's navigation to be dropped before loading the next map.
-  (Full test suite: result to follow.)
+  9 new tests (140 total, all passing).
 
 ---
 
