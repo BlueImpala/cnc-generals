@@ -124,6 +124,19 @@ under it and around half of a base's value there, but an HQ survives it. Compute
 their build order and fire it at the richest group of enemies. Definitions: `"superweapon"` in a building
 (`data/factions/*.json`), warheads in `data/weapons.json`. `-- sandbox superweapon` shows one firing.
 
+## Missions (Module 29)
+A mission is a JSON file in `data/missions/`: map, players (human, computer, or `"scripted"` — moved only by
+the mission), named areas, starting forces (tagged so triggers can refer to them), objectives, a briefing and
+triggers. A trigger runs its actions once its condition holds: conditions are time, seconds after another
+trigger, units in an area, tagged things destroyed or lost, unit/building counts, objective states, and
+`all`/`any`/`not`; actions are dialogue lines, objectives, reinforcements, orders, money, handing a player to
+the computer, victory and defeat. The full list is at the top of `scripts/core/mission.gd`, and
+`Mission.check()` catches unknown units, areas, triggers and objectives. The mission checks its triggers on
+the host only; every action is a logged command, so replays play a mission back without it, saves keep it,
+and online clients are sent the objectives, dialogue and ending. In the game a briefing comes first; the
+objectives sit at the top left and dialogue shows as subtitles. Try it with `-- mission=test_outpost`
+(`nobriefing` skips the briefing).
+
 ## Factions
 | Faction | Style | Units (besides Builder and Oil Truck) | Special |
 |---------|-------|----------------------------------------|---------|

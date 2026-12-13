@@ -26,6 +26,7 @@ extends Node
 ##   netlog              online: print the connection state every 5 seconds
 ##   map=NAME            play on data/maps/NAME (e.g. frozen_valley), with that map's default players
 ##   watch               all slots are computer players; you watch (testing, with map=)
+##   mission=ID          play data/missions/ID.json (Module 29); with nobriefing, start without the briefing
 ##   load=PATH           load a saved game (a file from the Load game list; Module 24)
 ##   replay=PATH         watch a replay (a file from the Replays list; Module 24)
 ## A game started from Game.load_game() continues a saved game; one from Game.watch_replay() plays a replay.
@@ -50,6 +51,8 @@ var _starts: Array[int] = []    # start position index per player
 var loading := {}               # the saved game being continued (SaveFiles), else empty
 var replay := {}                # the replay being watched, else empty
 var replay_bar: ReplayBar
+var mission: Mission            # Module 29: the mission being played, or null
+var mission_panel: MissionPanel
 
 
 func _ready() -> void:
@@ -146,6 +149,13 @@ func _start_session(sandbox: bool) -> void:
 		_starts.append(int(slot.get("start", i)))
 	session.setup(map, players)
 	var args := OS.get_cmdline_user_args()
+	if m.has("mission"):
+		var md := Mission.load_data(m["mission"])
+		if not md.is_empty():
+			mission = Mission.new(session, md)
+			mission.brain = replay.is_empty()       # (network clients never step the game, so never run it)
+			session.mission = mission
+			session.check_victory = md.get("elimination", false)
 	if online:
 		net_sync = NetSync.new()
 		net_sync.name = "NetSync"
@@ -160,6 +170,10 @@ func _start_session(sandbox: bool) -> void:
 			session.check_victory = true
 	elif not loading.is_empty() or not replay.is_empty():
 		pass                      # the save brings its computer players; a replay needs none
+	elif mission:
+		for i in m["slots"].size():     # computer players; "scripted" ones only do what the mission says
+			if m["slots"][i]["kind"] == "ai" and not m["slots"][i].get("scripted", false):
+				session.add_ai(players[i], m["slots"][i].get("difficulty", "normal"))
 	elif not sandbox and not "noai" in args and not "base" in args:
 		for i in m["slots"].size():
 			if m["slots"][i]["kind"] == "ai":
@@ -180,6 +194,11 @@ func _start_session(sandbox: bool) -> void:
 	add_child(menus)
 	menus.setup(session, sfx)
 	menus.save_callback = save_game
+	if mission:
+		mission_panel = MissionPanel.new()
+		mission_panel.name = "MissionPanel"
+		add_child(mission_panel)
+		mission_panel.setup(mission, loading.is_empty() and replay.is_empty() and not "nobriefing" in args)
 	if not replay.is_empty():
 		menus.set_replay(true)
 	elif not online or (net_sync and net_sync.is_host):
@@ -241,7 +260,9 @@ func _spawn_start_units(sandbox: bool) -> void:
 		await session.start_replay(replay)
 		return
 	var starts := map.get_start_positions()
-	for i in session.players.size():
+	if mission:
+		mission.place_start()
+	for i in (0 if mission else session.players.size()):
 		var p := session.players[i]
 		var base := starts[_starts[i] if i < _starts.size() else i]
 		var toward := (-base).normalized()

@@ -173,9 +173,9 @@ other non-graphics modules come first; Modules 17, 18, 22 and 23 and fine-tuning
 
 ### Phase F: Campaign
 
-#### Module 29: Mission scripting
-- [ ] Mission files (JSON): map, starting forces, objectives, triggers (conditions → actions), dialogue, briefing
-- [ ] Mission scripts act through commands, so missions can be played co-op online
+#### Module 29: Mission scripting ✅
+- [x] Mission files (JSON): map, starting forces, objectives, triggers (conditions → actions), dialogue, briefing
+- [x] Mission scripts act through commands, so missions can be played co-op online
 - **Done when:** a test mission with objectives, scripted reinforcements and a win/lose condition plays through
 
 #### Module 30: Campaign
@@ -726,3 +726,14 @@ Legend: ⬜ Not started · 🔄 In progress · ✅ Done
   need more balancing after playtesting. Exports for Linux, Windows and Web (`tools/export.sh`). The Linux
   build and the web build were run (the web build plays a full game in headless Chromium); the Windows
   build was not run here (no Windows or Wine available). 3 new tests (106 total, all passing).
+- **Module 29: mission scripting.** Missions are JSON files (`data/missions/`) holding the map, players
+  (human, computer, or scripted), areas, tagged starting forces, objectives (primary or optional), a
+  briefing and triggers (condition → actions). `Mission.check()` validates a file. The mission's brain
+  checks triggers twice a second inside the fixed step, on the host only, and acts through a new `mission`
+  command, so actions are logged: a replay without the brain plays the test mission to the same winning
+  tick, and online clients get objectives, dialogue and the end as events (checked with a replica session).
+  Mission state is saved. In the game: a briefing (the game waits behind it), an objectives box and
+  subtitles; `-- mission=ID [nobriefing]`. Test mission "Outpost Zero": scout the ridge, which calls in
+  reinforcements, then destroy the Federation outpost while a counter-attack comes; it plays through in
+  about 45 s of game time, and it can be lost. Screenshots `docs/screenshots/module29_briefing.png`,
+  `module29_objectives.png`. 5 new tests (197 total).

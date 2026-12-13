@@ -87,6 +87,7 @@ var _obstacle_grid := {}
 var _obstructions_dirty := false
 var navigation_pending := false              # a navmesh rebuild is under way (the server takes the new mesh a frame or more later)
 var ais: Array[AIPlayer] = []                # computer players, ticked every step
+var mission: Mission                         # Module 29: the mission being played, or null
 var _alert_times := {}                       # "player_id:kind" -> sim_time last sent
 var _low_power := {}                         # player id -> was low last check
 var _power_check := 0.0
@@ -343,6 +344,8 @@ func step(delta: float) -> void:
 		_feed(true)
 	for ai in ais:
 		ai.tick(delta)
+	if mission and not replaying:
+		mission.tick()
 	var units: Array[Unit] = []
 	for e in entities:
 		if e is Unit:
@@ -1141,6 +1144,7 @@ func save_state() -> Dictionary:
 		"entities": ents,
 		"projectiles": shots,
 		"ais": ais.map(func(ai: AIPlayer): return ai.save_state(self)),
+		"mission": mission.save_state() if mission else {},
 		"pending_free_units": pending,
 	})
 	return state
@@ -1194,6 +1198,8 @@ func load_state(state: Dictionary) -> void:
 			add_ai(owner, d["difficulty"]).load_state(d, self)
 	for d in state["players"]:
 		_apply_player(d)
+	if mission and not state.get("mission", {}).is_empty():
+		mission.load_state(state["mission"])
 	_pending_free_units.clear()
 	for entry in state["pending_free_units"]:
 		var b := entity(entry[0])
@@ -1600,6 +1606,9 @@ func _apply_event(ev: Array) -> void:
 			if p:
 				p.defeated = true
 				player_defeated.emit(p)
+		"mission":
+			if mission:
+				mission.apply_event(ev.slice(1))
 
 
 ## Network client: one tick of the parts that are only for show (animation, wrecks, shots in flight).
@@ -1678,6 +1687,8 @@ func player_by_id(id: int) -> Player:
 ## Apply a command (see Command) for its player and record it. Entities the player doesn't own, or that are
 ## gone, are skipped. Returns what the command's type returns (see Command), or null if it was refused.
 func issue(cmd: Dictionary) -> Variant:
+	if cmd.get("type", "") == "mission":
+		return _issue_mission(cmd)
 	var p := player_by_id(int(cmd.get("player", -1)))
 	if p == null or p.defeated or is_over:
 		return null
@@ -1725,6 +1736,34 @@ func issue(cmd: Dictionary) -> Variant:
 			logged["in_step"] = true
 		command_log.append(logged)
 	return result
+
+
+## A mission action (Module 29): applied by the mission, logged like any command.
+func _issue_mission(cmd: Dictionary) -> Variant:
+	if mission == null or is_over or replica or (replaying and not _feeding):
+		return null
+	var result := mission.apply(cmd["action"])
+	if record_commands:
+		var logged := cmd.duplicate(true)
+		logged["tick"] = tick
+		if _in_step:
+			logged["in_step"] = true
+		command_log.append(logged)
+	return result
+
+
+## End the game now with this team winning (missions). -1: nobody wins.
+func finish(team: int) -> void:
+	if is_over:
+		return
+	is_over = true
+	winner_team = team
+	for p in players:
+		if p.team != team and not p.defeated:
+			p.defeated = true
+	if record_events:
+		events.append(["over", winner_team])
+	game_over.emit(winner_team)
 
 
 func _own_building(p: Player, id: Variant) -> Building:

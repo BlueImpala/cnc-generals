@@ -27,6 +27,9 @@ var sfx: Sfx
 func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
 	for a in args:
+		if a.begins_with("mission="):
+			Game.call_deferred("start_mission", a.get_slice("=", 1))
+			return
 		if a in GAME_ARGS or a.begins_with("cam_") or a.begins_with("ai=") or a.begins_with("replay=") or a.begins_with("load="):
 			Game.call_deferred("_switch", Game.GAME_SCENE)
 			return

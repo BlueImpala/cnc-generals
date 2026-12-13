@@ -146,7 +146,24 @@ func start_match(m: Dictionary) -> void:
 
 
 func restart() -> void:
-	start_skirmish()
+	if game_setup.has("mission"):
+		start_mission(game_setup["mission"])
+	else:
+		start_skirmish()
+
+
+## Play a mission (data/missions/<id>.json; Module 29). Returns false if it doesn't exist.
+func start_mission(mission_id: String) -> bool:
+	var d := Mission.load_data(mission_id)
+	if d.is_empty():
+		push_error("Game: no mission '%s'" % mission_id)
+		return false
+	game_setup = Mission.match_for(d)
+	in_menu_flow = true
+	games_started += 1
+	get_tree().paused = false
+	_switch(GAME_SCENE)
+	return true
 
 
 ## Continue a saved game (SaveFiles). Returns false if the file can't be read.
