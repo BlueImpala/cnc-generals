@@ -470,6 +470,8 @@ func fire(weapon: Weapon, shooter: Node3D, target: Entity, point: Vector3) -> Pr
 			target.entity_id if is_instance_valid(target) else 0, from, point, scatter])
 	shot_fired.emit(weapon, from)
 	_muzzle_effects(weapon, p, from)
+	if shooter is Unit:
+		shooter.on_fired(weapon)
 	return p
 
 
@@ -1329,6 +1331,8 @@ func _apply_event(ev: Array) -> void:
 			projectiles.append(p)
 			shot_fired.emit(w, ev[4])
 			_muzzle_effects(w, p, ev[4])
+			if shooter is Unit:
+				shooter.on_fired(w)
 		"alert":
 			var p := player_by_id(ev[1])
 			if p:

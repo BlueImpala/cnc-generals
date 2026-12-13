@@ -53,17 +53,14 @@ def oil_truck():
 
 def militia():
     infantry(unit_palette(F), F, "rifle")
-    finalize()
 
 
 def rpg_team():
     infantry(unit_palette(F), F, "launcher")
-    finalize()
 
 
 def hijacker():
     infantry(unit_palette(F), F, "none")
-    finalize()
 
 
 def technical():

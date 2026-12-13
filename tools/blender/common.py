@@ -95,7 +95,15 @@ def export_glb(name, subdir=""):
     os.makedirs(out_dir, exist_ok=True)
     path = os.path.join(out_dir, name + ".glb")
     bpy.ops.object.select_all(action="SELECT")
-    bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=True,
-                              export_apply=True, export_yup=True)
+    rigged = any(o.type == "ARMATURE" for o in bpy.data.objects)
+    if rigged:
+        # skinned model with animation clips: keep the armature modifier, one glTF animation per NLA track
+        bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=True, export_apply=False,
+                                  export_yup=True, export_animations=True, export_animation_mode="NLA_TRACKS",
+                                  export_skins=True, export_def_bones=False, export_optimize_animation_size=True,
+                                  export_frame_step=2)
+    else:
+        bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", use_selection=True,
+                                  export_apply=True, export_yup=True)
     print(f"  exported {os.path.relpath(path, ROOT)}")
     return path

@@ -47,12 +47,10 @@ def oil_truck():
 
 def marine():
     infantry(unit_palette(F), F, "rifle")
-    finalize()
 
 
 def missile_trooper():
     infantry(unit_palette(F), F, "launcher")
-    finalize()
 
 
 def hunter_tank():

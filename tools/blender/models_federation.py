@@ -48,12 +48,10 @@ def oil_truck():
 
 def conscript():
     infantry(unit_palette(F), F, "rifle")
-    finalize()
 
 
 def flame_trooper():
     infantry(unit_palette(F), F, "flamer")
-    finalize()
 
 
 def heavy_tank():

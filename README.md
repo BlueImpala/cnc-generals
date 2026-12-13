@@ -28,7 +28,7 @@ tools/build_sounds.sh   # rebuild sounds/ (CC0 effects and music from pinned sou
 tools/run_tests.sh      # run all tests headless (non-zero exit on failure)
 tools/screenshot.sh     # render frames to .screenshots/ under a virtual display (RENDERER=vulkan for Forward+)
 tools/stats_report.sh   # regenerate docs/STATS.md from the data files
-tools/gallery.sh units  # render a model gallery (units | buildings | props, optional :alliance / :federation / :rebels)
+tools/gallery.sh units  # render a model gallery (units | buildings | props | poses, optional :alliance / :federation / :rebels)
 tools/balance.sh        # computer-vs-computer games for every faction pairing on every map (options in tools/balance.gd)
 .tools/godot/Godot_v4.5-stable_linux.x86_64 --headless --path . --script res://tools/setup_input.gd  # rewrite the input map
 ```
@@ -43,6 +43,18 @@ presets — **Low / Medium / High / Ultra** (shadows, anti-aliasing, glow, effec
 indirect light on Forward+ only). Forward+ starts on High, Compatibility on Medium (the version 1 cost).
 Change it under **Graphics** in the main menu or the pause menu (saved in `user://settings.cfg`), or for one
 run with `-- quality=low|medium|high|ultra`. F3 shows the renderer and preset in use.
+
+## Animated infantry
+Every soldier shares one skeleton (11 bones: `Root`, `Hips`, `Spine`, `Head`, `Weapon`, `ArmL/R`, `ThighL/R`,
+`ShinL/R`) and one set of clips, all made by `tools/blender/infantry_rig.py`: **idle, walk, run, aim** (looping),
+**fire, throw** (once) and **die_1/2/3** (fall back, crumple forward, spin onto the side; picked from the unit
+id). No outside assets are used. `InfantryAnimator` (`scripts/entities/infantry_animator.gd`) picks the clip
+from the unit's state: moving units walk or run (playback follows their real speed), units with a target in
+range aim and kick with **fire** on every shot (a weapon with `"animation": "throw"` throws instead), the dead
+play a death clip and then sink. Animation is presentation only: it reads the unit and never changes it, shots
+leave from a fixed `Muzzle` point, and the same fight plays out identically with and without it (tested).
+Animating 100 soldiers costs about 0.5 ms of CPU a frame. `tools/gallery.sh poses` (or `poses:alliance`)
+renders every soldier in every clip.
 
 ## Sound
 
@@ -153,6 +165,8 @@ missing fields, unreachable tech, incomplete damage chart). Errors are printed w
 - Optional building fields: `"tunnel": true` (part of the player's tunnel network), `"income": n` (credits a
   second). Optional unit ability `"hijack"`. Rockets and artillery shells only hurt through splash, so the
   checker refuses one with `splash` 0.
+- Optional weapon field `"animation"`: `"fire"` (default, the recoil clip) or `"throw"` (the throw clip), what
+  a soldier plays on each shot.
 
 ## Maps
 A map is a JSON file in `data/maps/` plus a tiny scene in `scenes/maps/` that points to it. At load time
@@ -191,6 +205,9 @@ Base testing: `-- base` starts with a built Alliance base, a Helipad going up an
 - Empties mark attachment points: `Muzzle` (weapon tip, child of `Turret` if any), `Exit` (where produced
   units appear), `Dock` (where oil trucks unload).
 - All other geometry is joined into one `Body` mesh per model, to keep draw calls low.
+- Soldiers are skinned instead: an armature `Rig` and one `Body` mesh whose rigid parts each follow one bone,
+  with the animation clips as NLA tracks (exported as glTF animations). Their `Muzzle` is a fixed empty at the
+  weapon tip in the aiming pose (see `tools/blender/infantry_rig.py`).
 - Model files live at `models/<faction>/<id without prefix>.glb` (e.g. `al_marine` → `models/alliance/marine.glb`),
   props in `models/props/`. Shared parts (wheels, tracks, turrets, infantry, building pieces) are in
   `tools/blender/kit.py`. `ModelUtils` (`scripts/core/model_utils.gd`) recolors team parts and finds named parts.

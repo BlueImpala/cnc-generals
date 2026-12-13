@@ -54,7 +54,7 @@ superweapons. Fog of war comes last, at the user's request.
 |---|--------|-------|--------|
 | 15 | Renderer and graphics settings | A: Look | ✅ Done |
 | 16 | Terrain textures and ground marks | A: Look | ✅ Done |
-| 17 | Animated infantry | A: Look | ⏸ Later (after Phase B) |
+| 17 | Animated infantry | A: Look | ✅ Done |
 | 18 | Vehicle and building animation | A: Look | ⏸ Later (after Phase B) |
 | 19 | Command-driven simulation (fixed tick, ids, save state) | B: Foundation | ✅ Done |
 | 20 | Online multiplayer | B: Foundation | ✅ Done |
@@ -99,11 +99,11 @@ other non-graphics modules come first; Modules 17, 18, 22 and 23 and fine-tuning
       mark map, not Decals)
 - **Done when:** the map no longer looks like flat colors, in both the web and desktop builds ✔
 
-#### Module 17: Animated infantry
-- [ ] Rigged infantry (one shared skeleton) with idle, walk, run, aim, fire, throw and 3 death animations —
+#### Module 17: Animated infantry ✅
+- [x] Rigged infantry (one shared skeleton) with idle, walk, run, aim, fire, throw and 3 death animations —
       Blender-scripted rigs, or free CC0 models/animations where scripts can't match them (licence noted in
-      `docs/CREDITS.md`)
-- [ ] Animation state follows the unit's state; animation is presentation only
+      `docs/CREDITS.md`) — all scripted, no outside assets needed
+- [x] Animation state follows the unit's state; animation is presentation only
 - **Done when:** a squad walks, stops, shoots and dies with matching animations, and 100 units still run smoothly
 
 #### Module 18: Vehicle and building animation
@@ -381,6 +381,17 @@ other non-graphics modules come first; Modules 17, 18, 22 and 23 and fine-tuning
     least 40% (lowest 40.6%). 8 of the 96 games hit the 40-minute limit and were scored on kills. The results
     swing several games between runs, so this needs another look after playtesting.
   5 new tests (160 total, all passing); the balance test now plays all three pairings.
+- **Module 17 done.** Animated infantry. All 7 soldier models are now skinned on one shared 11-bone skeleton
+  (`tools/blender/infantry_rig.py`, all scripted, no outside assets) with 9 clips: idle, walk, run, aim, fire,
+  throw and three deaths (fall back, crumple forward, spin onto the side). New `InfantryAnimator` picks the clip
+  from the unit's state: walk or run while moving (playback follows the real speed), aim with a target in range,
+  a recoil kick on every shot (host and online clients), a death clip picked from the unit id, then the body
+  sinks as before. Animation is presentation only: shots leave from a fixed `Muzzle`, and a squad fight ends
+  in exactly the same state with animation on or off (tested). 100 animated soldiers cost ~0.5 ms of CPU a
+  frame. New optional weapon field `"animation"` (`fire` / `throw`); no current weapon throws, the clip is ready
+  for grenadiers. Soldier files grew from ~27 KB to ~115 KB each (about +0.6 MB in all). `tools/gallery.sh
+  poses` renders every soldier in every clip (`docs/screenshots/module17_poses_*.png`, `module17_battle.png`).
+  7 new tests (167 total, all passing).
 
 ---
 

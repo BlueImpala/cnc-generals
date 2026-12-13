@@ -2,7 +2,10 @@ extends Node3D
 ## Developer gallery: lays out models with labels and team colors.
 ## Run: godot --path . res://scenes/dev/model_gallery.tscn -- <section>
 ## Sections: units (default), buildings, props, or a faction filter like units:alliance
+## poses: every soldier in every animation clip (Module 17), frozen at a telling moment
 
+const POSES := [["idle", 0.5], ["walk", 0.0], ["walk", 0.25], ["run", 0.0], ["run", 0.166], ["aim", 0.0],
+	["fire", 0.07], ["throw", 0.3], ["die_1", 2.0], ["die_2", 2.0], ["die_3", 2.0]]
 const PROPS := ["oil_field", "rock_a", "rock_b", "tree_pine", "tree_broad", "ruined_building"]
 
 var section := "units"
@@ -17,7 +20,16 @@ func _ready() -> void:
 			faction_filter = parts[1]
 	_build_world()
 	var rows: Array = []
-	if section == "props":
+	if section == "poses":
+		for fid in GameData.faction_ids():
+			if faction_filter != "" and fid != faction_filter:
+				continue
+			for e in GameData.units_of(fid):
+				if e["category"] != "infantry":
+					continue
+				rows.append(POSES.map(func(p): return {"name": "%s %s" % [e["name"], p[0]], "model": e["model"],
+					"color": GameData.color_of(fid), "clip": p[0], "t": p[1], "w": 2.2}))
+	elif section == "props":
 		rows.append(PROPS.map(func(p): return {"name": p.capitalize(), "model": "res://models/props/%s.glb" % p, "color": Color.WHITE}))
 	else:
 		for fid in GameData.faction_ids():
@@ -79,11 +91,18 @@ func _layout(rows: Array) -> void:
 			model.rotation.y = deg_to_rad(-30)
 			var b := ModelUtils.bounds(model)
 			var w := maxf(b.size.x, b.size.z) * 1.05
+			if entry.has("clip"):
+				var ap := model.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer
+				ap.play(entry["clip"])
+				ap.seek(minf(entry["t"], ap.get_animation(entry["clip"]).length), true)
+				ap.pause()
+				model.rotation.y = deg_to_rad(-60)
+				w = entry["w"]
 			model.position = Vector3(x + w / 2.0, 0, z)
 			var label := Label3D.new()
 			label.text = entry["name"]
 			label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-			label.font_size = 96
+			label.font_size = 56 if entry.has("clip") else 96
 			label.pixel_size = 0.004 * clampf(w / 3.0, 1.0, 3.0)
 			label.outline_size = 24
 			label.position = Vector3(0, b.end.y + 0.6, 0)
@@ -101,6 +120,8 @@ func _layout(rows: Array) -> void:
 	add_child(cam)
 	var center := Vector3(0, 0, (depth_total - gap * 2.0) / 2.0 - 2.0)
 	var dist := maxf(width * 0.8, depth_total * 1.4) + 3.0
+	if section == "poses":
+		dist = maxf(width * 0.62, depth_total * 1.2)
 	cam.position = center + Vector3(0, dist * 0.55, dist * 0.85)
 	cam.look_at(center + Vector3(0, 1.0, 0))
 	cam.current = true

@@ -58,6 +58,7 @@ var turret: Node3D
 var turret_yaw := 0.0              # relative to the hull
 var rotor: Node3D
 var tail_rotor: Node3D
+var animator: InfantryAnimator     # soldiers: plays the rig's clips (Module 17); presentation only
 
 const UNIT_SAVE_FIELDS := ["state", "path", "path_index", "goal", "velocity", "current_speed", "target", "turret_yaw",
 	"_repath_timer", "_stuck_timer", "_best_dist", "_repaths", "_guard_pos", "_tilt", "_death_timer", "_settled_pos",
@@ -125,6 +126,8 @@ func _ready() -> void:
 		half_length = _hull_half_length()
 		rotor = ModelUtils.part(model, "Rotor")
 		tail_rotor = ModelUtils.part(model, "TailRotor")
+		if is_infantry():
+			animator = InfantryAnimator.for_model(model)
 
 
 func assign_id(id: int) -> void:
@@ -890,6 +893,8 @@ func snap_to_ground() -> void:
 
 
 func _animate(delta: float) -> void:
+	if animator:
+		animator.update(self)
 	if turret:
 		var want := 0.0
 		if _alive(target):
@@ -902,6 +907,12 @@ func _animate(delta: float) -> void:
 	if tail_rotor:
 		tail_rotor.rotate_object_local(Vector3.UP, 40.0 * delta)
 	_leave_tracks()
+
+
+## A weapon of ours fired (host and network clients): recoil or throw (presentation only).
+func on_fired(weapon: Weapon) -> void:
+	if animator:
+		animator.fired(self, weapon)
 
 
 ## Vehicles print tracks or tire marks on the ground as they drive (presentation only).
@@ -1006,7 +1017,9 @@ func _tick_death(delta: float) -> void:
 				fx.stain(global_position, 3.0)
 		return
 	_death_timer += delta
-	if is_infantry():
+	if animator:
+		animator.update(self)       # plays one of the death clips
+	elif is_infantry():
 		model.rotation.x = lerpf(model.rotation.x, -PI * 0.5, 1.0 - exp(-8.0 * delta))
 	elif not is_flying():
 		model.rotation.z = lerpf(model.rotation.z, 0.2, 1.0 - exp(-3.0 * delta))

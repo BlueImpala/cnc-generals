@@ -241,51 +241,8 @@ def team_stripe(location, size, pal):
 
 # --------------------------------------------------------------------------- infantry
 
-def infantry(pal, faction, weapon="rifle"):
-    """~2 m soldier facing -Y. weapon: rifle | launcher | flamer. Vest is team-coloured."""
-    for s in (-1, 1):
-        box(f"Leg{s}", (s * 0.12, 0, 0.45), (0.19, 0.22, 0.9), pal["cloth"])
-        box(f"Boot{s}", (s * 0.12, -0.04, 0.07), (0.2, 0.3, 0.14), pal["dark"])
-    box("Torso", (0, 0, 1.2), (0.5, 0.28, 0.62), pal["cloth"])
-    bevel(box("Vest", (0, 0, 1.25), (0.54, 0.33, 0.42), pal["team"]), 0.04)
-    box("Belt", (0, 0, 0.94), (0.52, 0.3, 0.08), pal["dark"])
-    sphere("Head", (0, 0, 1.68), 0.14, pal["skin"], segments=12)
-    if faction == "rebels":
-        # head wrap with a team-coloured scarf
-        sphere("Wrap", (0, 0.01, 1.73), 0.165, pal["cloth"], segments=12, scale=(1, 1.05, 0.8))
-        box("Scarf", (0, -0.06, 1.5), (0.32, 0.26, 0.12), pal["team"])
-        box("Tail", (0, 0.17, 1.62), (0.1, 0.06, 0.28), pal["cloth"])
-    elif faction == "alliance":
-        sphere("Helmet", (0, 0.01, 1.74), 0.17, pal["body"], segments=12, scale=(1, 1.08, 0.72))
-        box("Goggles", (0, -0.14, 1.72), (0.22, 0.04, 0.06), pal["glass"])
-    else:
-        cylinder("Cap", (0, 0, 1.76), 0.165, 0.16, pal["cloth"], vertices=12)
-        box("Brim", (0, -0.13, 1.7), (0.3, 0.14, 0.03), pal["cloth"])
-        box("CapBadge", (0, -0.165, 1.77), (0.06, 0.02, 0.06), pal["team"])
-    # arms reaching forward to the weapon
-    for s in (-1, 1):
-        box(f"Arm{s}", (s * 0.27, -0.14, 1.22), (0.13, 0.4, 0.13), pal["cloth"])
-    if weapon == "rifle":
-        box("Rifle", (0.08, -0.42, 1.24), (0.07, 0.85, 0.11), pal["dark"])
-        box("Mag", (0.08, -0.36, 1.13), (0.05, 0.08, 0.16), pal["dark"])
-        empty("Muzzle", (0.08, -0.86, 1.25))
-    elif weapon == "launcher":
-        cylinder("Launcher", (0.24, -0.15, 1.52), 0.1, 1.2, pal["body"], vertices=12, rotation=(HALF_PI, 0, 0))
-        cylinder("LauncherEnd", (0.24, -0.76, 1.52), 0.12, 0.08, pal["team"], vertices=12, rotation=(HALF_PI, 0, 0))
-        box("Sight", (0.13, -0.3, 1.6), (0.06, 0.12, 0.08), pal["dark"])
-        empty("Muzzle", (0.24, -0.8, 1.52))
-    elif weapon == "none":
-        box("Pistol", (0.27, -0.36, 1.2), (0.06, 0.22, 0.1), pal["dark"])
-        box("Pack", (0, 0.22, 1.25), (0.4, 0.18, 0.45), pal["cloth"])
-        empty("Muzzle", (0.27, -0.5, 1.22))
-    elif weapon == "flamer":
-        for s in (-1, 1):
-            cylinder(f"Tank{s}", (s * 0.12, 0.26, 1.2), 0.11, 0.6, pal["metal"], vertices=12)
-            sphere(f"TankTop{s}", (s * 0.12, 0.26, 1.5), 0.11, pal["metal"], segments=10)
-        cylinder("Hose", (0.2, 0.0, 1.05), 0.03, 0.6, pal["dark"], vertices=6, rotation=(HALF_PI, 0, 0))
-        box("Flamer", (0.12, -0.45, 1.2), (0.09, 0.7, 0.12), pal["dark"])
-        box("Nozzle", (0.12, -0.82, 1.21), (0.12, 0.1, 0.12), pal["metal"])
-        empty("Muzzle", (0.12, -0.88, 1.21))
+# infantry is rigged and animated: see infantry_rig.py (re-exported here for the model scripts)
+from infantry_rig import infantry  # noqa: E402,F401
 
 
 # --------------------------------------------------------------------------- building parts

@@ -17,7 +17,9 @@ const ABILITIES := ["build", "repair", "harvest", "hijack"]
 const POWER_EFFECTS := ["spot", "repair", "money", "bombard"]
 const BUILDING_ROLES := ["hq", "power", "production", "refinery", "defense", "support"]
 
-const WEAPON_DEFAULTS := {"min_range": 0.0, "splash": 0.0, "burst": 1, "burst_delay": 0.0, "projectile_speed": 0.0}
+const WEAPON_DEFAULTS := {"min_range": 0.0, "splash": 0.0, "burst": 1, "burst_delay": 0.0, "projectile_speed": 0.0,
+	"animation": "fire"}
+const WEAPON_ANIMATIONS := ["fire", "throw"]   # the soldier clip played on each shot (Module 17)
 const UNIT_DEFAULTS := {"requires": [], "weapons": [], "abilities": [], "turret": false, "fly_height": 0.0}
 const BUILDING_DEFAULTS := {"requires": [], "weapons": [], "turret": false, "free_unit": "", "tunnel": false, "income": 0}
 
@@ -294,6 +296,7 @@ func _validate() -> void:
 		_check_fields(w, WEAPON_FIELDS, where)
 		_check_in(w, "type", weapon_types, where)
 		_check_in(w, "projectile", PROJECTILES, where)
+		_check_in(w, "animation", WEAPON_ANIMATIONS, where)
 		_check_positive(w, ["damage", "reload", "range"], where)
 		if float(w.get("min_range", 0)) >= float(w.get("range", 0)):
 			_error(where + ": min_range must be less than range")
