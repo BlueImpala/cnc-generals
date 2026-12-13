@@ -172,13 +172,13 @@ Base testing: `-- base` starts with a built Alliance base, a Helipad going up an
 ## Default controls
 | Action | Keys |
 |--------|------|
-| Pan camera | WASD / arrow keys / mouse at the screen edge |
+| Pan camera | WASD / arrow keys / mouse at the screen edge / hold right mouse and drag the map |
 | Rotate camera | Q / E, middle mouse drag |
 | Zoom | Mouse wheel, Page Up / Page Down |
 | Jump to base | H |
 | Select | Left click, drag a box; Shift adds/removes; double-click selects that type on screen |
 | Order | Right click: enemy = attack, oil field = harvest (oil trucks), own construction site / damaged building = build / repair (builders), ground = move |
-| Build | Select a Builder, pick a building in the bottom panel (or press its letter, shown in brackets), click to place (green = OK, red = blocked), R rotates, Shift keeps placing, right click cancels |
+| Build | Select a Builder, pick a building in the bottom panel (or press its letter, shown in brackets), click to place (green = OK, red = blocked). To turn it: hold the left button and drag toward where its front should face, then let go; or press R (90° steps). Shift keeps placing, right click / Esc cancels. A hint at the top of the screen lists these while placing |
 | Train units | Select a Barracks / War Factory / Helipad / HQ / Refinery: left click a unit (or its letter) to queue it, right click to cancel; right click the ground to set the rally point |
 | Sell | Select an own building, press Sell (half the cost back; construction sites give everything back) |
 | Attack-move / stop / guard | F / X / G |

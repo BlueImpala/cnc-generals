@@ -309,9 +309,36 @@ func test_input_events_drive_selection() -> void:
 	check_eq(sel.selected.size(), squad.size(), "Ctrl+3 / 3 stores and recalls a group")
 	# right click on the ground moves
 	_mouse_button(MOUSE_BUTTON_RIGHT, true, _ground_screen(_spot(8, 12)))
+	_mouse_button(MOUSE_BUTTON_RIGHT, false, _ground_screen(_spot(8, 12)))
 	check_eq(squad[0].order.type, Order.Type.MOVE, "right click moves")
 	_key(KEY_X, false)
 	check_eq(squad[0].order.type, Order.Type.NONE, "X stops")
+	await _teardown()
+
+
+func test_right_drag_pans_the_map() -> void:
+	await _setup()
+	var squad := _squad()
+	sel.set_selection(squad)
+	var start := cam.focus_point()
+	var a := _ground_screen(_spot(0, 0))
+	var grabbed: Vector3 = cam.screen_to_ground(a)
+	_mouse_button(MOUSE_BUTTON_RIGHT, true, a)
+	var b := a
+	for i in 10:
+		var motion := InputEventMouseMotion.new()
+		motion.relative = Vector2(-15, -8)
+		b += motion.relative
+		motion.position = b
+		sel._unhandled_input(motion)
+	check(sel.is_panning(), "holding right and moving drags the map")
+	_mouse_button(MOUSE_BUTTON_RIGHT, false, b)
+	check(cam.focus_point().distance_to(start) > 3.0, "the view moved (%.1f m)" % cam.focus_point().distance_to(start))
+	var under: Vector3 = cam.screen_to_ground(b)
+	check(Vector2(under.x, under.z).distance_to(Vector2(grabbed.x, grabbed.z)) < 4.0,
+		"the grabbed ground stays under the mouse (off by %.1f m)" % Vector2(under.x, under.z).distance_to(Vector2(grabbed.x, grabbed.z)))
+	check_eq(squad[0].order.type, Order.Type.NONE, "a drag gives no order")
+	check(not sel.is_panning(), "letting go ends the drag")
 	await _teardown()
 
 

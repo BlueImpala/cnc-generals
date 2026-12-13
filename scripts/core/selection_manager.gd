@@ -37,6 +37,9 @@ var hovered: Entity
 var _press_pos := Vector2.ZERO
 var _pressing := false
 var _dragging := false
+var _rpressing := false              # right button held: a quick click gives an order, a drag pans the map
+var _rdragging := false
+var _rpress_pos := Vector2.ZERO
 var _last_click_time := -10.0
 var _last_click_entity: Entity
 var _last_group_key := -1
@@ -388,6 +391,9 @@ func _oil_field_near(p: Vector3) -> Vector3:
 # ------------------------------------------------------------------ input
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _right_button(event):
+		get_viewport().set_input_as_handled()
+		return
 	if placer and placer.active:
 		if placer.handle_input(event):
 			get_viewport().set_input_as_handled()
@@ -419,12 +425,6 @@ func _unhandled_input(event: InputEvent) -> void:
 					box_select(Rect2(_press_pos, mb.position - _press_pos), mb.shift_pressed)
 				else:
 					click(mb.position, mb.shift_pressed)
-		elif event.is_action_pressed("command"):
-			if mode != Mode.NORMAL:
-				_end_power()
-				mode = Mode.NORMAL
-			else:
-				command(mb.position)
 	elif event is InputEventMouseMotion and _pressing:
 		var pos := (event as InputEventMouseMotion).position
 		if not _dragging and pos.distance_to(_press_pos) > DRAG_THRESHOLD:
@@ -448,6 +448,52 @@ func _unhandled_input(event: InputEvent) -> void:
 					else:
 						recall_group(n)
 					break
+
+
+## The right button: pressed and released without moving = a right click (orders, or cancel a mode or
+## building placement); pressed and moved = drag the map. Returns true when the event was used.
+func _right_button(event: InputEvent) -> bool:
+	if event is InputEventMouseButton and event.is_action("command"):
+		var mb := event as InputEventMouseButton
+		if mb.pressed:
+			_rpressing = true
+			_rdragging = false
+			_rpress_pos = mb.position
+		elif _rpressing:
+			_rpressing = false
+			if _rdragging:
+				_rdragging = false
+			else:
+				right_click(mb.position)
+		return true
+	if event is InputEventMouseMotion and _rpressing:
+		var mm := event as InputEventMouseMotion
+		if not _rdragging and mm.position.distance_to(_rpress_pos) > DRAG_THRESHOLD:
+			_rdragging = true
+			if rts_camera:
+				rts_camera.drag_pan(mm.position - _rpress_pos)
+		elif _rdragging and rts_camera:
+			rts_camera.drag_pan(mm.relative)
+		if placer and placer.active:
+			placer.update_screen(mm.position)
+		return true
+	return false
+
+
+## True while the right button is held and dragging the map.
+func is_panning() -> bool:
+	return _rdragging
+
+
+## A right click: cancels building placement or an aimed mode, otherwise orders the selection.
+func right_click(screen_pos: Vector2) -> void:
+	if placer and placer.active:
+		placer.cancel()
+	elif mode != Mode.NORMAL:
+		_end_power()
+		mode = Mode.NORMAL
+	else:
+		command(screen_pos)
 
 
 func _process(_delta: float) -> void:

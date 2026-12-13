@@ -146,6 +146,35 @@ func test_build_and_train_from_the_panel_with_hotkeys() -> void:
 	_key(KEY_ESCAPE)
 	await wait_frames(1)
 	check(not placer.active, "Esc cancels placing")
+	# turn a building by holding the left button and dragging, then let go to place it
+	placer.begin(builder, "al_power_plant")
+	await wait_frames(1)
+	check(hud.place_hint.visible and "drag" in hud.place_hint.text, "a hint explains how to place and turn")
+	var spot := session.find_building_spot("al_power_plant", _spot(-25, 20))
+	var down := cam.camera.unproject_position(spot)
+	var east := cam.camera.unproject_position(spot + Vector3(10, 0, 0))
+	placer.handle_input(_mouse(down, true))
+	var drag := InputEventMouseMotion.new()
+	drag.position = east
+	placer.handle_input(drag)
+	check(placer.turning, "dragging while held turns the building")
+	check(absf(angle_difference(placer.yaw, PI / 2.0)) < 0.2, "it faces the mouse (yaw %.0f°)" % rad_to_deg(placer.yaw))
+	check(placer.spot.distance_to(spot) < 1.5, "and stays where the button went down")
+	var turned := placer.yaw
+	placer.handle_input(_mouse(east, false))
+	var pp: Building = null
+	for e in session.buildings_of(me):
+		if e.def_id == "al_power_plant":
+			pp = e
+	check(pp != null and not placer.active, "letting go places it")
+	check(pp != null and absf(angle_difference(pp.rotation.y, turned)) < 0.01, "turned as shown")
+	placer.begin(builder, "al_power_plant")
+	var y0 := placer.yaw
+	_key(KEY_R)
+	check(absf(angle_difference(placer.yaw, y0 + PI / 2.0)) < 0.01, "R turns it 90°")
+	_key(KEY_ESCAPE)
+	await wait_frames(1)
+	check(not hud.place_hint.visible, "the hint goes away")
 	# train from the Barracks
 	site.add_build_progress(1.0)
 	sel.set_selection([site])
@@ -247,3 +276,11 @@ func test_commander_powers_from_the_bar() -> void:
 	hud.refresh(true)
 	check(hud.info_text.text.contains("Rank: Elite"), "the info panel shows the rank (%s)" % hud.info_text.text)
 	await _teardown()
+
+
+func _mouse(pos: Vector2, pressed: bool) -> InputEventMouseButton:
+	var ev := InputEventMouseButton.new()
+	ev.button_index = MOUSE_BUTTON_LEFT
+	ev.pressed = pressed
+	ev.position = pos
+	return ev

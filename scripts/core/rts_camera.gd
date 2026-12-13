@@ -10,6 +10,8 @@ extends Node3D
 ##   cam_zoom_in/out    mouse wheel, Page Up / Page Down
 ##   cam_rotate_*       Q / E rotate; hold middle mouse (cam_rotate_drag) and move to rotate
 ##   cam_jump_base      H jumps back to the home position
+##   right mouse drag   grabs the ground and drags the map (SelectionManager calls drag_pan; a quick right
+##                      click still gives an order)
 ## Panning and rotation are relative to where the camera looks. Movement is smoothed.
 
 signal moved
@@ -186,6 +188,22 @@ func _process(delta: float) -> void:
 	_apply(false, delta)
 	if focus_point().distance_to(before) > 0.001:
 		moved.emit()
+
+
+## Drag the map by a mouse movement in pixels, as if the ground were grabbed: the point under the mouse
+## follows it. Applied without smoothing so the map sticks to the pointer.
+func drag_pan(relative: Vector2) -> void:
+	var h := 720.0
+	if is_inside_tree():
+		h = maxf(get_viewport().get_visible_rect().size.y, 1.0)
+	var metres_per_pixel := 2.0 * distance * tan(deg_to_rad(camera.fov if camera else 45.0) * 0.5) / h
+	# the ground is seen at an angle, so screen-vertical movement covers more ground
+	var v := Vector2(relative.x, relative.y / maxf(sin(current_pitch()), 0.3))
+	var world := (-v * metres_per_pixel).rotated(-target_yaw)
+	target_focus = _clamp_to_bounds(target_focus + world)
+	focus = _clamp_to_bounds(focus + world)
+	_apply(true)
+	moved.emit()
 
 
 func _clamp_to_bounds(p: Vector2) -> Vector2:

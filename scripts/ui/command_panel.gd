@@ -151,7 +151,7 @@ func _set_button_text(btn: Button, name: String, count: int) -> void:
 func _update_states(builders: Array[Unit], b: Building, units: Array[Unit]) -> void:
 	var me := session.local_player
 	if not builders.is_empty():
-		_status.text = "Placing: click to build, R rotates, Shift keeps placing, right click cancels" if placer.active \
+		_status.text = "Placing: click to build, hold + drag or R to turn it, Shift keeps placing, right click cancels" if placer.active \
 				else "Build: pick a building, then click on the map to place it"
 		for btn in buttons():
 			var problem := session.build_problem(me, btn.get_meta("id"))

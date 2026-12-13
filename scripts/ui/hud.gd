@@ -23,6 +23,7 @@ var power_label: Label
 var power_bar: ProgressBar
 var time_label: Label
 var alert_label: Label
+var place_hint: Label
 var info_title: Label
 var info_text: Label
 var info_health: ProgressBar
@@ -96,6 +97,20 @@ func _build() -> void:
 	alert_label.add_theme_constant_override("outline_size", 6)
 	alert_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(alert_label)
+	# building placement help, shown while placing
+	place_hint = Label.new()
+	place_hint.name = "PlaceHint"
+	place_hint.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	place_hint.offset_top = 76
+	place_hint.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	place_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	place_hint.add_theme_font_size_override("font_size", 16)
+	place_hint.add_theme_color_override("font_outline_color", Color.BLACK)
+	place_hint.add_theme_constant_override("outline_size", 5)
+	place_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	place_hint.text = BuildPlacer.HINT
+	place_hint.visible = false
+	root.add_child(place_hint)
 	# commander powers, on the left
 	commander_bar = CommanderBar.new()
 	commander_bar.set_anchors_preset(Control.PRESET_CENTER_LEFT)
@@ -162,6 +177,11 @@ func _process(delta: float) -> void:
 	if _alert_timer > 0.0:
 		_alert_timer -= delta
 		alert_label.modulate.a = clampf(_alert_timer, 0.0, 1.0)
+	place_hint.visible = placer != null and placer.active
+	if place_hint.visible and placer.problem != "":
+		place_hint.text = "%s\n%s" % [placer.problem, BuildPlacer.HINT]
+	elif place_hint.visible:
+		place_hint.text = BuildPlacer.HINT
 	var target := float(session.local_player.money)
 	_shown_money = move_toward(_shown_money, target, MONEY_SPEED * delta)
 	refresh(false)
