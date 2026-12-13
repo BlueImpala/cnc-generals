@@ -25,7 +25,8 @@ superweapons. Fog of war comes last, at the user's request.
 
 ## Design for multiplayer and campaign (decided up front)
 
-- **Simulation and view are split.** The simulation runs on a fixed tick (planned: 20 ticks per second),
+- **Simulation and view are split.** The simulation runs on a fixed tick (30 ticks per second, chosen in Module 19 so unit movement keeps the
+  feel tuned in version 1),
   independent of the frame rate. Models, effects and animation interpolate between ticks.
 - **Commands.** Every player action (move, attack, build, train, sell, rally, powers...) becomes a small
   serializable command: `{tick, player, type, unit ids, target}`. The local UI, the AI, network peers and
@@ -55,8 +56,8 @@ superweapons. Fog of war comes last, at the user's request.
 | 16 | Terrain textures and ground marks | A: Look | ✅ Done |
 | 17 | Animated infantry | A: Look | ⏸ Later (after Phase B) |
 | 18 | Vehicle and building animation | A: Look | ⏸ Later (after Phase B) |
-| 19 | Command-driven simulation (fixed tick, ids, save state) | B: Foundation | ⬜ Next |
-| 20 | Online multiplayer | B: Foundation | ⬜ |
+| 19 | Command-driven simulation (fixed tick, ids, save state) | B: Foundation | ✅ Done |
+| 20 | Online multiplayer | B: Foundation | ⬜ Next |
 | 21 | New maps, 2–4 players, teams | B: Foundation | ⬜ |
 | 22 | Detailed, textured models | C: Look 2 | ⬜ |
 | 23 | Effects overhaul | C: Look 2 | ⬜ |
@@ -113,9 +114,9 @@ other non-graphics modules come first; Modules 17, 18, 22 and 23 and fine-tuning
 ### Phase B: Foundation for multiplayer and campaign
 
 #### Module 19: Command-driven simulation
-- [ ] Fixed simulation tick, view interpolation; stable entity ids; seeded random generator
-- [ ] All player, AI and debug actions go through commands; the command log is recorded
-- [ ] Full game state serializes to a dictionary and loads back
+- [x] Fixed simulation tick, view interpolation; stable entity ids; seeded random generator
+- [x] All player, AI and debug actions go through commands; the command log is recorded
+- [x] Full game state serializes to a dictionary and loads back
 - **Done when:** a game saved mid-fight and loaded again plays on the same, all tests pass, and nothing outside
   the simulation changes game state
 
@@ -222,6 +223,31 @@ other non-graphics modules come first; Modules 17, 18, 22 and 23 and fine-tuning
   gap, not measured here. Known: sound players still playing when the game quits mid-battle are reported as
   leaked at exit (existing Sfx code). 9 new tests (121 total, all passing). Screenshots:
   `docs/screenshots/module16_*.png`.
+
+- **Module 19 done.** The simulation now runs on a fixed 30 Hz tick (physics ticks match it), and units,
+  buildings and shots are drawn interpolated between ticks; the camera, cursors and effects are not.
+  Every entity gets a stable id from the session (commands, saves and later the network refer to these).
+  Unit timers and bobbing are seeded from the id instead of the engine's instance id. New `Command`
+  builders (order, rally, train, cancel, place, sell); the UI, selection, build placer, AI and the main
+  scene's scenario setup all go through `GameSession.issue()`, which checks ownership and records every
+  command with its tick. Full save/load: `save_state()` gives the whole match as plain values (players,
+  oil, every entity including wrecks still on screen, weapons mid-burst, harvesters, orders and paths, shots
+  in flight, computer players, timers, the random generator). References become ids (`SaveCodec`).
+  `load_state()` restores it into a fresh session on the same map and waits for the navigation mesh. Two
+  sources of drift were found and fixed on the way. (1) Godot keeps a node's rotation and scale next to its transform, and
+  which one is current depends on what was written last; reading angles back from a basis isn't exact. Saving
+  now re-sets every entity's transform, so the original and the loaded copy read angles the same way from
+  then on. (Writing `position` instead of `global_position` also fixed it, but it changed results of the
+  long computer-vs-computer and 36-unit tests. Those games turn out to be chaotic: a change of 1e-7 can decide
+  them, and a builder sometimes gets stuck on the way. So the simulation code was kept as it was. To look into
+  in a later module.) (2) A helicopter's hover bob used the wall clock; it now uses
+  game time. New tests: a two-AI fight with armies is saved at tick 121 (9 units moving, 6 shots in flight),
+  played on for 450 ticks, then loaded on a fresh map and played on again; every one of the 450 states
+  matches exactly. Also tested: references and ids survive a load, the save survives conversion to bytes,
+  and a source scan checks that UI, input and AI code never change game state directly. The test runner
+  now fails a test file that doesn't load (it used to report 0 tests). 124 tests, all passing. Note for multiplayer: a navigation
+  rebuild reaches the navigation server a frame or more after the step that starts it, so that timing isn't
+  bit-exact between machines. The host-authoritative design doesn't need it to be.
 
 ---
 

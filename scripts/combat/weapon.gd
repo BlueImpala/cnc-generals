@@ -34,6 +34,17 @@ func _init(weapon_id: String) -> void:
 
 
 ## Can this weapon shoot at `target` at all (air/ground)?
+const SAVE_FIELDS := ["cooldown", "shots_fired", "_burst_left", "_burst_timer", "_burst_target", "_burst_point"]
+
+
+func save_state(s: GameSession) -> Dictionary:
+	return SaveCodec.pack(self, SAVE_FIELDS, s)
+
+
+func load_state(d: Dictionary, s: GameSession) -> void:
+	SaveCodec.unpack(self, d, SAVE_FIELDS, s)
+
+
 func can_hit(target: Entity) -> bool:
 	return target != null and GameData.can_target(id, target.def)
 

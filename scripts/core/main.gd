@@ -33,6 +33,8 @@ var _debug_label: Label
 
 
 func _ready() -> void:
+	# only the simulation (GameSession) is interpolated between ticks; camera, cursors and ghosts move per frame
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	var args := OS.get_cmdline_user_args()
 	map = (load(map_path) as PackedScene).instantiate() as GameMap
 	add_child(map)
@@ -158,14 +160,14 @@ func _spawn_demo_base() -> void:
 			session.spawn_building(id, me, spot, yaw)
 	var spot := session.find_building_spot("al_helipad", base + toward * 30.0, yaw)
 	var builder := session.spawn_unit("al_builder", me, base + toward * 24.0 + Vector3(4, 0, 0), yaw)
-	var heli := session.place_building(builder, "al_helipad", spot, yaw)
+	var heli: Building = session.issue(Command.place(me, builder, "al_helipad", spot, yaw))
 	if heli:
-		heli.add_build_progress(0.45)
+		heli.add_build_progress(0.45)   # setup
 	var b2 := session.spawn_unit("al_builder", me, base + toward * 14.0, yaw)
 	var rax := session.buildings_of(me, "production").filter(func(b): return b.def_id == "al_barracks")
 	if not rax.is_empty():
-		session.queue_unit(rax[0], "al_marine")
-		session.queue_unit(rax[0], "al_missile_trooper")
+		session.issue(Command.train(me, rax[0], "al_marine"))
+		session.issue(Command.train(me, rax[0], "al_missile_trooper"))
 	if selection:
 		selection.set_selection([b2])
 		placer.begin(b2, "al_missile_turret")
@@ -201,12 +203,11 @@ func _spawn_sandbox() -> void:
 			session.spawn_unit(list[k], p, pos, atan2(toward.x, toward.z))
 	var hurt := session.units_of(session.players[0])
 	if hurt.size() > 2:
-		hurt[2].take_damage(hurt[2].max_health * 0.45)
+		hurt[2].take_damage(hurt[2].max_health * 0.45)   # setup
 	if battle:
 		for i in 2:
-			for u in session.units_of(session.players[i]):
-				if u.can_attack():
-					u.give_order(Order.make(Order.Type.ATTACK_MOVE, starts[1 - i] * 0.3))
+			var fighters := session.units_of(session.players[i]).filter(func(u): return u.can_attack())
+			session.issue(Command.order_all(session.players[i], fighters, Order.Type.ATTACK_MOVE, starts[1 - i] * 0.3))
 	if selection and "select_all" in OS.get_cmdline_user_args():
 		var mine := hurt.filter(func(u): return u.def_id != "al_builder")
 		selection.set_selection(mine)

@@ -29,6 +29,17 @@ func _init(p_unit: Unit) -> void:
 	unit = p_unit
 
 
+const SAVE_FIELDS := ["field", "refinery", "step", "cargo", "trips", "_timer", "_dock_point", "_stall"]
+
+
+func save_state(s: GameSession) -> Dictionary:
+	return SaveCodec.pack(self, SAVE_FIELDS, s)
+
+
+func load_state(d: Dictionary, s: GameSession) -> void:
+	SaveCodec.unpack(self, d, SAVE_FIELDS, s)
+
+
 func capacity() -> int:
 	return int(GameData.rule("economy.truck_capacity", 100))
 

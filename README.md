@@ -41,6 +41,18 @@ indirect light on Forward+ only). Forward+ starts on High, Compatibility on Medi
 Change it under **Graphics** in the main menu or the pause menu (saved in `user://settings.cfg`), or for one
 run with `-- quality=low|medium|high|ultra`. F3 shows the renderer and preset in use.
 
+## Simulation, commands and saves
+The match runs in `GameSession` on a fixed **30 Hz tick** (`GameSession.TICK`). Units, buildings and shots are
+drawn interpolated between ticks. Every entity has a stable `entity_id`.
+- **Commands:** all game actions are dictionaries made by `Command` (`scripts/core/command.gd`) and applied with
+  `session.issue(cmd)`, which checks the player owns what it orders and logs the command with its tick. UI, AI
+  and (later) the network and mission scripts all use them. Don't change game state from outside the
+  simulation: `tests/test_save.gd` scans the UI and AI code for direct changes.
+- **Saves:** `session.save_state()` returns the whole match as plain values (`var_to_bytes` works on it).
+  To load, build the same map, then `setup(map, GameSession.players_from_state(save))`, then
+  `await session.load_state(save)`. New simulation fields must be added to the class's `SAVE_FIELDS`, or a
+  loaded game drifts (the save/load test catches it).
+
 ## Builds
 `tools/export.sh` builds release versions for Linux, Windows and the web into `export/` and zips them into
 `export/dist/` (needs the Godot 4.5 export templates in `~/.local/share/godot/export_templates/4.5.stable`).

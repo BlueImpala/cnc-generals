@@ -109,7 +109,7 @@ func confirm(keep_placing := false) -> Building:
 	update_at(spot)
 	if problem != "":
 		return null
-	var b := session.place_building(builder, building_id, spot, yaw)
+	var b: Building = session.issue(Command.place(builder.player, builder, building_id, spot, yaw))
 	if b:
 		placed.emit(b)
 		if not keep_placing or session.build_problem(builder.player, building_id) != "":

@@ -43,7 +43,14 @@ func _run() -> void:
 			continue
 		if filter != "" and not file.contains(filter):
 			continue
+		catcher.take()
 		var script: GDScript = load("res://tests/" + file)
+		if script == null or not script.can_instantiate():
+			failed += 1
+			print("  FAIL  %s :: (does not load)" % file)
+			for e in catcher.take():
+				print("        - " + e)
+			continue
 		for m in script.get_script_method_list():
 			var name: String = m["name"]
 			if not name.begins_with("test_"):

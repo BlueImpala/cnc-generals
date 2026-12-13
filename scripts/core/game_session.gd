@@ -1,8 +1,13 @@
 class_name GameSession
 extends Node3D
 ## One match: the map, the players, and every entity on the battlefield.
-## Steps the simulation on physics frames: every unit moves, then overlapping units are pushed apart
-## (heavier and moving units push lighter and idle ones), then units are put back on walkable ground.
+## Steps the simulation on a fixed tick (TICK_RATE per second, on physics frames): every unit moves, then
+## overlapping units are pushed apart (heavier and moving units push lighter and idle ones), then units are put
+## back on walkable ground.
+##
+## Module 19: game state only changes through commands handed to issue() (see Command), recorded in
+## command_log with the tick they took effect. Every entity has a stable entity_id. save_state() / load_state()
+## turn the whole match into a Dictionary and back (save games, network state, replays, mission checkpoints).
 
 signal entity_added(entity: Entity)
 signal entity_removed(entity: Entity)
@@ -24,6 +29,11 @@ const ALERT_TEXT := {
 }
 const ALERT_COOLDOWN := {"base_attacked": 15.0, "units_attacked": 20.0, "unit_lost": 10.0}
 
+const TICK_RATE := 30                # simulation steps per second (physics ticks per second match it)
+const TICK := 1.0 / TICK_RATE
+const SAVE_VERSION := 1
+const SAVE_FIELDS := ["tick", "sim_time", "_next_id", "_alert_times", "_low_power", "_power_check", "_defeat_check", "is_over",
+	"check_victory", "winner_team", "_obstructions_dirty"]
 const GRID_CELL := 9.0               # must cover the furthest two touching units can be apart (see test)
 const SEPARATION_ITERATIONS := 3
 const OVERLAP_FACTOR := 0.9        # infantry may touch a little
@@ -43,9 +53,16 @@ var oil_fields: Array[OilField] = []
 var effects: Effects
 var rng := RandomNumberGenerator.new()   # simulation randomness (rocket scatter); seeded for repeatability
 var sim_time := 0.0
+var tick := 0                         # simulation steps taken
+var command_log: Array[Dictionary] = []  # every command applied, with its tick
+var record_commands := true
+var _next_id := 1
+var _by_id := {}                      # entity_id -> Entity (alive or dying)
+var _loading := false                 # true while load_state() restores a match
 
 var _obstacle_grid := {}
 var _obstructions_dirty := false
+var navigation_pending := false              # a navmesh rebuild is under way (the server takes the new mesh a frame or more later)
 var ais: Array[AIPlayer] = []                # computer players, ticked every step
 var _alert_times := {}                       # "player_id:kind" -> sim_time last sent
 var _low_power := {}                         # player id -> was low last check
@@ -58,7 +75,11 @@ var _pending_free_units: Array = []          # [building, unit_id]: spawned once
 
 
 func _ready() -> void:
+	# Units and projectiles move on simulation ticks and are drawn interpolated between them; effects move per
+	# frame and are not.
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_ON
 	effects = Effects.new()
+	effects.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(effects)
 
 
@@ -102,6 +123,7 @@ func spawn_unit(unit_id: String, owner: Player, pos: Vector3, yaw := 0.0) -> Uni
 	u.global_position = Vector3(ground.x, 0, ground.z)
 	u.rotation.y = yaw
 	u.snap_to_ground()
+	u.reset_physics_interpolation()
 	_register(u)
 	return u
 
@@ -121,6 +143,7 @@ func spawn_building(building_id: String, owner: Player, pos: Vector3, yaw := 0.0
 	add_child(b)
 	b.global_position = Vector3(pos.x, map.height_at(pos.x, pos.z) if map else pos.y, pos.z)
 	b.rotation.y = yaw
+	b.reset_physics_interpolation()
 	_register(b)
 	_obstructions_dirty = true
 	if complete:
@@ -154,11 +177,19 @@ func _spawn_free_unit(b: Building, free_unit: String) -> void:
 		produce_unit(b, free_unit)
 
 
-func _register(e: Entity) -> void:
-	entities.append(e)
+func _register(e: Entity, id := 0, alive := true) -> void:
+	if id <= 0:
+		id = _next_id
+	_next_id = maxi(_next_id, id + 1)
+	e.assign_id(id)
+	_by_id[id] = e
 	e.died.connect(_on_entity_died)
 	e.tree_exiting.connect(_on_entity_exiting.bind(e))
-	entity_added.emit(e)
+	if alive:
+		entities.append(e)
+		entity_added.emit(e)
+	else:
+		dying.append(e)
 
 
 func _on_entity_died(e: Entity) -> void:
@@ -192,6 +223,9 @@ func _building_footprints() -> Array:
 
 ## The navmesh changed under the units: moving ground units find new routes.
 func _on_navigation_changed() -> void:
+	navigation_pending = false
+	if _loading:
+		return    # a loaded match keeps the routes it was saved with
 	for e in entities:
 		if e is Unit and not e.is_flying():
 			e._settled_pos = Vector3.INF   # re-check the ground: a new building may cover it
@@ -206,17 +240,20 @@ func _on_navigation_changed() -> void:
 
 func _on_entity_exiting(e: Entity) -> void:
 	dying.erase(e)
+	_by_id.erase(e.entity_id)
 	if e in entities:
 		entities.erase(e)
 		entity_removed.emit(e)
 
 
-func _physics_process(delta: float) -> void:
-	step(delta)
+func _physics_process(_delta: float) -> void:
+	step(TICK)
 
 
 ## Advance the simulation by `delta` seconds (tests call this directly with physics processing off).
+## The game always steps by TICK.
 func step(delta: float) -> void:
+	tick += 1
 	sim_time += delta
 	for ai in ais:
 		ai.tick(delta)
@@ -247,6 +284,7 @@ func step(delta: float) -> void:
 			u.tick(delta)
 	if _obstructions_dirty and map and map.is_navigation_ready:
 		_obstructions_dirty = false
+		navigation_pending = true
 		map.set_obstructions(_building_footprints())
 
 
@@ -315,7 +353,7 @@ func _push_apart(a: Unit, b: Unit) -> void:
 	var n: Vector2
 	if dist < 0.001:
 		# exactly on top of each other: split along a direction that is stable for this pair
-		var ang := float((a.get_instance_id() * 7 + b.get_instance_id() * 13) % 628) / 100.0
+		var ang := float((a.entity_id * 7 + b.entity_id * 13) % 628) / 100.0
 		n = Vector2(cos(ang), sin(ang))
 	else:
 		n = d / dist
@@ -390,6 +428,7 @@ func fire(weapon: Weapon, shooter: Node3D, target: Entity, point: Vector3) -> Pr
 	p.setup(weapon, shooter.player, from, target, point, map, scatter)
 	p.shooter = shooter
 	add_child(p)
+	p.reset_physics_interpolation()
 	projectiles.append(p)
 	shot_fired.emit(weapon, from)
 	match weapon.projectile:
@@ -696,6 +735,205 @@ static func _distance_to_polygon(p: Vector2, poly: PackedVector2Array) -> float:
 
 ## A Builder starts a building: checks, pays, places the construction site and sends the Builder to it.
 ## Returns the site, or null (see build_problem / placement_problem for why).
+# ------------------------------------------------------------------ commands (Module 19)
+
+## The entity with this id, or null (gone, or never existed).
+# ------------------------------------------------------------------ save / load
+# A save is the whole simulation as plain values (see SaveCodec). Loading it into a fresh session on the same
+# map, with players made by players_from_state(), continues the match exactly where it was saved. Effects,
+# ground marks, sound, selection and the camera are not part of it.
+
+func save_state() -> Dictionary:
+	var ents := []
+	for list in [entities, dying]:
+		for e in list:
+			if not is_instance_valid(e):
+				continue
+			var d: Dictionary = e.save_state(self)
+			d["kind"] = "unit" if e is Unit else "building"
+			d["def"] = e.def_id
+			d["id"] = e.entity_id
+			d["player"] = e.player.id if e.player else -1
+			d["alive"] = list == entities
+			ents.append(d)
+	var shots := []
+	for p in projectiles:
+		if is_instance_valid(p):
+			shots.append(p.save_state(self))
+	var pending := []
+	for entry in _pending_free_units:
+		if is_instance_valid(entry[0]):
+			pending.append([entry[0].entity_id, entry[1]])
+	# Godot keeps a node's rotation and scale next to its transform; which one is current depends on what was
+	# written last, and reading angles back from a basis isn't exact. Re-set every transform so that from now
+	# on the original and a loaded copy both read angles from the same basis (changes nothing visible).
+	for list in [entities, dying]:
+		for e in list:
+			if is_instance_valid(e):
+				e.transform = e.transform
+				if e.model:
+					e.model.transform = e.model.transform
+	var state := SaveCodec.pack(self, SAVE_FIELDS, self)
+	state.merge({
+		"version": SAVE_VERSION,
+		"map": map.scene_file_path if map else "",
+		"rng": [rng.seed, rng.state],
+		"players": players.map(func(p: Player): return p.save_state()),
+		"oil": oil_fields.map(func(f: OilField): return [f.amount, f._phase]),
+		"entities": ents,
+		"projectiles": shots,
+		"ais": ais.map(func(ai: AIPlayer): return ai.save_state(self)),
+		"pending_free_units": pending,
+	})
+	return state
+
+
+## The players of a save, to pass to setup() before load_state().
+static func players_from_state(state: Dictionary) -> Array[Player]:
+	var out: Array[Player] = []
+	for d in state["players"]:
+		out.append(Player.from_state(d))
+	return out
+
+
+## Restore a save into this session, which must be freshly set up on the save's map with players_from_state().
+## Waits until the navigation mesh has the buildings cut out of it.
+func load_state(state: Dictionary) -> void:
+	if int(state.get("version", 0)) != SAVE_VERSION:
+		push_error("GameSession: save version %s is not %d" % [state.get("version"), SAVE_VERSION])
+		return
+	_loading = true
+	rng.seed = state["rng"][0]
+	rng.state = state["rng"][1]
+	for i in mini(oil_fields.size(), state["oil"].size()):
+		oil_fields[i].amount = state["oil"][i][0]
+		oil_fields[i]._phase = state["oil"][i][1]
+	# every entity first (same ids, same order), then their state, so references between them resolve
+	var made := []
+	for d in state["entities"]:
+		made.append(_restore_entity(d))
+	for i in made.size():
+		if made[i]:
+			made[i].load_state(state["entities"][i], self)
+	for d in state["projectiles"]:
+		var p := Projectile.new()
+		p.load_state(d, self)
+		add_child(p)
+		p.reset_physics_interpolation()
+		projectiles.append(p)
+	for d in state["ais"]:
+		var owner := player_by_id(d["player"])
+		if owner:
+			add_ai(owner, d["difficulty"]).load_state(d, self)
+	_pending_free_units.clear()
+	for entry in state["pending_free_units"]:
+		var b := entity(entry[0])
+		if b:
+			_pending_free_units.append([b, entry[1]])
+	SaveCodec.unpack(self, state, SAVE_FIELDS, self)
+	for p in players:
+		p.money_changed.emit(p)
+	if map:
+		await map.set_obstructions(_building_footprints())
+	_loading = false
+
+
+func _restore_entity(d: Dictionary) -> Entity:
+	var is_unit: bool = d["kind"] == "unit"
+	var def := GameData.unit(d["def"]) if is_unit else GameData.building(d["def"])
+	if def.is_empty():
+		push_error("GameSession: unknown %s '%s' in save" % [d["kind"], d["def"]])
+		return null
+	var e: Entity = Unit.new() if is_unit else Building.new()
+	e.setup(def, player_by_id(d["player"]))
+	e.session = self
+	e.map = map
+	if not is_unit:
+		e.is_complete = d["is_complete"]
+		e.build_progress = d["build_progress"]
+	add_child(e)
+	e.transform = d["transform"]
+	_register(e, d["id"], d["alive"])
+	return e
+
+
+func entity(id: int) -> Entity:
+	var e: Entity = _by_id.get(id)
+	return e if is_instance_valid(e) else null
+
+
+func player_by_id(id: int) -> Player:
+	for p in players:
+		if p.id == id:
+			return p
+	return null
+
+
+## Apply a command (see Command) for its player and record it. Entities the player doesn't own, or that are
+## gone, are skipped. Returns what the command's type returns (see Command), or null if it was refused.
+func issue(cmd: Dictionary) -> Variant:
+	var p := player_by_id(int(cmd.get("player", -1)))
+	if p == null or p.defeated or is_over:
+		return null
+	var result: Variant = null
+	match String(cmd.get("type", "")):
+		"order":
+			result = _cmd_order(p, cmd)
+		"rally":
+			var b := _own_building(p, cmd.get("building", 0))
+			if b:
+				b.rally_point = cmd["pos"]
+				result = true
+		"train":
+			var b := _own_building(p, cmd.get("building", 0))
+			result = queue_unit(b, String(cmd.get("unit", ""))) if b else "Not your building"
+		"cancel":
+			var b := _own_building(p, cmd.get("building", 0))
+			result = cancel_unit(b, int(cmd.get("index", -1))) if b else false
+		"place":
+			var builder := entity(int(cmd.get("builder", 0))) as Unit
+			if builder and builder.player == p and builder.is_alive():
+				result = place_building(builder, String(cmd.get("building", "")), cmd["pos"], float(cmd.get("yaw", 0.0)))
+		"sell":
+			var b := _own_building(p, cmd.get("building", 0))
+			result = sell(b) if b else 0
+		_:
+			push_error("GameSession: unknown command '%s'" % cmd.get("type", ""))
+			return null
+	if record_commands:
+		var logged := cmd.duplicate(true)
+		logged["tick"] = tick
+		command_log.append(logged)
+	return result
+
+
+func _own_building(p: Player, id: Variant) -> Building:
+	var b := entity(int(id)) as Building
+	return b if (b and b.player == p and b.is_alive()) else null
+
+
+func _cmd_order(p: Player, cmd: Dictionary) -> bool:
+	var points: Array = cmd.get("points", [])
+	var ids: Array = cmd.get("units", [])
+	var target := entity(int(cmd.get("target", 0)))
+	var type := int(cmd.get("order", Order.Type.NONE)) as Order.Type
+	if type in [Order.Type.ATTACK, Order.Type.REPAIR, Order.Type.BUILD] and target == null:
+		return false
+	var any := false
+	for i in ids.size():
+		var u := entity(int(ids[i])) as Unit
+		if u == null or u.player != p or not u.is_alive():
+			continue
+		var point: Vector3 = Vector3.ZERO
+		if points.size() == ids.size():
+			point = points[i]
+		elif not points.is_empty():
+			point = points[0]
+		u.give_order(Order.make(type, point, target))
+		any = true
+	return any
+
+
 func place_building(builder: Unit, building_id: String, pos: Vector3, yaw := 0.0) -> Building:
 	if builder == null or not builder.is_alive() or not builder.has_ability("build"):
 		return null

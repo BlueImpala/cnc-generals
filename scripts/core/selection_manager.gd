@@ -276,14 +276,13 @@ func selected_builders() -> Array[Unit]:
 
 
 func set_rally_point(b: Building, ground: Vector3) -> void:
-	b.rally_point = ground
+	session.issue(Command.rally(session.local_player, b, ground))
 	_flash(ground, Color(1.0, 1.0, 0.4))
 
 
 func move(units: Array, ground: Vector3, order_type := Order.Type.MOVE) -> void:
 	var points := session.formation_points(units, ground)
-	for i in units.size():
-		units[i].give_order(Order.make(order_type, points[i]))
+	session.issue(Command.order(session.local_player, units, order_type, points))
 	order_issued.emit(order_type, units)
 	_flash(ground, Color(0.3, 1.0, 0.4) if order_type == Order.Type.MOVE else Color(1.0, 0.5, 0.2))
 
@@ -315,9 +314,11 @@ func stop() -> void:
 
 
 func guard() -> void:
-	for u in commandable():
-		u.give_order(Order.make(Order.Type.GUARD, u.global_position))
-	order_issued.emit(Order.Type.GUARD, commandable())
+	var units := commandable()
+	if units.is_empty():
+		return
+	session.issue(Command.order(session.local_player, units, Order.Type.GUARD, units.map(func(u): return u.global_position)))
+	order_issued.emit(Order.Type.GUARD, units)
 
 
 func cancel() -> void:
@@ -330,8 +331,7 @@ func cancel() -> void:
 func _issue(units: Array, type: Order.Type, pos: Vector3, target: Entity = null) -> void:
 	if units.is_empty():
 		return
-	for u in units:
-		u.give_order(Order.make(type, pos, target))
+	session.issue(Command.order_all(session.local_player, units, type, pos, target))
 	order_issued.emit(type, units)
 
 

@@ -195,7 +195,7 @@ func _on_build(id: String) -> void:
 func _on_train(id: String) -> void:
 	var b := selection.selected_building()
 	if b:
-		var problem := session.queue_unit(b, id)
+		var problem: String = session.issue(Command.train(session.local_player, b, id))
 		if problem != "":
 			message.emit(problem)
 		_refresh(false)
@@ -207,14 +207,14 @@ func _on_train_input(event: InputEvent, id: String) -> void:
 		if b:
 			var i := b.queue.rfind(id)
 			if i >= 0:
-				session.cancel_unit(b, i)
+				session.issue(Command.cancel(session.local_player, b, i))
 				_refresh(false)
 
 
 func _on_sell() -> void:
 	var b := selection.selected_building()
 	if b:
-		session.sell(b)
+		session.issue(Command.sell(session.local_player, b))
 
 
 func _on_attack_move() -> void:

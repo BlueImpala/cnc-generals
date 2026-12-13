@@ -1,7 +1,7 @@
 class_name AIPlayer
 extends RefCounted
-## Computer opponent. Plays through the same GameSession calls the human's interface uses (place_building,
-## queue_unit, unit orders) and never gets free money or vision.
+## Computer opponent. Plays through the same commands the human's interface issues (GameSession.issue: place,
+## train, unit orders, rally points) and never gets free money or vision.
 ##
 ##   Base     follows a build order (rebuilding anything lost), keeps power positive, keeps a Builder,
 ##            repairs damaged buildings
@@ -49,6 +49,20 @@ func _init(p_session: GameSession, p_player: Player, p_difficulty := "normal") -
 	_think_timer = float(player.id) * 0.13      # don't think on the same step as other AIs
 
 
+const SAVE_FIELDS := ["waves_sent", "wave_units", "defending", "decisions", "_think_timer", "_home", "_toward", "_staging"]
+
+
+func save_state(s: GameSession) -> Dictionary:
+	var d := SaveCodec.pack(self, SAVE_FIELDS, s)
+	d["player"] = player.id
+	d["difficulty"] = difficulty
+	return d
+
+
+func load_state(d: Dictionary, s: GameSession) -> void:
+	SaveCodec.unpack(self, d, SAVE_FIELDS, s)
+
+
 func tick(delta: float) -> void:
 	_think_timer -= delta
 	if _think_timer > 0.0:
@@ -65,6 +79,21 @@ func tick(delta: float) -> void:
 
 
 # ------------------------------------------------------------------ helpers
+
+# ------------------------------------------------------------------ commands (all changes go through these)
+
+func _order(units: Array, type: Order.Type, pos: Vector3, target: Entity = null) -> void:
+	session.issue(Command.order_all(player, units, type, pos, target))
+
+
+func _train(b: Building, unit_id: String) -> String:
+	var r: Variant = session.issue(Command.train(player, b, unit_id))
+	return r if r is String else "refused"
+
+
+func _place(builder: Unit, building_id: String, pos: Vector3, yaw: float) -> Building:
+	return session.issue(Command.place(player, builder, building_id, pos, yaw))
+
 
 func hq() -> Building:
 	var list := session.buildings_of(player, "hq")
@@ -180,7 +209,7 @@ func _manage_builders() -> void:
 		return
 	var have := _builders().size() + h.queue.count(GameData.faction(player.faction_id)["builder"])
 	if have < settings["builders"]:
-		var problem := session.queue_unit(h, GameData.faction(player.faction_id)["builder"])
+		var problem := _train(h, GameData.faction(player.faction_id)["builder"])
 		if problem == "":
 			_note("train builder")
 
@@ -195,22 +224,22 @@ func _manage_base() -> void:
 	# finish construction sites first (their builder may have died)
 	for b in session.buildings_of(player):
 		if not b.is_complete:
-			idle[0].give_order(Order.make(Order.Type.BUILD, b.global_position, b))
+			_order([idle[0]], Order.Type.BUILD, b.global_position, b)
 			return
 	var id := next_building()
 	if id != "" and session.build_problem(player, id) == "":
 		var spot := _spot_for(id)
-		if spot != Vector3.INF and session.place_building(idle[0], id, spot, _yaw()):
+		if spot != Vector3.INF and _place(idle[0], id, spot, _yaw()):
 			_note("build %s" % id)
 			return
 	# repair
 	for b in session.buildings_of(player, "", true):
 		if b.health < b.max_health * 0.7 and player.money > 300:
-			idle[0].give_order(Order.make(Order.Type.REPAIR, b.global_position, b))
+			_order([idle[0]], Order.Type.REPAIR, b.global_position, b)
 			return
 	# stay out of the way near the HQ
 	if idle[0].global_position.distance_to(_home) > 30.0:
-		idle[0].give_order(Order.make(Order.Type.MOVE, session.map.closest_walkable(_home + _toward * 8.0)))
+		_order([idle[0]], Order.Type.MOVE, session.map.closest_walkable(_home + _toward * 8.0))
 
 
 func _manage_trucks() -> void:
@@ -219,7 +248,7 @@ func _manage_trucks() -> void:
 		if t.order.type == Order.Type.NONE:
 			var f := session.best_oil_field_for(t, t.global_position)
 			if f:
-				t.give_order(Order.make(Order.Type.HARVEST, f.position))
+				_order([t], Order.Type.HARVEST, f.position)
 	var refineries := session.buildings_of(player, "refinery", true)
 	if refineries.is_empty():
 		return
@@ -227,7 +256,7 @@ func _manage_trucks() -> void:
 	for r in refineries:
 		queued += r.queue.size()
 	if trucks.size() + queued < mini(settings["trucks"] * refineries.size(), MAX_TRUCKS):
-		if session.queue_unit(refineries[0], GameData.faction(player.faction_id)["harvester"]) == "":
+		if _train(refineries[0], GameData.faction(player.faction_id)["harvester"]) == "":
 			_note("train truck")
 
 
@@ -259,7 +288,7 @@ func _manage_production() -> void:
 	var reserve := _reserve()
 	var factories := session.buildings_of(player, "production", true)
 	for b in factories:
-		b.rally_point = _staging
+		session.issue(Command.rally(player, b, _staging))
 	# pick the unit the army needs most across all factories, and save up for it rather than
 	# filling up on whatever is cheapest
 	for i in factories.size():
@@ -291,7 +320,7 @@ func _manage_production() -> void:
 					best_b = b
 		if best == "" or player.money - reserve < int(GameData.unit(best).get("cost", 0)):
 			return
-		session.queue_unit(best_b, best)
+		_train(best_b, best)
 
 
 func _enemies_near(p: Vector3, r: float) -> Array[Entity]:
@@ -332,7 +361,7 @@ func _manage_army() -> void:
 			if u in wave_units and u.global_position.distance_to(_home) > BASE_RADIUS * 2.0:
 				continue
 			if u.order.type != Order.Type.ATTACK_MOVE or u.order.target_pos.distance_to(at) > 15.0:
-				u.give_order(Order.make(Order.Type.ATTACK_MOVE, at))
+				_order([u], Order.Type.ATTACK_MOVE, at)
 		if not defending:
 			_note("defend against %d" % intruders.size())
 		defending = true
@@ -341,7 +370,7 @@ func _manage_army() -> void:
 		defending = false
 		for u in units:
 			if not u in wave_units:
-				u.give_order(Order.make(Order.Type.MOVE, _staging))
+				_order([u], Order.Type.MOVE, _staging)
 	# keep the current wave pushing
 	if not wave_units.is_empty():
 		var target := attack_target()
@@ -349,7 +378,7 @@ func _manage_army() -> void:
 			return
 		for u in wave_units:
 			if u.order.type == Order.Type.NONE or u.order.type == Order.Type.MOVE:
-				u.give_order(Order.make(Order.Type.ATTACK_MOVE, target.global_position))
+				_order([u], Order.Type.ATTACK_MOVE, target.global_position)
 		if wave_units.size() >= 3 or units.size() - wave_units.size() < wave_size() / 2:
 			return
 		wave_units.clear()      # wave mostly gone: start gathering the next one
@@ -357,12 +386,12 @@ func _manage_army() -> void:
 	var home_army := units.filter(func(u): return not u in wave_units)
 	for u in home_army:
 		if u.order.type == Order.Type.NONE and u.global_position.distance_to(_staging) > 18.0:
-			u.give_order(Order.make(Order.Type.MOVE, _staging))
+			_order([u], Order.Type.MOVE, _staging)
 	if session.sim_time >= settings["first_wave"] and home_army.size() >= wave_size():
 		var target := attack_target()
 		if target:
 			waves_sent += 1
 			wave_units.assign(home_army)
 			for u in wave_units:
-				u.give_order(Order.make(Order.Type.ATTACK_MOVE, target.global_position))
+				_order([u], Order.Type.ATTACK_MOVE, target.global_position)
 			_note("wave %d: %d units -> %s" % [waves_sent, wave_units.size(), target.def_id])

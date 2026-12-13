@@ -200,6 +200,11 @@ terrain_detail={
 "value": true
 }
 
+[physics]
+
+common/physics_ticks_per_second=30
+common/physics_interpolation=true
+
 [rendering]
 
 renderer/rendering_method="forward_plus"

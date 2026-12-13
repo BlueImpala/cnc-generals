@@ -13,6 +13,7 @@ static var _ring_materials := {}   # relation -> material
 
 var def: Dictionary = {}
 var def_id := ""
+var entity_id := 0         # stable id from the session (commands, saves and the network use it)
 var player: Player
 var health := 1.0
 var max_health := 1.0
@@ -22,6 +23,8 @@ var is_selected := false
 var is_hovered := false
 var model: Node3D
 var last_attacker: Entity
+
+const SAVE_FIELDS := ["health", "max_health", "last_attacker"]
 
 var _ring: MeshInstance3D
 var _bar: MeshInstance3D
@@ -56,6 +59,31 @@ func _ready() -> void:
 
 func _footprint_radius() -> float:
 	return float(def.get("radius", 1.0))
+
+
+## Called by the session when the entity is registered.
+func assign_id(id: int) -> void:
+	entity_id = id
+	name = "%s_%d" % [def_id, id]
+
+
+# ------------------------------------------------------------------ save / load (GameSession.save_state)
+
+func save_state(s: GameSession) -> Dictionary:
+	var d := SaveCodec.pack(self, SAVE_FIELDS, s)
+	d["transform"] = transform       # entities are children of the session, which sits at the origin
+	if model:
+		d["model"] = model.transform
+	return d
+
+
+## Called after every entity of the save exists, so references resolve.
+func load_state(d: Dictionary, s: GameSession) -> void:
+	SaveCodec.unpack(self, d, SAVE_FIELDS, s)
+	transform = d["transform"]
+	if model and d.has("model"):
+		model.transform = d["model"]
+	reset_physics_interpolation()
 
 
 func is_alive() -> bool:

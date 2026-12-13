@@ -29,6 +29,9 @@ var turret: Node3D
 var muzzle: Node3D
 var sold := false
 
+const BUILDING_SAVE_FIELDS := ["is_complete", "build_progress", "queue", "queue_progress", "rally_point", "target", "sold",
+	"_death_timer", "_scan_timer", "_turret_yaw"]
+
 var _death_timer := -1.0
 var _scan_timer := 0.0
 var _turret_yaw := 0.0
@@ -57,6 +60,29 @@ func _ready() -> void:
 				_turret_rest = turret.transform.basis
 	add_to_group("buildings")
 	_update_construction_look()
+
+
+func save_state(s: GameSession) -> Dictionary:
+	var d := super.save_state(s)
+	d.merge(SaveCodec.pack(self, BUILDING_SAVE_FIELDS, s))
+	d["weapons"] = weapons.map(func(w: Weapon): return w.save_state(s))
+	if turret:
+		d["turret"] = turret.transform
+	return d
+
+
+func load_state(d: Dictionary, s: GameSession) -> void:
+	super.load_state(d, s)
+	SaveCodec.unpack(self, d, BUILDING_SAVE_FIELDS, s)
+	for i in mini(weapons.size(), d["weapons"].size()):
+		weapons[i].load_state(d["weapons"][i], s)
+	if turret and d.has("turret"):
+		turret.transform = d["turret"]
+	if _death_timer >= 0.0:
+		_ring.visible = false
+		_bar.visible = false
+	else:
+		_refresh_markers()
 
 
 func cost() -> int:

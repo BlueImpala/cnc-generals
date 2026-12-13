@@ -58,6 +58,10 @@ var turret_yaw := 0.0              # relative to the hull
 var rotor: Node3D
 var tail_rotor: Node3D
 
+const UNIT_SAVE_FIELDS := ["state", "path", "path_index", "goal", "velocity", "current_speed", "target", "turret_yaw",
+	"_repath_timer", "_stuck_timer", "_best_dist", "_repaths", "_guard_pos", "_tilt", "_death_timer", "_settled_pos",
+	"_bob_phase", "_scan_timer", "_anchor", "_retaliating", "_chasing", "_crashed", "_mark_pos", "_repair_money"]
+
 var _turret_rest := Basis.IDENTITY
 var _repath_timer := 0.0
 var _stuck_timer := 0.0
@@ -97,8 +101,6 @@ func setup(p_def: Dictionary, p_player: Player) -> void:
 		_:
 			accel = 7.0
 			mass = 6.0 if def.get("armor", "") == "heavy" else 3.5
-	_bob_phase = float(get_instance_id() % 1000) * 0.37
-	_scan_timer = float(get_instance_id() % 13) / 13.0 * SCAN_INTERVAL   # spread searches over frames
 
 
 func _ready() -> void:
@@ -112,6 +114,42 @@ func _ready() -> void:
 		half_length = _hull_half_length()
 		rotor = ModelUtils.part(model, "Rotor")
 		tail_rotor = ModelUtils.part(model, "TailRotor")
+
+
+func assign_id(id: int) -> void:
+	super.assign_id(id)
+	_bob_phase = float(id % 1000) * 0.37
+	_scan_timer = float(id % 13) / 13.0 * SCAN_INTERVAL   # spread target searches over ticks
+
+
+func save_state(s: GameSession) -> Dictionary:
+	var d := super.save_state(s)
+	d.merge(SaveCodec.pack(self, UNIT_SAVE_FIELDS, s))
+	d["order"] = [order.type, order.target_pos, SaveCodec.encode(order.target, s)]
+	d["weapons"] = weapons.map(func(w: Weapon): return w.save_state(s))
+	if harvester:
+		d["harvester"] = harvester.save_state(s)
+	if turret:
+		d["turret"] = turret.transform
+	return d
+
+
+func load_state(d: Dictionary, s: GameSession) -> void:
+	super.load_state(d, s)
+	SaveCodec.unpack(self, d, UNIT_SAVE_FIELDS, s)
+	var o: Array = d["order"]
+	order = Order.make(o[0], o[1], SaveCodec.decode(o[2], s))
+	for i in mini(weapons.size(), d["weapons"].size()):
+		weapons[i].load_state(d["weapons"][i], s)
+	if harvester and d.has("harvester"):
+		harvester.load_state(d["harvester"], s)
+	if turret and d.has("turret"):
+		turret.transform = d["turret"]
+	if state == State.DEAD:
+		_ring.visible = false
+		_bar.visible = false
+	else:
+		_refresh_markers()
 
 
 func is_unit() -> bool:
@@ -622,7 +660,7 @@ func post_move(delta: float) -> void:
 			var ground := maxf(map.height_at(global_position.x, global_position.z), map.height_at(ahead.x, ahead.z))
 			global_position.y = lerpf(global_position.y, ground + fly_height, 1.0 - exp(-3.0 * delta))
 		if model:
-			model.transform = Transform3D(Basis(_tilt), Vector3(0, sin(Time.get_ticks_msec() / 1000.0 * 1.6 + _bob_phase) * 0.15, 0))
+			model.transform = Transform3D(Basis(_tilt), Vector3(0, sin((session.sim_time if session else 0.0) * 1.6 + _bob_phase) * 0.15, 0))
 		return
 	if map:
 		# Only correct units that were really pushed off walkable ground (the navmesh floats a little

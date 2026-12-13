@@ -52,6 +52,23 @@ func setup(weapon: Weapon, player: Player, from: Vector3, p_target: Entity, poin
 	_build_visual()
 
 
+const SAVE_FIELDS := ["kind", "weapon_id", "damage_type", "damage", "splash", "speed", "owner_player", "shooter", "target",
+	"aim_point", "homing", "done", "_start", "_arc", "_flight_time", "_t"]
+
+
+func save_state(s: GameSession) -> Dictionary:
+	var d := SaveCodec.pack(self, SAVE_FIELDS, s)
+	d["transform"] = transform
+	return d
+
+
+## A shot from a save: call before adding it to the tree.
+func load_state(d: Dictionary, s: GameSession) -> void:
+	SaveCodec.unpack(self, d, SAVE_FIELDS, s)
+	transform = d["transform"]
+	_build_visual()
+
+
 ## Advance the shot. Returns true on the step it lands.
 func tick(delta: float) -> bool:
 	if done:

@@ -35,6 +35,25 @@ func _init(p_id: int, p_name: String, p_faction: String, p_team: int, p_local :=
 	money = int(GameData.rule("economy.starting_money", 5000))
 
 
+const SAVE_FIELDS := ["name", "faction_id", "color", "team", "is_local", "is_ai", "money", "income_total", "spent_total",
+	"units_built", "units_lost", "units_killed", "buildings_built", "buildings_lost", "buildings_destroyed", "defeated"]
+
+
+func save_state() -> Dictionary:
+	var d := {"id": id}
+	for f in SAVE_FIELDS:
+		d[f] = get(f)
+	return d
+
+
+static func from_state(d: Dictionary) -> Player:
+	var p := Player.new(d["id"], d["name"], d["faction_id"], d["team"], d["is_local"])
+	for f in SAVE_FIELDS:
+		if d.has(f):
+			p.set(f, d[f])
+	return p
+
+
 func is_enemy_of(other: Player) -> bool:
 	return other != null and other.team != team
 
