@@ -58,10 +58,10 @@ superweapons. Fog of war comes last, at the user's request.
 | 18 | Vehicle and building animation | A: Look | ⏸ Later (after Phase B) |
 | 19 | Command-driven simulation (fixed tick, ids, save state) | B: Foundation | ✅ Done |
 | 20 | Online multiplayer | B: Foundation | ✅ Done |
-| 21 | New maps, 2–4 players, teams | B: Foundation | ⬜ Next |
-| 22 | Detailed, textured models | C: Look 2 | ⬜ |
-| 23 | Effects overhaul | C: Look 2 | ⬜ |
-| 24 | Settings menu, save/load, replays | D: Polish | ⬜ |
+| 21 | New maps, 2–4 players, teams | B: Foundation | ✅ Done |
+| 22 | Detailed, textured models | C: Look 2 | ⏸ Later (graphics) |
+| 23 | Effects overhaul | C: Look 2 | ⏸ Later (graphics) |
+| 24 | Settings menu, save/load, replays | D: Polish | ⬜ Next |
 | 25 | Real audio and unit voices | D: Polish | ⬜ |
 | 26 | Veterancy and commander powers | E: Depth | ⬜ |
 | 27 | Third faction: Rebels | E: Depth | ⬜ |
@@ -127,8 +127,8 @@ other non-graphics modules come first; Modules 17, 18, 22 and 23 and fine-tuning
 - **Done when:** a desktop host and a web client play a full game over the internet, smooth at 150 ms latency
 
 #### Module 21: New maps, 2–4 players, teams
-- [ ] Three new maps: small 1v1, 4-player free-for-all, 2v2 with a different setting (snow or ruined city)
-- [ ] Skirmish and lobby setup for up to 4 players (human or computer) in teams; AI teammates cooperate
+- [x] Three new maps: small 1v1, 4-player free-for-all, 2v2 with a different setting (snow or ruined city)
+- [x] Skirmish and lobby setup for up to 4 players (human or computer) in teams; AI teammates cooperate
 - **Done when:** a 2v2 computer game plays to a winner on each new map, and online on one of them
 
 ### Phase C: Look, part 2
