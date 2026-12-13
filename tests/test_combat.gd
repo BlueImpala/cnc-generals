@@ -70,7 +70,7 @@ func test_damage_uses_the_damage_chart() -> void:
 	var before := tank.health
 	marine.give_order(Order.make(Order.Type.ATTACK, tank.global_position, tank))
 	_step_until(func(): return tank.health < before, 3.0)
-	var expected := 9.0 * 0.15      # rifle damage x bullet-vs-heavy 15%
+	var expected := 10.0 * 0.15     # rifle damage x bullet-vs-heavy 15%
 	check(absf((before - tank.health) - expected) < 0.01, "one rifle bullet does %.2f to a heavy tank (did %.2f)" % [expected, before - tank.health])
 	var conscript := session.spawn_unit("fd_conscript", enemy, _at(-62, 66))
 	var h0 := conscript.health

@@ -55,7 +55,7 @@ func test_defaults_and_lookups() -> void:
 func test_damage_chart_math() -> void:
 	var db := _fresh_db()
 	check(is_equal_approx(db.multiplier("bullet", "heavy"), 0.15), "bullet vs heavy = 15%")
-	check(is_equal_approx(db.damage_against("al_rifle", "heavy"), 9 * 0.15), "rifle damage vs heavy armor")
+	check(is_equal_approx(db.damage_against("al_rifle", "heavy"), 10 * 0.15), "rifle damage vs heavy armor")
 	check(is_equal_approx(db.damage_against("fd_flamethrower", "infantry"), 9 * 1.6), "fire bonus vs infantry")
 	# rocket barrage: 6 rockets x 30 dmg every 7 s vs light armor
 	check(is_equal_approx(db.weapon_dps("al_rocket_barrage", "light"), 30.0 * 6.0 / 7.0), "burst counted in dps")

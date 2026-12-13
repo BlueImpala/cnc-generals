@@ -352,6 +352,35 @@ other non-graphics modules come first; Modules 17, 18, 22 and 23 and fine-tuning
     airstrike on its way and loading again lands the same bombs. New `veterans` sandbox option (ranked squads,
     5 points, an HQ) for screenshots.
   8 new tests (154 total, all passing).
+- **Control fixes (after playtesting).** Hold the right mouse button and drag to move the map (a quick right
+  click still gives orders, now on release). While placing a building, hold the left button and drag to turn
+  it toward the mouse (15° steps), let go to place; R still turns it 90°. A hint lists the placement controls.
+  1 new test (155 total).
+- **Module 27 done.** Third faction: the **Rebels** (`data/factions/rebels.json`, prefix `rb_`): Worker Truck,
+  Scavenger Truck, Militia, RPG Team, Hijacker, Technical, Quad Cannon; Hideout, Training Camp, Oil Pit, Arms
+  Dealer, Tunnel Network, Rocket Nest, Black Market. Models in `tools/blender/models_rebels.py` (pickups, mud
+  brick, tin roofs, head-wrapped infantry); 86 new voice lines (7 units, a Rebel announcer, 2 new alerts).
+  - **No power:** no Rebel building uses power; the HUD hides the power bar for them.
+  - **Hijacker:** right click an enemy ground vehicle; it takes it over with its health and rank (new
+    `hijack` order; "Vehicle hijacked" / "Vehicle stolen" alerts; counts as a kill and a loss).
+  - **Tunnel Network:** right click an own Tunnel to go in (new `enter` order); up to 10 units in the whole
+    network, healing 5%/s; Unload [U] on any Tunnel brings everyone out there (new `unload` command, so it works
+    online, in saves and replays). Losing the last Tunnel loses everyone inside.
+  - **Black Market:** $5 a second (new building field `income`).
+  - **AI:** plays the Rebels (no power checks without Power Plants, builds the Black Market and Tunnels, keeps
+    Hijackers that go after enemy vehicles near them; it doesn't use tunnels to move troops yet). For all
+    factions it now favours units that hurt the enemy's army most (by the damage chart), and factions with
+    cheap units attack in bigger waves (scaled by average unit cost).
+  - **Bug found and fixed:** rockets fly to a point and only hurt through splash, so a rocket weapon without
+    splash never did damage. The RPG and Rocket Nest now fire missiles, and the data checker refuses rockets and
+    artillery shells without splash.
+  - **Balance:** new `tools/balance.sh` plays Normal-vs-Normal computer games for every pairing on all four
+    maps, both sides, several seeds. Changes on the way: RPG 40 damage / 3 s, Black Market $5/s, Marine rifle
+    9→10 damage, Hunter Tank $850→800, the computer keeps 1 Hijacker on Normal. Final run, 32 games per
+    pairing: Alliance 19–13 Federation, Rebels 17–15 Alliance, Rebels 19–13 Federation; every faction wins at
+    least 40% (lowest 40.6%). 8 of the 96 games hit the 40-minute limit and were scored on kills. The results
+    swing several games between runs, so this needs another look after playtesting.
+  5 new tests (160 total, all passing); the balance test now plays all three pairings.
 
 ---
 

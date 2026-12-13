@@ -134,7 +134,7 @@ func test_veterans_hit_harder_and_take_less() -> void:
 	var before := target.health
 	vet.give_order(Order.make(Order.Type.ATTACK, target.global_position, target))
 	_step_until(func(): return target.health < before, 3.0)
-	var expected := 9.0 * 0.15 * Unit.vet_value("damage", 2)
+	var expected := 10.0 * 0.15 * Unit.vet_value("damage", 2)
 	check(absf((before - target.health) - expected) < 0.01, "an Elite rifle bullet does %.2f (did %.2f)" % [expected, before - target.health])
 	var h := vet.health
 	vet.take_damage(10.0)
