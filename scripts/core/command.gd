@@ -55,6 +55,11 @@ static func power(player: Player, power_id: String, pos := Vector3.ZERO) -> Dict
 	return {"type": "power", "player": player.id, "power": power_id, "pos": pos}
 
 
+## Fire a charged superweapon at a point (Module 28).
+static func superweapon(player: Player, building: Building, pos: Vector3) -> Dictionary:
+	return {"type": "superweapon", "player": player.id, "building": building.entity_id, "pos": pos}
+
+
 ## Everyone in the player's tunnel network comes out at this tunnel (Module 27).
 static func unload(player: Player, building: Building) -> Dictionary:
 	return {"type": "unload", "player": player.id, "building": building.entity_id}

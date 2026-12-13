@@ -342,15 +342,30 @@ func begin_power(id: String) -> void:
 		m.albedo_color = Color(1.0, 0.75, 0.25)
 		_power_ring.material_override = m
 		add_child(_power_ring)
-	_power_ring.mesh = Entity._ring_mesh(maxf(float(GameData.power(id).get("radius", 5.0)), 1.0))
+	var radius := float(GameData.power(id).get("radius", 5.0))
+	var sw := _aimed_superweapon(id)
+	if sw:
+		radius = float(session.superweapon_of(sw).get("radius", 10.0))
+	_power_ring.mesh = Entity._ring_mesh(maxf(radius, 1.0))
 	_power_ring.visible = false
+
+
+## Aim one of our superweapons (Module 28): like a power, with the id "sw:<entity id>".
+func begin_superweapon(b: Building) -> void:
+	begin_power("sw:%d" % b.entity_id)
+
+
+func _aimed_superweapon(id: String) -> Building:
+	return session.entity(int(id.get_slice(":", 1))) as Building if id.begins_with("sw:") else null
 
 
 ## Use the power being aimed at a ground point. Returns "" or the problem.
 func use_power_at(ground: Vector3) -> String:
 	var id := power_id
 	_end_power()
-	var r: Variant = session.issue(Command.power(session.local_player, id, ground))
+	var sw := _aimed_superweapon(id)
+	var r: Variant = session.issue(Command.superweapon(session.local_player, sw, ground) if sw \
+		else Command.power(session.local_player, id, ground))
 	var problem: String = r if r is String else "Not available"
 	power_result.emit(id, problem)
 	return problem

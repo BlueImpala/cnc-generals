@@ -167,9 +167,9 @@ other non-graphics modules come first; Modules 17, 18, 22 and 23 and fine-tuning
 - [x] Cheap, fast ambush faction: technicals, RPG teams, a hijacker, tunnels; 7 units and 6–7 buildings
 - **Done when:** each faction wins at least 40% of computer-vs-computer games against each other faction
 
-#### Module 28: Superweapons
-- [ ] One late-game superweapon per faction, with a countdown everyone sees and alerts
-- **Done when:** firing one changes the game but doesn't instantly decide it
+#### Module 28: Superweapons ✅
+- [x] One late-game superweapon per faction, with a countdown everyone sees and alerts
+- **Done when:** firing one changes the game but doesn't instantly decide it ✔
 
 ### Phase F: Campaign
 
@@ -455,6 +455,18 @@ other non-graphics modules come first; Modules 17, 18, 22 and 23 and fine-tuning
     victory) replays to the same tick, winner, final checksum and every command; a tampered replay is flagged
     at the first check; a game saved in the real game scene loads to the identical state with its computer
     player, camera and replay.
+- **Module 28: superweapons.** Alliance Orbital Uplink (Orbital Strike), Federation Missile Silo (Tactical
+  Missile) and Rebel Scud Battery (Scud Storm): $3500–4000, unique, late in the tech tree, new models. Each
+  charges 5½–6 min (paused while low on power), then fires at any point through a new `superweapon`
+  command, from the Commander panel (aimed like a power). The strike lands 6–8 s later through the airstrike
+  code (now taking a spec, with vertical and steep-arc drops) under a blinking target ring every player
+  sees. Everyone sees every superweapon's countdown (top right) and gets alerts: detected, ready, enemy
+  ready, launched (new announcer lines, Kokoro TTS as in Module 25). The charge is saved and sent to network
+  clients; the save version is now 2. Computer players build one at the end of their build order and fire
+  it at the richest enemy group. Checked on a Rebel base (the weakest HQ): each strike kills 6–7 of 10 units
+  under it and wipes out 46–55% of the base's value there, and the HQ is left at 40–70%, so the game goes
+  on. `-- sandbox superweapon` for screenshots (`docs/screenshots/module28_strike.png`,
+  `module28_buildings.png`). 5 new tests (192 total, all passing).
 
 ---
 

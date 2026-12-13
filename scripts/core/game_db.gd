@@ -15,7 +15,7 @@ const UNIT_CATEGORIES := ["infantry", "vehicle", "aircraft"]
 const MOVEMENTS := ["foot", "wheels", "tracks", "air"]
 const ABILITIES := ["build", "repair", "harvest", "hijack"]
 const POWER_EFFECTS := ["spot", "repair", "money", "bombard"]
-const BUILDING_ROLES := ["hq", "power", "production", "refinery", "defense", "support"]
+const BUILDING_ROLES := ["hq", "power", "production", "refinery", "defense", "support", "superweapon"]
 
 const WEAPON_DEFAULTS := {"min_range": 0.0, "splash": 0.0, "burst": 1, "burst_delay": 0.0, "projectile_speed": 0.0,
 	"animation": "fire"}
@@ -379,6 +379,17 @@ func _validate() -> void:
 		var free: String = b.get("free_unit", "")
 		if free != "" and (not units.has(free) or unit(free)["faction"] != b["faction"]):
 			_error(where + ": free_unit '%s' must be one of its faction's units" % free)
+		var sw: Dictionary = b.get("superweapon", {})
+		if not sw.is_empty():
+			for k in ["name", "charge", "radius", "delay", "bombs", "weapon"]:
+				if not sw.has(k):
+					_error(where + ": superweapon needs '%s'" % k)
+			if not weapons.has(sw.get("weapon", "")):
+				_error(where + ": superweapon weapon '%s' doesn't exist" % sw.get("weapon", ""))
+			if not b.get("unique", false):
+				_error(where + ": a superweapon building must be unique")
+		elif b.get("role") == "superweapon":
+			_error(where + ": superweapon buildings need a superweapon")
 		if not b.get("tunnel", false) is bool:
 			_error(where + ": tunnel must be true or false")
 		if not (b.get("income", 0) is int or b.get("income", 0) is float) or float(b.get("income", 0)) < 0:

@@ -545,6 +545,11 @@
 "Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0"
 ],
 [
+"voice/announcer_alliance_enemy_superweapon_ready.ogg",
+"\"Warning. Enemy superweapon is ready.\" (voice af_sarah)",
+"Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0"
+],
+[
 "voice/announcer_alliance_insufficient_funds.ogg",
 "\"Insufficient funds.\" (voice af_sarah)",
 "Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0"
@@ -557,6 +562,21 @@
 [
 "voice/announcer_alliance_player_defeated.ogg",
 "\"A player has been defeated.\" (voice af_sarah)",
+"Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0"
+],
+[
+"voice/announcer_alliance_superweapon_detected.ogg",
+"\"Warning. Enemy superweapon detected.\" (voice af_sarah)",
+"Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0"
+],
+[
+"voice/announcer_alliance_superweapon_launch.ogg",
+"\"Warning. Enemy superweapon launched.\" (voice af_sarah)",
+"Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0"
+],
+[
+"voice/announcer_alliance_superweapon_ready.ogg",
+"\"Superweapon ready.\" (voice af_sarah)",
 "Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0"
 ],
 [
@@ -640,6 +660,11 @@
 "Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0"
 ],
 [
+"voice/announcer_federation_enemy_superweapon_ready.ogg",
+"\"Warning. Enemy superweapon is ready.\" (voice bf_isabella)",
+"Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0"
+],
+[
 "voice/announcer_federation_insufficient_funds.ogg",
 "\"Insufficient funds.\" (voice bf_isabella)",
 "Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0"
@@ -652,6 +677,21 @@
 [
 "voice/announcer_federation_player_defeated.ogg",
 "\"A player has been defeated.\" (voice bf_isabella)",
+"Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0"
+],
+[
+"voice/announcer_federation_superweapon_detected.ogg",
+"\"Warning. Enemy superweapon detected.\" (voice bf_isabella)",
+"Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0"
+],
+[
+"voice/announcer_federation_superweapon_launch.ogg",
+"\"Warning. Enemy superweapon launched.\" (voice bf_isabella)",
+"Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0"
+],
+[
+"voice/announcer_federation_superweapon_ready.ogg",
+"\"Superweapon ready.\" (voice bf_isabella)",
 "Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0"
 ],
 [
@@ -735,6 +775,11 @@
 "Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0"
 ],
 [
+"voice/announcer_rebels_enemy_superweapon_ready.ogg",
+"\"Warning. Enemy superweapon is ready.\" (voice af_nicole)",
+"Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0"
+],
+[
 "voice/announcer_rebels_insufficient_funds.ogg",
 "\"Insufficient funds.\" (voice af_nicole)",
 "Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0"
@@ -747,6 +792,21 @@
 [
 "voice/announcer_rebels_player_defeated.ogg",
 "\"A player has been defeated.\" (voice af_nicole)",
+"Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0"
+],
+[
+"voice/announcer_rebels_superweapon_detected.ogg",
+"\"Warning. Enemy superweapon detected.\" (voice af_nicole)",
+"Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0"
+],
+[
+"voice/announcer_rebels_superweapon_launch.ogg",
+"\"Warning. Enemy superweapon launched.\" (voice af_nicole)",
+"Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0"
+],
+[
+"voice/announcer_rebels_superweapon_ready.ogg",
+"\"Superweapon ready.\" (voice af_nicole)",
 "Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0"
 ],
 [

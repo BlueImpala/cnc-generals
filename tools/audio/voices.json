@@ -47,6 +47,10 @@
 		"airstrike_inbound":     "Airstrike inbound.",
 		"enemy_airstrike":       "Warning. Enemy airstrike incoming.",
 		"vehicle_hijacked":      "Vehicle hijacked.",
-		"vehicle_stolen":        "Warning. One of our vehicles was stolen."
+		"vehicle_stolen":        "Warning. One of our vehicles was stolen.",
+		"superweapon_detected":  "Warning. Enemy superweapon detected.",
+		"superweapon_ready":     "Superweapon ready.",
+		"enemy_superweapon_ready": "Warning. Enemy superweapon is ready.",
+		"superweapon_launch":    "Warning. Enemy superweapon launched."
 	}
 }

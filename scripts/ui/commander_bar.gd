@@ -13,6 +13,8 @@ var selection: SelectionManager
 var points_label: Label
 var next_bar: ProgressBar
 var power_buttons := {}               # power id -> Button
+var sw_buttons := {}                  # our superweapon building -> Button (Module 28)
+var _box: VBoxContainer
 
 var _timer := 0.0
 
@@ -24,6 +26,7 @@ func setup(p_session: GameSession, p_selection: SelectionManager) -> void:
 	custom_minimum_size = Vector2(190, 0)
 	var box := VBoxContainer.new()
 	add_child(box)
+	_box = box
 	var title := Label.new()
 	title.text = "Commander"
 	title.add_theme_font_size_override("font_size", 15)
@@ -71,6 +74,42 @@ func refresh() -> void:
 		var problem := session.power_problem(me, id)
 		b.disabled = problem != ""
 		b.modulate = Color(1.0, 0.85, 0.4) if selection.mode == SelectionManager.Mode.POWER and selection.power_id == id else Color.WHITE
+	_refresh_superweapons()
+
+
+## A button per superweapon we own, with its countdown; ready ones are aimed like a power.
+func _refresh_superweapons() -> void:
+	var mine := session.superweapons().filter(func(b): return b.player == session.local_player)
+	for b in sw_buttons.keys():
+		if not b in mine:
+			sw_buttons[b].queue_free()
+			sw_buttons.erase(b)
+	for b in mine:
+		if not sw_buttons.has(b):
+			var btn := Button.new()
+			btn.name = "Superweapon%d" % b.entity_id
+			btn.focus_mode = Control.FOCUS_NONE
+			btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			btn.tooltip_text = session.superweapon_of(b).get("description", "")
+			btn.pressed.connect(fire.bind(b))
+			_box.add_child(btn)
+			sw_buttons[b] = btn
+		var btn: Button = sw_buttons[b]
+		var left := session.superweapon_time_left(b)
+		var name: String = session.superweapon_of(b)["name"]
+		btn.text = "%s  READY" % name if left <= 0.0 else "%s  %d:%02d" % [name, int(ceil(left)) / 60, int(ceil(left)) % 60]
+		btn.disabled = left > 0.0
+		var aiming := selection.mode == SelectionManager.Mode.POWER and selection.power_id == "sw:%d" % b.entity_id
+		btn.modulate = Color(1.0, 0.85, 0.4) if aiming else (Color(1.0, 0.5, 0.4) if left <= 0.0 else Color.WHITE)
+
+
+func fire(b: Building) -> void:
+	var problem := session.superweapon_problem(b)
+	if problem != "":
+		message.emit(problem)
+		return
+	selection.begin_superweapon(b)
+	refresh()
 
 
 ## Use a power: at once, or by picking a point on the map.

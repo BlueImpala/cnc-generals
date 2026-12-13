@@ -27,6 +27,8 @@ signal stepped(tick: int)                    # after every simulation step (NetS
 ## Replays (Module 24): the replay reached a sync check that doesn't match the recorded game.
 signal replay_desynced(tick: int)
 signal replay_finished
+## Superweapons (Module 28): one was fired (the strike lands `delay` seconds later).
+signal superweapon_fired(player: Player, building: Building, pos: Vector3)
 
 const ALERT_TEXT := {
 	"base_attacked": "Our base is under attack", "units_attacked": "Our units are under attack",
@@ -34,12 +36,14 @@ const ALERT_TEXT := {
 	"building_lost": "Building lost", "unit_lost": "Unit lost",
 	"unit_promoted": "Unit promoted", "command_point": "Command point earned",
 	"airstrike_inbound": "Airstrike inbound", "enemy_airstrike": "Enemy airstrike incoming",
+	"superweapon_detected": "Enemy superweapon detected", "superweapon_ready": "Superweapon ready",
+	"enemy_superweapon_ready": "Warning: enemy superweapon ready", "superweapon_launch": "Enemy superweapon launched",
 }
 const ALERT_COOLDOWN := {"base_attacked": 15.0, "units_attacked": 20.0, "unit_lost": 10.0, "unit_promoted": 6.0}
 
 const TICK_RATE := 30                # simulation steps per second (physics ticks per second match it)
 const TICK := 1.0 / TICK_RATE
-const SAVE_VERSION := 1
+const SAVE_VERSION := 2               # 2: superweapon charge (Module 28)
 const SAVE_FIELDS := ["tick", "sim_time", "_next_id", "_alert_times", "_low_power", "_power_check", "_defeat_check", "is_over",
 	"check_victory", "winner_team", "_obstructions_dirty", "_commander_check", "_strikes", "_rebel_check"]
 const REPLAY_VERSION := 1
@@ -200,6 +204,11 @@ func building_completed(b: Building) -> void:
 	b.is_complete = true
 	b.build_progress = 1.0
 	b.completed.emit(b)
+	if not superweapon_of(b).is_empty():
+		b.sw_charge = 0.0
+		for other in players:
+			if other.is_enemy_of(b.player):
+				send_alert(other, "superweapon_detected", b.global_position)
 	var free_unit: String = b.def.get("free_unit", "")
 	if free_unit != "":
 		if _obstructions_dirty:
@@ -357,6 +366,7 @@ func step(delta: float) -> void:
 	_check_power_alerts(delta)
 	_check_rebels(delta)
 	_check_commander(delta)
+	_check_superweapons(delta)
 	_check_strikes()
 	_check_defeat(delta)
 	for u in dying.duplicate():
@@ -566,7 +576,7 @@ func _impact_effects(p: Projectile) -> void:
 			effects.spark(point)
 			effects.scorch(point, 1.2)
 		"shell":
-			effects.explosion(point, 1.5 if not p.homing else 0.8)
+			effects.explosion(point, (1.5 if not p.homing else 0.8) * maxf(p.splash / 5.0, 1.0))
 		"rocket":
 			effects.explosion(point, 0.9)
 		"missile":
@@ -763,6 +773,8 @@ func build_problem(p: Player, building_id: String) -> String:
 	var d := GameData.building(building_id)
 	if d.is_empty() or d.get("faction", "") != p.faction_id:
 		return "Not available"
+	if d.get("unique", false) and buildings_of(p).any(func(b): return b.def_id == building_id):
+		return "Only one allowed"
 	var missing := missing_requirements(p, d)
 	if not missing.is_empty():
 		return "Needs " + names_of(missing)
@@ -969,7 +981,7 @@ func _check_strikes() -> void:
 			continue
 		_strikes.erase(s)
 		var p := player_by_id(int(s["player"]))
-		var d := GameData.power(String(s["power"]))
+		var d: Dictionary = s["spec"] if s.has("spec") else GameData.power(String(s.get("power", "")))
 		if p == null or d.is_empty():
 			continue
 		var w := Weapon.new(String(d["weapon"]))
@@ -988,6 +1000,11 @@ func _check_strikes() -> void:
 			if map:
 				point.y = map.height_at(point.x, point.z)
 			var from := point - dir * (20.0 + i * 2.5) + Vector3(0, 35.0 + i * 1.5, 0)
+			match String(d.get("drop", "")):
+				"vertical":      # from straight above, one after another
+					from = point - dir * 3.0 + Vector3(0, 70.0 + i * 9.0, 0)
+				"arc":           # rockets coming in steeply from the launcher's side
+					from = point - dir * (30.0 + i * 3.0) + Vector3(0, 45.0 + i * 4.0, 0)
 			var shot := Projectile.new()
 			shot.setup(w, p, from, null, point, map)
 			add_child(shot)
@@ -996,6 +1013,90 @@ func _check_strikes() -> void:
 			if record_events:
 				events.append(["shot", w.id, 0, 0, from, point, Vector2.ZERO, p.id])
 			shot_fired.emit(w, from)
+
+
+# ------------------------------------------------------------------ superweapons (Module 28)
+# A superweapon building ("superweapon" in its definition) charges while it stands complete (and its owner
+# has power), then its owner can fire it at any point: after `delay` seconds `bombs` warheads of `weapon`
+# land spread over `radius`. Everyone gets alerts when one is finished, ready and fired, and the HUD shows
+# every superweapon's countdown to every player.
+
+func superweapon_of(b: Entity) -> Dictionary:
+	return b.def.get("superweapon", {}) if b is Building else {}
+
+
+## Every finished superweapon in the game (anyone's), in a fixed order.
+func superweapons() -> Array[Building]:
+	var out: Array[Building] = []
+	for e in entities:
+		if e is Building and e.is_complete and e.is_alive() and not superweapon_of(e).is_empty():
+			out.append(e)
+	return out
+
+
+## Seconds until a superweapon is ready (0 = ready).
+func superweapon_time_left(b: Building) -> float:
+	return maxf(float(superweapon_of(b).get("charge", 0.0)) - b.sw_charge, 0.0)
+
+
+## Why this superweapon can't fire now ("" = it can).
+func superweapon_problem(b: Building) -> String:
+	if b == null or not b.is_alive() or superweapon_of(b).is_empty():
+		return "Not available"
+	if not b.is_complete:
+		return "Under construction"
+	var left := superweapon_time_left(b)
+	if left > 0.0:
+		return "Ready in %d:%02d" % [int(ceil(left)) / 60, int(ceil(left)) % 60]
+	return ""
+
+
+func _check_superweapons(delta: float) -> void:
+	for e in entities:
+		if not (e is Building) or not e.is_complete or not e.is_alive():
+			continue
+		var sw := superweapon_of(e)
+		if sw.is_empty():
+			continue
+		var charge := float(sw["charge"])
+		if e.sw_charge >= charge or is_low_power(e.player):
+			continue          # ready (or out of power: the countdown waits)
+		e.sw_charge = minf(e.sw_charge + delta, charge)
+		if e.sw_charge >= charge:
+			send_alert(e.player, "superweapon_ready", e.global_position)
+			for other in players:
+				if other.is_enemy_of(e.player):
+					send_alert(other, "enemy_superweapon_ready", e.global_position)
+
+
+## Fire a ready superweapon at `pos`. Returns "" or the problem.
+func fire_superweapon(b: Building, pos: Vector3) -> String:
+	var problem := superweapon_problem(b)
+	if problem != "":
+		return problem
+	var sw := superweapon_of(b)
+	if map:
+		pos.y = map.height_at(pos.x, pos.z)
+	b.sw_charge = 0.0
+	b.player.powers_used += 1
+	var dir := Vector3(pos.x - b.global_position.x, 0, pos.z - b.global_position.z)
+	dir = dir.normalized() if dir.length() > 1.0 else Vector3.FORWARD
+	_strikes.append({"at": sim_time + float(sw["delay"]), "player": b.player.id, "spec": sw.duplicate(true), "pos": pos, "dir": dir})
+	for other in players:
+		if other.is_enemy_of(b.player):
+			send_alert(other, "superweapon_launch", pos)
+	if record_events:
+		events.append(["superweapon", b.player.id, b.entity_id, pos, float(sw["radius"]), float(sw["delay"])])
+	_superweapon_effects(pos, float(sw["radius"]), float(sw["delay"]))
+	superweapon_fired.emit(b.player, b, pos)
+	return ""
+
+
+## The target marker everyone sees until the strike lands (here and on network clients).
+func _superweapon_effects(pos: Vector3, radius: float, delay: float) -> void:
+	if effects:
+		effects.pulse(pos, radius, Color(1.0, 0.2, 0.15))
+		effects.marker(pos, radius, delay, Color(1.0, 0.25, 0.15))
 
 
 # ------------------------------------------------------------------ save / load
@@ -1488,6 +1589,12 @@ func _apply_event(ev: Array) -> void:
 				alert.emit(p, ev[2], ALERT_TEXT.get(ev[2], ev[2]), ev[3])
 		"power":
 			_power_effects(ev[2], ev[3])
+		"superweapon":
+			_superweapon_effects(ev[3], float(ev[4]), float(ev[5]))
+			var b := entity(ev[2]) as Building
+			var p := player_by_id(ev[1])
+			if b and p:
+				superweapon_fired.emit(p, b, ev[3])
 		"defeated":
 			var p := player_by_id(ev[1])
 			if p:
@@ -1605,6 +1712,9 @@ func issue(cmd: Dictionary) -> Variant:
 		"unload":
 			var b := _own_building(p, cmd.get("building", 0))
 			result = unload_tunnel(b).size() if b else 0
+		"superweapon":
+			var b := _own_building(p, cmd.get("building", 0))
+			result = fire_superweapon(b, cmd.get("pos", Vector3.ZERO)) if b else "Not your building"
 		_:
 			push_error("GameSession: unknown command '%s'" % cmd.get("type", ""))
 			return null

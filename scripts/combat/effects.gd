@@ -119,6 +119,29 @@ func pulse(pos: Vector3, radius: float, color: Color) -> void:
 	tw.tween_callback(ring.queue_free)
 
 
+## A blinking target ring that stays for `seconds` (where a superweapon will land; Module 28).
+func marker(pos: Vector3, radius: float, seconds: float, color: Color) -> void:
+	if not enabled:
+		return
+	spawned += 1
+	var ring := MeshInstance3D.new()
+	ring.name = "TargetMarker"
+	ring.mesh = Entity._ring_mesh(maxf(radius, 1.0))
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.albedo_color = color
+	ring.material_override = m
+	add_child(ring)
+	ring.global_position = pos + Vector3(0, 0.35, 0)
+	var tw := ring.create_tween().set_loops(maxi(int(seconds / 0.5), 1))
+	tw.tween_property(m, "albedo_color:a", 0.25, 0.25)
+	tw.tween_property(m, "albedo_color:a", 1.0, 0.25)
+	get_tree().create_timer(seconds, false).timeout.connect(ring.queue_free)
+
+
 ## Scorched ground (flame hits, burning buildings): a ground mark only. `radius` in metres.
 func scorch(pos: Vector3, radius := 1.5, strength := 0.8) -> void:
 	if enabled and marks:

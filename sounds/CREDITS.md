@@ -124,9 +124,13 @@ No attribution is required; the authors are listed because it is kind. Built by 
 | `voice/announcer_alliance_construction_complete.ogg` | "Construction complete." (voice af_sarah) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
 | `voice/announcer_alliance_defeat.ogg` | "Mission failed." (voice af_sarah) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
 | `voice/announcer_alliance_enemy_airstrike.ogg` | "Warning. Enemy airstrike incoming." (voice af_sarah) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/announcer_alliance_enemy_superweapon_ready.ogg` | "Warning. Enemy superweapon is ready." (voice af_sarah) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
 | `voice/announcer_alliance_insufficient_funds.ogg` | "Insufficient funds." (voice af_sarah) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
 | `voice/announcer_alliance_low_power.ogg` | "Low power." (voice af_sarah) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
 | `voice/announcer_alliance_player_defeated.ogg` | "A player has been defeated." (voice af_sarah) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/announcer_alliance_superweapon_detected.ogg` | "Warning. Enemy superweapon detected." (voice af_sarah) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/announcer_alliance_superweapon_launch.ogg` | "Warning. Enemy superweapon launched." (voice af_sarah) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/announcer_alliance_superweapon_ready.ogg` | "Superweapon ready." (voice af_sarah) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
 | `voice/announcer_alliance_training.ogg` | "Training." (voice af_sarah) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
 | `voice/announcer_alliance_unit_lost.ogg` | "Unit lost." (voice af_sarah) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
 | `voice/announcer_alliance_unit_promoted.ogg` | "Unit promoted." (voice af_sarah) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
@@ -143,9 +147,13 @@ No attribution is required; the authors are listed because it is kind. Built by 
 | `voice/announcer_federation_construction_complete.ogg` | "Construction complete." (voice bf_isabella) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
 | `voice/announcer_federation_defeat.ogg` | "Mission failed." (voice bf_isabella) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
 | `voice/announcer_federation_enemy_airstrike.ogg` | "Warning. Enemy airstrike incoming." (voice bf_isabella) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/announcer_federation_enemy_superweapon_ready.ogg` | "Warning. Enemy superweapon is ready." (voice bf_isabella) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
 | `voice/announcer_federation_insufficient_funds.ogg` | "Insufficient funds." (voice bf_isabella) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
 | `voice/announcer_federation_low_power.ogg` | "Low power." (voice bf_isabella) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
 | `voice/announcer_federation_player_defeated.ogg` | "A player has been defeated." (voice bf_isabella) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/announcer_federation_superweapon_detected.ogg` | "Warning. Enemy superweapon detected." (voice bf_isabella) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/announcer_federation_superweapon_launch.ogg` | "Warning. Enemy superweapon launched." (voice bf_isabella) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/announcer_federation_superweapon_ready.ogg` | "Superweapon ready." (voice bf_isabella) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
 | `voice/announcer_federation_training.ogg` | "Training." (voice bf_isabella) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
 | `voice/announcer_federation_unit_lost.ogg` | "Unit lost." (voice bf_isabella) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
 | `voice/announcer_federation_unit_promoted.ogg` | "Unit promoted." (voice bf_isabella) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
@@ -162,9 +170,13 @@ No attribution is required; the authors are listed because it is kind. Built by 
 | `voice/announcer_rebels_construction_complete.ogg` | "Construction complete." (voice af_nicole) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
 | `voice/announcer_rebels_defeat.ogg` | "Mission failed." (voice af_nicole) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
 | `voice/announcer_rebels_enemy_airstrike.ogg` | "Warning. Enemy airstrike incoming." (voice af_nicole) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/announcer_rebels_enemy_superweapon_ready.ogg` | "Warning. Enemy superweapon is ready." (voice af_nicole) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
 | `voice/announcer_rebels_insufficient_funds.ogg` | "Insufficient funds." (voice af_nicole) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
 | `voice/announcer_rebels_low_power.ogg` | "Low power." (voice af_nicole) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
 | `voice/announcer_rebels_player_defeated.ogg` | "A player has been defeated." (voice af_nicole) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/announcer_rebels_superweapon_detected.ogg` | "Warning. Enemy superweapon detected." (voice af_nicole) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/announcer_rebels_superweapon_launch.ogg` | "Warning. Enemy superweapon launched." (voice af_nicole) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
+| `voice/announcer_rebels_superweapon_ready.ogg` | "Superweapon ready." (voice af_nicole) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
 | `voice/announcer_rebels_training.ogg` | "Training." (voice af_nicole) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
 | `voice/announcer_rebels_unit_lost.ogg` | "Unit lost." (voice af_nicole) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |
 | `voice/announcer_rebels_unit_promoted.ogg` | "Unit promoted." (voice af_nicole) | Generated for this game with Kokoro TTS (Apache-2.0); CC0 1.0 |

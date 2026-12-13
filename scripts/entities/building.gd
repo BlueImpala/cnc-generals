@@ -34,12 +34,13 @@ var scaffold: MeshInstance3D       # while under construction
 var _door_hold := 0.0              # seconds the door stays open after a unit came out
 
 const BUILDING_SAVE_FIELDS := ["is_complete", "build_progress", "queue", "queue_progress", "rally_point", "target", "sold",
-	"_death_timer", "_scan_timer", "_turret_yaw"]
+	"_death_timer", "_scan_timer", "_turret_yaw", "sw_charge"]
 
 const BUILDING_NET_FIELDS := ["is_complete", "build_progress", "queue", "queue_progress", "rally_point", "target", "sold",
-	"_turret_yaw"]
+	"_turret_yaw", "sw_charge"]
 
 var _death_timer := -1.0
+var sw_charge := 0.0               # superweapons (Module 28): seconds charged since built or last fired
 var _scan_timer := 0.0
 var _turret_yaw := 0.0
 var _turret_rest := Basis.IDENTITY

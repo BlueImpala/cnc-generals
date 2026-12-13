@@ -5,6 +5,7 @@ extends Node
 ##   battle              (with sandbox) both squads start close to the middle and attack-move at each other
 ##   army                (with sandbox) three times as many Alliance units, starting in the base
 ##   veterans            (with sandbox) units get ranks 0-3 and you get 5 command points and an HQ (Module 26)
+##   superweapon         (with sandbox) both sides get their superweapon, ready; yours fires at the enemy squad
 ##   select_all          (with sandbox) start with your squad selected and heading toward the enemy
 ##   base                start with a built Alliance base, a building going up and the Builder placing a turret
 ##   damaged             (with base) base buildings at the three damage stages (Module 18 screenshots)
@@ -391,6 +392,8 @@ func _spawn_sandbox() -> void:
 		if session.buildings_of(session.players[0], "hq").is_empty():
 			session.spawn_building(GameData.faction(session.players[0].faction_id)["start_buildings"][0], session.players[0],
 				starts[0] - toward0 * 8.0, atan2(toward0.x, toward0.z))
+	if "superweapon" in OS.get_cmdline_user_args():
+		_spawn_superweapons(starts)
 	var hurt := session.units_of(session.players[0])
 	if hurt.size() > 2:
 		hurt[2].take_damage(hurt[2].max_health * 0.45)   # setup
@@ -402,6 +405,23 @@ func _spawn_sandbox() -> void:
 		var mine := hurt.filter(func(u): return u.def_id != "al_builder")
 		selection.set_selection(mine)
 		selection.move(mine, map.ground(Vector2.ZERO).lerp(starts[0], 0.45))
+
+
+## Module 28 screenshots: a ready superweapon for each side; ours fires at the enemy squad.
+func _spawn_superweapons(starts: Array[Vector3]) -> void:
+	for i in 2:
+		var p := session.players[i]
+		var id: String = GameData.buildings_of(p.faction_id).filter(func(d): return d.has("superweapon"))[0]["id"]
+		var toward := (-starts[i]).normalized()
+		var spot := session.find_building_spot(id, starts[i] + toward * 20.0 + toward.cross(Vector3.UP) * 18.0)
+		if spot == Vector3.INF:
+			continue
+		var b := session.spawn_building(id, p, spot, atan2(toward.x, toward.z))
+		b.sw_charge = 100000.0      # setup
+	var target := session.units_of(session.players[1]).filter(func(u): return u.can_attack())
+	var mine := session.superweapons().filter(func(b): return b.player == session.players[0])
+	if not target.is_empty() and not mine.is_empty():
+		session.issue(Command.superweapon(session.players[0], mine[0], target[0].global_position))
 
 
 func _build_debug_overlay() -> void:

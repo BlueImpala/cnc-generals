@@ -113,6 +113,17 @@ every file. To change a line or a sound, edit those JSON files and rebuild (`too
   on the richest group of enemies, repairs where its forces are hurt, supply drops when broke, recon sweeps
   ahead of its attacks.
 
+## Superweapons (Module 28)
+Each faction has one late-game superweapon building (only one per player): Alliance **Orbital Uplink**
+(Orbital Strike: 9 particle beams), Federation **Missile Silo** (Tactical Missile: a 5-part cluster warhead),
+Rebels **Scud Battery** (Scud Storm: 16 rockets). It charges for 5½–6 minutes while it stands (the countdown
+waits while its owner is low on power), then its owner fires it from the Commander panel at any point; it
+lands 6–8 seconds later, with a blinking target ring meanwhile. Everyone sees every superweapon's countdown at
+the top right, and announcer alerts say when one is finished, ready and launched. A strike wrecks most units
+under it and around half of a base's value there, but an HQ survives it. Computer players build one late in
+their build order and fire it at the richest group of enemies. Definitions: `"superweapon"` in a building
+(`data/factions/*.json`), warheads in `data/weapons.json`. `-- sandbox superweapon` shows one firing.
+
 ## Factions
 | Faction | Style | Units (besides Builder and Oil Truck) | Special |
 |---------|-------|----------------------------------------|---------|

@@ -312,13 +312,39 @@ def missile_turret():
     finalize(keep=("Turret",))
 
 
+def orbital_uplink():
+    """Superweapon (Module 28): a control block with a big dish aimed at the sky."""
+    p = building_palette(F)
+    z = slab((10, 10), p)
+    bevel(box("Control", (-2.6, 2.2, z + 1.5), (4.0, 4.6, 3.0), p["wall"]), 0.1)
+    box("ControlRoof", (-2.6, 2.2, z + 3.1), (4.2, 4.8, 0.2), p["roof"])
+    windows((-4.1, -1.1), -0.1, z + 1.9, 3, (0.8, 0.8), p)
+    team_stripe((-2.6, -0.13, z + 2.7), (4.0, 0.1, 0.3), p)
+    door(-2.6, -0.1, z, 1.6, 2.2, p)
+    # the dish: on a rotating base so it turns like the HQ radar
+    cylinder("DishBase", (1.4, -0.6, z + 0.6), 2.4, 1.2, p["metal"], vertices=20)
+    cylinder("DishPillar", (1.4, -0.6, z + 2.2), 0.6, 2.2, p["wall"], vertices=12)
+    radar = box("Radar", (1.4, -0.6, z + 3.4), (0.6, 0.6, 0.4), p["metal"])
+    dish = cone("RadarDish", (1.4, -0.9, z + 4.6), 3.2, 0.5, 1.0, p["roof"], vertices=24)
+    dish.rotation_euler.x = math.radians(-35)
+    parent(dish, radar)
+    feed = cylinder("RadarFeed", (1.4, -1.5, z + 6.0), 0.08, 2.2, p["metal"], vertices=6)
+    feed.rotation_euler.x = math.radians(-35)
+    parent(feed, radar)
+    tip = sphere("RadarTip", (1.4, -2.1, z + 6.9), 0.25, p["light"], segments=8)
+    parent(tip, radar)
+    cylinder("Mast", (-3.8, 3.8, z + 4.5), 0.1, 3.5, p["metal"], vertices=6)
+    sphere("MastLight", (-3.8, 3.8, z + 6.3), 0.14, p["light"], segments=8)
+    empty("Exit", (-2.6, -1.5, 0))
+    finalize(keep=("Radar",))
+
 UNITS = {
     "builder": builder, "oil_truck": oil_truck, "marine": marine, "missile_trooper": missile_trooper,
     "hunter_tank": hunter_tank, "rocket_artillery": rocket_artillery, "attack_helicopter": attack_helicopter,
 }
 BUILDINGS = {
     "hq": hq, "power_plant": power_plant, "barracks": barracks, "refinery": refinery,
-    "war_factory": war_factory, "helipad": helipad, "missile_turret": missile_turret,
+    "war_factory": war_factory, "helipad": helipad, "missile_turret": missile_turret, "orbital_uplink": orbital_uplink,
 }
 
 

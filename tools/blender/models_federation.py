@@ -261,13 +261,35 @@ def bunker():
     finalize()
 
 
+def missile_silo():
+    """Superweapon (Module 28): a concrete silo with blast doors, a gantry and a control bunker."""
+    p = building_palette(F)
+    z = slab((10, 10), p)
+    bevel(box("SiloBlock", (0.8, -0.4, z + 0.8), (7.0, 7.0, 1.6), p["wall"]), 0.2)
+    cylinder("SiloRim", (0.8, -0.4, z + 1.7), 2.8, 0.3, p["slab"], vertices=28)
+    for s in (-1, 1):
+        box(f"BlastDoor{s}", (0.8 + s * 1.3, -0.4, z + 1.9), (2.5, 5.0, 0.25), p["metal"])
+        box(f"Hazard{s}", (0.8 + s * 1.3, -2.8, z + 2.05), (2.5, 0.3, 0.05), p["stripe"])
+    team_stripe((0.8, -3.92, z + 1.2), (7.0, 0.1, 0.3), p)
+    # gantry beside the silo
+    for x in (-3.4, -2.2):
+        box(f"GantryLeg{x}", (x, 2.6, z + 3.0), (0.3, 0.3, 6.0), p["metal"])
+    box("GantryTop", (-1.4, 2.6, z + 6.1), (4.4, 0.6, 0.4), p["metal"])
+    box("GantryCab", (0.4, 2.6, z + 5.6), (0.9, 0.9, 0.7), p["glass"])
+    bevel(box("Bunker", (-3.0, -3.4, z + 0.9), (3.2, 2.6, 1.8), p["wall"]), 0.15)
+    windows((-4.0, -2.0), -4.72, z + 1.1, 2, (0.7, 0.35), p)
+    searchlight("Scan0", (3.8, 3.8, z + 0.5), p)
+    flagpole((-4.4, 4.2, z), p, 4.0)
+    empty("Exit", (-3.0, -5.2, 0))
+    finalize()
+
 UNITS = {
     "builder": builder, "oil_truck": oil_truck, "conscript": conscript, "flame_trooper": flame_trooper,
     "heavy_tank": heavy_tank, "siege_tank": siege_tank, "flak_truck": flak_truck,
 }
 BUILDINGS = {
     "hq": hq, "power_plant": power_plant, "barracks": barracks, "refinery": refinery,
-    "war_factory": war_factory, "bunker": bunker,
+    "war_factory": war_factory, "bunker": bunker, "missile_silo": missile_silo,
 }
 
 

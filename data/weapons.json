@@ -20,5 +20,8 @@
 	"rb_rpg":          { "name": "RPG",              "type": "explosive", "damage": 40, "reload": 3.0,  "range": 17, "projectile": "missile", "projectile_speed": 32, "targets": ["ground", "air"] },
 	"rb_technical_mg": { "name": "Mounted MG",       "type": "bullet",    "damage": 9,  "reload": 0.25, "range": 16, "projectile": "bullet", "projectile_speed": 85, "targets": ["ground"] },
 	"rb_quad_gun":     { "name": "Quad Gun",         "type": "anti_air",  "damage": 9,  "reload": 0.2,  "range": 21, "splash": 1.0, "projectile": "bullet", "projectile_speed": 90, "targets": ["ground", "air"] },
-	"rb_nest_rockets": { "name": "Nest Rockets",     "type": "explosive", "damage": 35, "reload": 2.0,  "range": 22, "burst": 2, "burst_delay": 0.3, "projectile": "missile", "projectile_speed": 32, "targets": ["ground", "air"] }
+	"rb_nest_rockets": { "name": "Nest Rockets",     "type": "explosive", "damage": 35, "reload": 2.0,  "range": 22, "burst": 2, "burst_delay": 0.3, "projectile": "missile", "projectile_speed": 32, "targets": ["ground", "air"] },
+	"sw_orbital_beam": {"name": "Particle Beam", "type": "explosive", "damage": 260, "reload": 1.0, "range": 1000, "min_range": 0, "splash": 7.0, "projectile": "shell", "projectile_speed": 140, "targets": ["ground"]},
+	"sw_tactical_warhead": {"name": "Cluster Warhead", "type": "explosive", "damage": 420, "reload": 1.0, "range": 1000, "min_range": 0, "splash": 9.0, "projectile": "shell", "projectile_speed": 90, "targets": ["ground"]},
+	"sw_scud_rocket": {"name": "Scud Rocket", "type": "explosive", "damage": 190, "reload": 1.0, "range": 1000, "min_range": 0, "splash": 6.0, "projectile": "shell", "projectile_speed": 75, "targets": ["ground"]}
 }

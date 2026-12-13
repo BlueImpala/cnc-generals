@@ -239,13 +239,41 @@ def black_market():
     finalize()
 
 
+def scud_battery():
+    """Superweapon (Module 28): an old launcher truck with a big rocket on its rail, under a camouflage net."""
+    p = building_palette(F)
+    u = unit_palette(F)
+    z = slab((10, 10), p)
+    # the launcher truck
+    for x in (-1.1, 1.1):
+        for y in (-2.4, -0.6, 1.2, 2.6):
+            cylinder(f"Wheel{x}{y}", (x, y, z + 0.5), 0.5, 0.4, u["dark"], vertices=12, rotation=(0, HALF_PI, 0))
+    box("TruckBed", (0, 0.4, z + 1.05), (2.2, 6.4, 0.5), u["body"])
+    bevel(box("TruckCab", (0, -3.3, z + 1.6), (2.1, 1.6, 1.5), u["body"]), 0.08)
+    box("TruckGlass", (0, -4.12, z + 1.9), (1.7, 0.06, 0.5), u["glass"])
+    box("Rail", (0, 0.8, z + 2.3), (0.5, 5.6, 0.25), u["metal"]).rotation_euler.x = math.radians(18)
+    rocket = cylinder("Rocket", (0, 1.0, z + 2.85), 0.45, 5.4, u["metal"], vertices=14, rotation=(HALF_PI - math.radians(18), 0, 0))
+    nose = cone("RocketNose", (0, -1.75, z + 1.95), 0.45, 0.0, 1.2, p["team"], vertices=14, rotation=(-HALF_PI - math.radians(18), 0, 0))
+    for s in (-1, 1):
+        box(f"Fin{s}", (s * 0.55, 3.5, z + 3.6), (0.5, 0.8, 0.08), u["dark"])
+    team_stripe((0, -3.3, z + 2.38), (1.9, 1.3, 0.05), p)
+    # camouflage net on poles, sandbags and fuel drums
+    for x, y in ((-3.6, -3.6), (3.6, -3.6), (-3.6, 3.6), (3.6, 3.6)):
+        cylinder(f"Pole{x}{y}", (x, y, z + 2.2), 0.08, 4.4, p["metal"], vertices=6)
+    box("Sway", (0, 0, z + 4.45), (7.6, 7.6, 0.06), p["cloth"])
+    sandbags((-4.5, -4.6), (4.5, -4.6), p["slab"])
+    for i in range(3):
+        cylinder(f"Drum{i}", (3.4, 1.0 + i * 0.75, z + 0.45), 0.32, 0.9, p["rust"] if "rust" in p else p["metal"], vertices=10)
+    empty("Exit", (-3.0, -5.6, 0))
+    finalize()
+
 UNITS = {
     "builder": builder, "oil_truck": oil_truck, "militia": militia, "rpg_team": rpg_team, "hijacker": hijacker,
     "technical": technical, "quad_cannon": quad_cannon,
 }
 BUILDINGS = {
     "hq": hq, "barracks": barracks, "refinery": refinery, "war_factory": war_factory, "tunnel": tunnel,
-    "rocket_nest": rocket_nest, "black_market": black_market,
+    "rocket_nest": rocket_nest, "black_market": black_market, "scud_battery": scud_battery,
 }
 
 

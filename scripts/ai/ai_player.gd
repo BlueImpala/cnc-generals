@@ -10,6 +10,7 @@ extends RefCounted
 ##            point and attacks in waves that grow over time; pulls everything back to defend the base
 ##   Powers   (Module 26) airstrikes on the richest group of enemies, field repair where its forces are hurt,
 ##            a supply drop when broke, a recon sweep ahead of its attack; saves up for the airstrike
+##   Superweapon (Module 28) built late in the build order, fired at the richest enemy group when ready
 ##   Rebels   (Module 27) keeps a few Hijackers that steal enemy vehicles near them; builds a Black Market
 ##            and Tunnels (factions without Power Plants skip the power checks)
 ##   Team     with teammates (Module 21): attacks what an allied computer's wave is attacking, joins an
@@ -24,7 +25,7 @@ const DIFFICULTY := {
 ## Counts are cumulative: the second "power_plant" means "have two".
 const BUILD_ORDER := ["power_plant", "refinery", "barracks", "power_plant", "war_factory", "refinery",
 	"DEFENSE", "helipad", "black_market", "power_plant", "war_factory", "tunnel", "DEFENSE", "power_plant", "DEFENSE",
-	"barracks", "tunnel"]
+	"barracks", "tunnel", "orbital_uplink", "missile_silo", "scud_battery"]
 const HIJACK_RANGE := 70.0
 const COUNTER_BASE := 0.3
 const REFERENCE_UNIT_COST := 680.0  # average fighting unit cost of the Alliance and the Federation           # unit choice weight = this + how well it hurts the enemy army          # hijackers go after enemy vehicles this close
@@ -34,6 +35,7 @@ const CORE_STEPS := 5               # the first build order steps get money befo
 const POWER_MARGIN := 2             # build a Power Plant before power would drop below this
 const HELP_RANGE := 230.0           # help teammates whose base is at most this far away
 const STRIKE_MIN_VALUE := 1800.0    # an airstrike needs at least this much enemy value under it
+const SUPERWEAPON_MIN_VALUE := 3000.0  # ...and a superweapon this much
 const REPAIR_MIN_MISSING := 700.0   # field repair needs at least this much missing health in range
 const SUPPLY_BELOW := 600           # supply drop when money is below this
 
@@ -95,6 +97,7 @@ func tick(delta: float) -> void:
 	_manage_army()
 	_manage_hijackers()
 	_manage_powers()
+	_manage_superweapons()
 
 
 # ------------------------------------------------------------------ helpers
@@ -596,6 +599,22 @@ func _manage_powers() -> void:
 			return
 
 
+## Fire every ready superweapon (Module 28) where it would destroy the most enemy value.
+func _manage_superweapons() -> void:
+	for b in session.superweapons():
+		if b.player != player or session.superweapon_time_left(b) > 0.0:
+			continue
+		var sw := session.superweapon_of(b)
+		var r := float(sw.get("radius", 10.0)) + float(GameData.weapon(sw["weapon"]).get("splash", 0.0)) * 0.5
+		var at := _strike_point(r, SUPERWEAPON_MIN_VALUE)
+		if at == Vector3.INF:
+			continue
+		var res: Variant = session.issue(Command.superweapon(player, b, at))
+		if res is String and res == "":
+			powers_used.append(b.def_id)
+			_note("superweapon %s at (%d, %d)" % [b.def_id, at.x, at.z])
+
+
 func _cast(d: Dictionary, at: Vector3) -> bool:
 	var r: Variant = session.issue(Command.power(player, d["id"], at))
 	if r is String and r == "":
@@ -606,9 +625,9 @@ func _cast(d: Dictionary, at: Vector3) -> bool:
 
 
 ## The point where an airstrike would destroy the most enemy value (by cost), or INF if nothing is worth it.
-func _strike_point(r: float) -> Vector3:
+func _strike_point(r: float, min_value := STRIKE_MIN_VALUE) -> Vector3:
 	var best := Vector3.INF
-	var best_value := STRIKE_MIN_VALUE
+	var best_value := min_value
 	var enemies := session.entities.filter(func(e): return e.player and e.player.is_enemy_of(player) and e.is_alive() \
 		and not (e is Unit and e.is_flying()))
 	for e in enemies:

@@ -27,6 +27,7 @@ var place_hint: Label
 var info_title: Label
 var info_text: Label
 var info_health: ProgressBar
+var superweapon_box: VBoxContainer     # every superweapon's countdown, for every player (Module 28)
 var last_alert_pos := Vector3.INF
 var alerts_shown: Array[String] = []  # every alert text shown, for tests
 
@@ -111,6 +112,15 @@ func _build() -> void:
 	place_hint.text = BuildPlacer.HINT
 	place_hint.visible = false
 	root.add_child(place_hint)
+	# superweapon countdowns, top right: everyone sees everyone's
+	superweapon_box = VBoxContainer.new()
+	superweapon_box.name = "Superweapons"
+	superweapon_box.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	superweapon_box.offset_top = 48
+	superweapon_box.offset_right = -10
+	superweapon_box.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	superweapon_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(superweapon_box)
 	# commander powers, on the left
 	commander_bar = CommanderBar.new()
 	commander_bar.set_anchors_preset(Control.PRESET_CENTER_LEFT)
@@ -203,7 +213,29 @@ func refresh(instant: bool) -> void:
 	power_bar.value = minf(pw.y, power_bar.max_value)
 	var t := int(session.sim_time)
 	time_label.text = "%d:%02d" % [t / 60, t % 60]
+	_update_superweapons()
 	_update_info()
+
+
+func _update_superweapons() -> void:
+	var list := session.superweapons()
+	while superweapon_box.get_child_count() < list.size():
+		var l := Label.new()
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		l.add_theme_font_size_override("font_size", 16)
+		l.add_theme_color_override("font_outline_color", Color.BLACK)
+		l.add_theme_constant_override("outline_size", 6)
+		superweapon_box.add_child(l)
+	for i in superweapon_box.get_child_count():
+		var l: Label = superweapon_box.get_child(i)
+		l.visible = i < list.size()
+		if not l.visible:
+			continue
+		var b: Building = list[i]
+		var left := session.superweapon_time_left(b)
+		var when := "READY" if left <= 0.0 else "%d:%02d" % [int(ceil(left)) / 60, int(ceil(left)) % 60]
+		l.text = "%s (%s)  %s" % [session.superweapon_of(b)["name"], b.player.name, when]
+		l.add_theme_color_override("font_color", b.player.color.lightened(0.35))
 
 
 ## Name, health and details of the selection.
