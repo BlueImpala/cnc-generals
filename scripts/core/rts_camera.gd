@@ -169,17 +169,17 @@ func _process(delta: float) -> void:
 	var move := Vector2(
 		Input.get_action_strength("cam_pan_right") - Input.get_action_strength("cam_pan_left"),
 		Input.get_action_strength("cam_pan_down") - Input.get_action_strength("cam_pan_up"))
-	if edge_pan_enabled and DisplayServer.window_is_focused():
+	if edge_pan_enabled and Prefs.edge_pan and DisplayServer.window_is_focused():
 		var vp := get_viewport()
 		move += edge_pan_vector(vp.get_mouse_position(), vp.get_visible_rect().size)
 	if move != Vector2.ZERO:
 		move = move.limit_length(1.0)
 		# screen "up" pans toward where the camera looks (-Z rotated by yaw)
 		var world := Vector2(move.x, move.y).rotated(-target_yaw)
-		target_focus = _clamp_to_bounds(target_focus + world * pan_speed * target_distance * delta)
+		target_focus = _clamp_to_bounds(target_focus + world * pan_speed * Prefs.camera_pan * target_distance * delta)
 	var rot := Input.get_action_strength("cam_rotate_right") - Input.get_action_strength("cam_rotate_left")
 	if rot != 0.0:
-		target_yaw += deg_to_rad(rotate_speed_deg) * rot * delta
+		target_yaw += deg_to_rad(rotate_speed_deg * Prefs.camera_rotate) * rot * delta
 	var k := 1.0 - exp(-smoothing * delta)
 	var before := focus_point()
 	focus = focus.lerp(target_focus, k)

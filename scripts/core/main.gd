@@ -25,6 +25,9 @@ extends Node
 ##   netlog              online: print the connection state every 5 seconds
 ##   map=NAME            play on data/maps/NAME (e.g. frozen_valley), with that map's default players
 ##   watch               all slots are computer players; you watch (testing, with map=)
+##   load=PATH           load a saved game (a file from the Load game list; Module 24)
+##   replay=PATH         watch a replay (a file from the Replays list; Module 24)
+## A game started from Game.load_game() continues a saved game; one from Game.watch_replay() plays a replay.
 
 @export_file("*.tscn") var map_path := "res://scenes/maps/desert_crossing.tscn"
 
@@ -43,6 +46,9 @@ var online := false
 var _net_ai: AIPlayer          # netai: plays the local side of an online client
 var _debug_label: Label
 var _starts: Array[int] = []    # start position index per player
+var loading := {}               # the saved game being continued (SaveFiles), else empty
+var replay := {}                # the replay being watched, else empty
+var replay_bar: ReplayBar
 
 
 func _ready() -> void:
@@ -58,6 +64,19 @@ func _ready() -> void:
 		if Game.game_setup.is_empty():
 			Game.game_setup = Game.skirmish_match()
 		Game.game_setup["slots"][0]["kind"] = "ai"
+	for a in args:
+		if a.begins_with("load="):
+			Game.pending_load = SaveFiles.read_body(a.get_slice("=", 1))
+		elif a.begins_with("replay="):
+			Game.pending_replay = SaveFiles.read_body(a.get_slice("=", 1))
+	loading = Game.pending_load
+	replay = Game.pending_replay
+	Game.pending_load = {}
+	Game.pending_replay = {}
+	if not loading.is_empty():
+		Game.game_setup = loading["setup"]
+	elif not replay.is_empty():
+		Game.game_setup = replay["setup"]
 	if not Game.game_setup.is_empty():
 		map_path = Game.game_setup.get("map", map_path)
 	map = (load(map_path) as PackedScene).instantiate() as GameMap
@@ -110,9 +129,13 @@ func _start_session(sandbox: bool) -> void:
 	add_child(session)
 	# one player per slot of the match (a skirmish when the scene was started directly)
 	var m: Dictionary = Game.game_setup if not Game.game_setup.is_empty() else Game.skirmish_match()
-	online = m.get("online", false) and Net.in_room()
+	online = m.get("online", false) and Net.in_room() and loading.is_empty() and replay.is_empty()
 	var players: Array[Player] = []
-	for i in m["slots"].size():
+	if not loading.is_empty():
+		players = GameSession.players_from_state(loading["state"])
+	elif not replay.is_empty():
+		players = GameSession.players_from_replay(replay)
+	for i in (m["slots"].size() if players.is_empty() else 0):
 		var slot: Dictionary = m["slots"][i]
 		var p := Player.new(i, slot["name"], slot["faction"], slot["team"], i == int(m.get("local_slot", 0)))
 		var c: Variant = slot.get("color", "")
@@ -134,6 +157,8 @@ func _start_session(sandbox: bool) -> void:
 				if m["slots"][i]["kind"] == "ai":
 					session.add_ai(players[i], m["slots"][i].get("difficulty", "normal"))
 			session.check_victory = true
+	elif not loading.is_empty() or not replay.is_empty():
+		pass                      # the save brings its computer players; a replay needs none
 	elif not sandbox and not "noai" in args and not "base" in args:
 		for i in m["slots"].size():
 			if m["slots"][i]["kind"] == "ai":
@@ -153,6 +178,11 @@ func _start_session(sandbox: bool) -> void:
 	menus.name = "Menus"
 	add_child(menus)
 	menus.setup(session, sfx)
+	menus.save_callback = save_game
+	if not replay.is_empty():
+		menus.set_replay(true)
+	elif not online or (net_sync and net_sync.is_host):
+		session.game_over.connect(func(_team): _save_replay())
 	if "quit_on_end" in args:
 		session.game_over.connect(func(team):
 			var t := int(session.sim_time)
@@ -187,6 +217,12 @@ func _start_session(sandbox: bool) -> void:
 		hud.menu_pressed.connect(func(): menus.toggle_pause())
 		command_panel = hud.command_panel
 		sfx.listen_to_ui(selection, command_panel, placer)
+		if not replay.is_empty():
+			command_panel.visible = false     # nothing can be ordered in a replay
+			replay_bar = ReplayBar.new()
+			replay_bar.name = "ReplayBar"
+			add_child(replay_bar)
+			replay_bar.setup(session, replay)
 	if map.is_navigation_ready:
 		_spawn_start_units(sandbox)
 	else:
@@ -196,6 +232,12 @@ func _start_session(sandbox: bool) -> void:
 func _spawn_start_units(sandbox: bool) -> void:
 	if net_sync and not net_sync.is_host:
 		net_sync.announce_loaded()    # the host sends the whole game, start units included
+		return
+	if not loading.is_empty():
+		await _continue_saved_game()
+		return
+	if not replay.is_empty():
+		await session.start_replay(replay)
 		return
 	var starts := map.get_start_positions()
 	for i in session.players.size():
@@ -216,6 +258,62 @@ func _spawn_start_units(sandbox: bool) -> void:
 		net_sync.host_ready = true
 	if "endscreen" in OS.get_cmdline_user_args():
 		menus.show_end(true)     # screenshots of the end screen
+	# record the replay from here: the start buildings must be in the navigation first (see GameSession)
+	await session.settle_navigation()
+	if is_instance_valid(session):
+		session.begin_recording()
+
+
+## Continue the saved game in `loading`: its state, its replay so far and where the camera was.
+func _continue_saved_game() -> void:
+	await session.load_state(loading["state"])
+	if not is_instance_valid(session):
+		return
+	var r: Dictionary = loading.get("replay", {})
+	if not r.is_empty():
+		session.replay_start = r["start"]
+		session.command_log.assign(r["commands"])
+		session.sync = r["sync"].duplicate()
+	var cam: Dictionary = loading.get("camera", {})
+	if rts_camera and not cam.is_empty():
+		rts_camera.target_yaw = cam["yaw"]
+		rts_camera.target_distance = cam["distance"]
+		var f: Vector2 = cam["focus"]
+		rts_camera.focus_on(Vector3(f.x, 0, f.y), true)
+
+
+## Save the game in progress (offline only; the pause menu's Save game). Returns the file, or "" if it failed.
+func save_game(name := "") -> String:
+	if online or not replay.is_empty() or session.is_over:
+		return ""
+	var setup: Dictionary = Game.game_setup if not Game.game_setup.is_empty() else Game.skirmish_match()
+	var header := SaveFiles.header_for("save", session, setup, name)
+	var body := {"setup": setup, "state": session.save_state(), "replay": session.make_replay(setup)}
+	if rts_camera:
+		body["camera"] = {"focus": rts_camera.target_focus, "yaw": rts_camera.target_yaw, "distance": rts_camera.target_distance}
+	var path := SaveFiles.new_path(SaveFiles.save_dir, SaveFiles.SAVE_EXT, header["map_name"])
+	if not SaveFiles.write(path, header, body):
+		return ""
+	SaveFiles.prune(SaveFiles.save_dir, SaveFiles.SAVE_EXT, SaveFiles.MAX_SAVES)
+	print("Saved the game to ", path)
+	return path
+
+
+## A finished game's replay, kept with the others (the oldest go). Returns the file, or "".
+func _save_replay() -> String:
+	if session.replay_start.is_empty():
+		return ""
+	var setup: Dictionary = Game.game_setup if not Game.game_setup.is_empty() else Game.skirmish_match()
+	var header := SaveFiles.header_for("replay", session, setup)
+	var me := session.local_player
+	header["result"] = "" if me == null else ("Victory" if session.winner_team == me.team else "Defeat")
+	var path := SaveFiles.new_path(SaveFiles.replay_dir, SaveFiles.REPLAY_EXT, header["map_name"])
+	if not SaveFiles.write(path, header, session.make_replay(setup)):
+		return ""
+	SaveFiles.prune(SaveFiles.replay_dir, SaveFiles.REPLAY_EXT, SaveFiles.MAX_REPLAYS)
+	print("Saved the replay to ", path)
+	menus.replay_ready(path)
+	return path
 
 
 ## A built-up Alliance base for screenshots: finished buildings, a Helipad under construction and the

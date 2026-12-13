@@ -17,13 +17,17 @@ var start_button: Button
 ## one per other start position: {kind, faction, color, team, difficulty} pickers
 var other_rows: Array[Dictionary] = []
 var multiplayer_page: MultiplayerMenu
+var settings_page: SettingsPanel
+var load_page: FileList
+var replays_page: FileList
+var _pages: VBoxContainer
 var sfx: Sfx
 
 
 func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
 	for a in args:
-		if a in GAME_ARGS or a.begins_with("cam_") or a.begins_with("ai="):
+		if a in GAME_ARGS or a.begins_with("cam_") or a.begins_with("ai=") or a.begins_with("replay=") or a.begins_with("load="):
 			Game.call_deferred("_switch", Game.GAME_SCENE)
 			return
 	_build()
@@ -35,6 +39,14 @@ func _ready() -> void:
 			show_multiplayer()
 			multiplayer_page.autostart("host" if a.begins_with("nethost=") else "guest", a.get_slice("=", 1))
 	sfx.play_music()
+	for a in args:
+		if a.begins_with("page="):         # screenshots: open Settings, Load game or Replays
+			var page: Control = {"settings": settings_page, "load": load_page, "replays": replays_page}.get(a.get_slice("=", 1))
+			if page:
+				_show(page)
+			if a.begins_with("page=settings_"):
+				_show(settings_page)
+				settings_page.tabs.current_tab = int(a.get_slice("_", 1))
 
 
 func _build() -> void:
@@ -78,10 +90,24 @@ func _build() -> void:
 	main_page = VBoxContainer.new()
 	main_page.add_theme_constant_override("separation", 10)
 	pages.add_child(main_page)
+	_pages = pages
 	_button(main_page, "Skirmish", show_setup)
 	_button(main_page, "Multiplayer", show_multiplayer)
-	main_page.add_child(Graphics.make_quality_row(120))
+	_button(main_page, "Load game", func(): _show(load_page))
+	_button(main_page, "Replays", func(): _show(replays_page))
+	_button(main_page, "Settings", func(): _show(settings_page))
 	_button(main_page, "Quit", Game.quit)
+	settings_page = SettingsPanel.new()
+	settings_page.closed.connect(show_main)
+	load_page = FileList.new().setup("save")
+	load_page.closed.connect(show_main)
+	load_page.opened.connect(func(path: String): Game.load_game(path))
+	replays_page = FileList.new().setup("replay")
+	replays_page.closed.connect(show_main)
+	replays_page.opened.connect(func(path: String): Game.watch_replay(path))
+	for page in [settings_page, load_page, replays_page]:
+		page.visible = false
+		pages.add_child(page)
 	# skirmish setup
 	setup_page = VBoxContainer.new()
 	setup_page.add_theme_constant_override("separation", 10)
@@ -218,6 +244,17 @@ func show_main() -> void:
 	main_page.visible = true
 	setup_page.visible = false
 	multiplayer_page.visible = false
+	for page in [settings_page, load_page, replays_page]:
+		if page:
+			page.visible = false
+
+
+## Show one of the Settings, Load game and Replays pages.
+func _show(page: Control) -> void:
+	for c in _pages.get_children():
+		c.visible = c == page
+	if page is FileList:
+		page.refresh()
 
 
 func show_multiplayer() -> void:

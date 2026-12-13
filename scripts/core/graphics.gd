@@ -35,6 +35,9 @@ var quality := "medium"
 var renderer := ""
 ## Multiplier for particle counts (Effects uses it).
 var effects_scale := 1.0
+## Single options the player changed from the preset (Module 24 settings): option -> value. Choosing a
+## preset clears them.
+var overrides := {}
 
 var _env: Environment
 var _sun: DirectionalLight3D
@@ -48,6 +51,11 @@ func _ready() -> void:
 		var saved := String(cfg.get_value("graphics", "quality", ""))
 		if saved in PRESETS:
 			quality = saved
+		var o: Variant = cfg.get_value("graphics", "overrides", {})
+		if o is Dictionary:
+			for k in o:
+				if OPTIONS["low"].has(k):
+					overrides[k] = o[k]
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("quality="):
 			var q := a.get_slice("=", 1)
@@ -91,7 +99,31 @@ func renderer_name() -> String:
 
 
 func options() -> Dictionary:
-	return OPTIONS[quality]
+	if overrides.is_empty():
+		return OPTIONS[quality]
+	return OPTIONS[quality].merged(overrides, true)
+
+
+## Change one option on top of the preset (saved unless `save` is false).
+func set_option(key: String, value: Variant, save := true) -> void:
+	if not OPTIONS["low"].has(key):
+		push_error("Graphics: unknown option '%s'" % key)
+		return
+	if OPTIONS[quality][key] == value:
+		overrides.erase(key)
+	else:
+		overrides[key] = value
+	if save:
+		_save()
+	_apply()
+
+
+func _save() -> void:
+	var cfg := ConfigFile.new()
+	cfg.load(SETTINGS_PATH)
+	cfg.set_value("graphics", "quality", quality)
+	cfg.set_value("graphics", "overrides", overrides)
+	cfg.save(SETTINGS_PATH)
 
 
 ## Change the preset; saved unless `save` is false.
@@ -100,11 +132,9 @@ func set_quality(q: String, save := true) -> void:
 		push_error("Graphics: unknown quality '%s'" % q)
 		return
 	quality = q
+	overrides.clear()
 	if save:
-		var cfg := ConfigFile.new()
-		cfg.load(SETTINGS_PATH)
-		cfg.set_value("graphics", "quality", q)
-		cfg.save(SETTINGS_PATH)
+		_save()
 	_apply()
 
 

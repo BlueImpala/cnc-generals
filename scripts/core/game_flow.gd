@@ -25,6 +25,10 @@ var in_menu_flow := false            # false when the game scene was started dir
 ##   {map, slots: [{kind: "human"|"ai", peer, name, faction, color, team, difficulty}], online, local_slot,
 ##    host_peer, seed}
 var game_setup := {}
+## Module 24: a saved game (SaveFiles body) to continue, or a replay to watch, in the next game scene.
+var pending_load := {}
+var pending_replay := {}
+var last_replay := ""                # the replay file watched last (Watch again)
 var _map_infos := {}
 
 
@@ -143,6 +147,37 @@ func start_match(m: Dictionary) -> void:
 
 func restart() -> void:
 	start_skirmish()
+
+
+## Continue a saved game (SaveFiles). Returns false if the file can't be read.
+func load_game(path: String) -> bool:
+	var body := SaveFiles.read_body(path)
+	if body.is_empty() or not body.has("state"):
+		push_error("Game: can't load '%s'" % path)
+		return false
+	pending_load = body
+	game_setup = body["setup"]
+	in_menu_flow = true
+	games_started += 1
+	get_tree().paused = false
+	_switch(GAME_SCENE)
+	return true
+
+
+## Watch a replay file. Returns false if it can't be read or was made by an older version of the game.
+func watch_replay(path: String) -> bool:
+	var body := SaveFiles.read_body(path)
+	if body.is_empty() or int(body.get("version", 0)) != GameSession.REPLAY_VERSION \
+			or int(body.get("save_version", 0)) != GameSession.SAVE_VERSION:
+		push_error("Game: can't play replay '%s'" % path)
+		return false
+	pending_replay = body
+	game_setup = body["setup"]
+	last_replay = path
+	in_menu_flow = true
+	get_tree().paused = false
+	_switch(GAME_SCENE)
+	return true
 
 
 ## Name, number of players, start positions (Vector2) and default teams of a map scene, from its definition

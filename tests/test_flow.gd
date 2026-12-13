@@ -117,8 +117,12 @@ func test_several_games_in_a_row() -> void:
 		await wait_frames(3)
 		check_eq(s.sim_time, t, "nothing moves while paused")
 		game.menus.resume()
-		await tree.physics_frame
-		await tree.physics_frame
+		# (right after the start the game may wait a few frames for the navigation to take the start bases)
+		var frames := 0
+		while s.sim_time <= t and frames < 30:
+			await tree.physics_frame
+			frames += 1
+		print("    went on after %d physics frames" % frames)
 		check(s.sim_time > t, "and goes on after")
 		# win: wipe out the computer
 		for e in s.entities.duplicate():

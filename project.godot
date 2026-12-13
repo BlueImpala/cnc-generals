@@ -20,6 +20,7 @@ config/features=PackedStringArray("4.5", "Forward Plus")
 GameData="*res://scripts/core/game_db.gd"
 Game="*res://scripts/core/game_flow.gd"
 Graphics="*res://scripts/core/graphics.gd"
+Prefs="*res://scripts/core/prefs.gd"
 Net="*res://scripts/net/net_client.gd"
 
 [display]

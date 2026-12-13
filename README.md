@@ -41,7 +41,7 @@ when Vulkan isn't available (old GPUs, some virtual machines, WSL). The web buil
 (WebGL 2). The `Graphics` autoload (`scripts/core/graphics.gd`) owns the lighting look and four quality
 presets — **Low / Medium / High / Ultra** (shadows, anti-aliasing, glow, effect amount; ambient occlusion and
 indirect light on Forward+ only). Forward+ starts on High, Compatibility on Medium (the version 1 cost).
-Change it under **Graphics** in the main menu or the pause menu (saved in `user://settings.cfg`), or for one
+Change it under **Settings → Graphics** in the main menu or the pause menu (saved in `user://settings.cfg`), or for one
 run with `-- quality=low|medium|high|ultra`. F3 shows the renderer and preset in use.
 
 **Effects** (`scripts/combat/effects.gd`, Module 23): explosions are layered — flash and light, a bright core
@@ -146,6 +146,25 @@ drawn interpolated between ticks. Every entity has a stable `entity_id`.
   To load, build the same map, then `setup(map, GameSession.players_from_state(save))`, then
   `await session.load_state(save)`. New simulation fields must be added to the class's `SAVE_FIELDS`, or a
   loaded game drifts (the save/load test catches it).
+- **Saved games and replays (Module 24):** the pause menu's *Save game* writes the match, the camera and the
+  replay so far to `user://saves/`; *Load game* (main menu or pause menu) continues it exactly. Every finished
+  game (offline, or on the online host) keeps a replay in `user://replays/` (the newest 20): the state the
+  game started from plus every command since, with a checksum every 5 s. *Replays* in the main menu plays one
+  back at 1–8× (Space pauses); computer players aren't needed, since they only act through commands. A
+  replay that goes off course says so. Files are `SaveFiles` (`scripts/core/save_files.gd`): a header for
+  the lists, then the body, zstd-compressed. `-- load=PATH` and `-- replay=PATH` open one directly.
+  To keep replays exact, the game waits (one to three ticks) after a building appears or goes until the
+  navigation server has the new navmesh, so every run steps on the same navigation.
+
+## Settings
+*Settings* (main menu and pause menu, `scripts/ui/settings_panel.gd`) has three pages, all saved at once in
+`user://settings.cfg` and loaded at start:
+- **Graphics:** the preset plus single options over it (shadows, shadow distance, anti-aliasing, glow,
+  ambient occlusion, terrain detail, effects amount, heat haze). Choosing a preset clears the single options.
+- **Sound:** master, effects, voices and music volume (the buses from Module 25).
+- **Controls:** camera pan and rotate speed, panning at screen edges, and key bindings for camera, orders and
+  the pause menu (a key taken from another action leaves that one unbound; *Reset keys* restores defaults).
+Graphics settings live in the `Graphics` autoload; the rest in `Prefs` (`scripts/core/prefs.gd`).
 
 ## Online play
 Online games go through a small relay server that also runs the lobby. The host's game runs the match;
@@ -246,6 +265,8 @@ game (after an import). Close-ups: `tools/gallery.sh units out.png only=al_hunte
   `tools/blender/kit.py`. `ModelUtils` (`scripts/core/model_utils.gd`) recolors team parts and finds named parts.
 
 ## Default controls
+Keys for the camera, orders and the pause menu can be changed under Settings → Controls.
+
 | Action | Keys |
 |--------|------|
 | Pan camera | WASD / arrow keys / mouse at the screen edge / hold right mouse and drag the map |
@@ -264,5 +285,6 @@ game (after an import). Close-ups: `tools/gallery.sh units out.png only=al_hunte
 | Minimap | Left click / drag: move the camera there; right click: send the selection there |
 | Commander powers | Left-hand panel: click a power; aimed ones then take a left click on the map (right click / Esc cancels) |
 | Last alert | Space: jump to where the last alert happened (e.g. "Our base is under attack") |
-| Pause menu | P or F10 (or the Menu button): resume, restart, main menu, quit |
+| Pause menu | P or F10 (or the Menu button): resume, save, load, settings, restart, main menu, quit |
+| Replays | Space or the ❚❚ button pauses; 1×/2×/4×/8× set the speed |
 | Debug overlay / reload data | F3 / F5 (not needed to play) |

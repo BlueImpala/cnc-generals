@@ -12,6 +12,17 @@ var sfx: Sfx
 var online := false            # online games never pause, and can't be restarted
 var status_label: Label        # online: waiting for players, someone dropped...
 var _offline_only: Array[Button] = []
+var replay_mode := false       # watching a replay: no saving, restarting is "Watch again"
+var save_callback := Callable()  # main.save_game(): returns the file written, or ""
+var pause_box: VBoxContainer   # the pause menu's buttons (a page of pause_pages)
+var pause_pages: VBoxContainer
+var settings_page: SettingsPanel
+var load_page: FileList
+var _save_button: Button
+var _replay_button: Button     # end screen: watch this game's replay
+var _again_button: Button      # end screen in a replay: watch it again
+var _play_again: Button
+var replay_path := ""          # this game's replay, once main has saved it
 
 
 func setup(p_session: GameSession, p_sfx: Sfx = null) -> void:
@@ -30,13 +41,29 @@ func _ready() -> void:
 	root.theme = Hud.make_theme()
 	add_child(root)
 	pause_panel = _panel(root)
-	var pbox := pause_panel.get_child(0)
+	pause_pages = pause_panel.get_child(0)
+	pause_box = VBoxContainer.new()
+	pause_box.add_theme_constant_override("separation", 10)
+	pause_pages.add_child(pause_box)
+	var pbox := pause_box
 	_title(pbox, "Paused")
 	_button(pbox, "Resume", resume)
-	pbox.add_child(Graphics.make_quality_row(110))
+	_save_button = _button(pbox, "Save game", save_game)
+	_offline_only.append(_save_button)
+	_offline_only.append(_button(pbox, "Load game", func(): _show_page(load_page)))
+	_button(pbox, "Settings", func(): _show_page(settings_page))
 	_offline_only.append(_button(pbox, "Restart", func(): Game.restart()))
 	_button(pbox, "Main menu", func(): Game.to_menu())
 	_button(pbox, "Quit", func(): Game.quit())
+	settings_page = SettingsPanel.new()
+	settings_page.visible = false
+	settings_page.closed.connect(func(): _show_page(pause_box))
+	pause_pages.add_child(settings_page)
+	load_page = FileList.new().setup("save")
+	load_page.visible = false
+	load_page.closed.connect(func(): _show_page(pause_box))
+	load_page.opened.connect(func(path: String): Game.load_game(path))
+	pause_pages.add_child(load_page)
 	end_panel = _panel(root)
 	var ebox := end_panel.get_child(0)
 	end_title = _title(ebox, "")
@@ -44,7 +71,11 @@ func _ready() -> void:
 	end_stats.columns = 3
 	end_stats.add_theme_constant_override("h_separation", 28)
 	ebox.add_child(end_stats)
-	_offline_only.append(_button(ebox, "Play again", func(): Game.restart()))
+	_play_again = _button(ebox, "Play again", func(): Game.restart())
+	_offline_only.append(_play_again)
+	_replay_button = _button(ebox, "Watch replay", func(): Game.watch_replay(replay_path))
+	_again_button = _button(ebox, "Watch again", func(): Game.watch_replay(Game.last_replay))
+	_again_button.visible = false
 	_button(ebox, "Main menu", func(): Game.to_menu())
 	status_label = Label.new()
 	status_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
@@ -79,7 +110,36 @@ func show_status(text: String) -> void:
 func set_online(value: bool) -> void:
 	online = value
 	for b in _offline_only:
-		b.visible = not value
+		b.visible = not value and not replay_mode
+
+
+## Watching a replay: nothing to save, load or restart; the end screen offers to watch it again.
+func set_replay(value: bool) -> void:
+	replay_mode = value
+	set_online(online)
+	_again_button.visible = value
+
+
+## main saved this game's replay: the end screen can offer it.
+func replay_ready(path: String) -> void:
+	replay_path = path
+	_replay_button.visible = not replay_mode and path != ""
+
+
+func _show_page(page: Control) -> void:
+	for c in pause_pages.get_children():
+		c.visible = c == page
+	if page == load_page:
+		load_page.refresh()
+
+
+## The pause menu's Save game: saves and says where (or that it couldn't).
+func save_game() -> void:
+	var path: String = save_callback.call() if save_callback.is_valid() else ""
+	_save_button.text = "Game saved" if path != "" else "Can't save now"
+	get_tree().create_timer(2.0, true).timeout.connect(func():
+		if is_instance_valid(_save_button):
+			_save_button.text = "Save game")
 
 
 func _panel(root: Control) -> PanelContainer:
@@ -130,18 +190,20 @@ func toggle_pause() -> void:
 		resume()
 	else:
 		pause_panel.visible = true
+		_show_page(pause_box)
 		if not online:
 			get_tree().paused = true
 
 
 func resume() -> void:
 	pause_panel.visible = false
+	_show_page(pause_box)
 	get_tree().paused = false
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
-		if event.keycode == KEY_P or event.keycode == KEY_F10 or (event.keycode == KEY_ESCAPE and pause_panel.visible):
+		if event.is_action("pause") or event.keycode == KEY_F10 or (event.keycode == KEY_ESCAPE and pause_panel.visible and pause_box.visible):
 			toggle_pause()
 			get_viewport().set_input_as_handled()
 
@@ -155,7 +217,8 @@ func _on_game_over(winner: int) -> void:
 ## The end screen: Victory or Defeat and a table of stats for every player.
 func show_end(won: bool) -> void:
 	pause_panel.visible = false
-	end_title.text = "VICTORY" if won else "DEFEAT"
+	end_title.text = ("REPLAY: " if replay_mode else "") + ("VICTORY" if won else "DEFEAT")
+	_replay_button.visible = not replay_mode and replay_path != ""
 	end_title.add_theme_color_override("font_color", Color(0.5, 1.0, 0.5) if won else Color(1.0, 0.45, 0.4))
 	for c in end_stats.get_children():
 		c.queue_free()

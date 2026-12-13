@@ -24,6 +24,9 @@ signal game_over(winner_team: int)
 ## A commander power was used (Module 26).
 signal power_used(player: Player, power_id: String, pos: Vector3)
 signal stepped(tick: int)                    # after every simulation step (NetSync sends news from here)
+## Replays (Module 24): the replay reached a sync check that doesn't match the recorded game.
+signal replay_desynced(tick: int)
+signal replay_finished
 
 const ALERT_TEXT := {
 	"base_attacked": "Our base is under attack", "units_attacked": "Our units are under attack",
@@ -39,6 +42,9 @@ const TICK := 1.0 / TICK_RATE
 const SAVE_VERSION := 1
 const SAVE_FIELDS := ["tick", "sim_time", "_next_id", "_alert_times", "_low_power", "_power_check", "_defeat_check", "is_over",
 	"check_victory", "winner_team", "_obstructions_dirty", "_commander_check", "_strikes", "_rebel_check"]
+const REPLAY_VERSION := 1
+const SYNC_EVERY := 150              # ticks between replay sync checks (5 s)
+const NAV_WAIT_LIMIT := 90           # physics frames the game waits for a navmesh change before going on anyway
 const NET_INTERVAL := 0.1            # seconds between the host's news to network clients (NetSync)
 const GRID_CELL := 9.0               # must cover the furthest two touching units can be apart (see test)
 const SEPARATION_ITERATIONS := 3
@@ -87,6 +93,20 @@ var winner_team := -1
 var _commander_check := 0.0
 var _rebel_check := 0.0                      # Module 27: once a second, income and tunnel healing
 var _strikes: Array = []                     # airstrikes on their way: {at, player, power, pos, dir}
+## Replays (Module 24). While recording, `replay_start` is the state the game started from and `command_log`
+## every command since, so start + commands plays the whole game again (computer players are not needed:
+## they only act through commands). `sync` holds a checksum every SYNC_EVERY ticks to tell if a replay went
+## off course. While playing one back (`replaying`), commands come only from the replay.
+var replay_start := {}
+var sync := {}                               # tick -> sync_hash() while recording
+var replaying := false
+var replay := {}                             # the replay being played
+var replay_speed := 1                        # steps per physics frame while playing back (0 = paused)
+var replay_desync_tick := -1                 # first tick whose sync check failed, -1 while all match
+var _replay_index := 0
+var _feeding := false
+var _in_step := false
+var _nav_wait := 0
 var _pending_free_units: Array = []          # [building, unit_id]: spawned once the footprint is cut out             # Vector2i -> Array of obstacle dicts (static, built once)
 
 
@@ -276,15 +296,42 @@ func _on_entity_exiting(e: Entity) -> void:
 func _physics_process(_delta: float) -> void:
 	if replica:
 		view_step(TICK)
-	else:
+		return
+	var steps := replay_speed if replaying else 1
+	for i in steps:
+		if not can_step():
+			return
 		step(TICK)
+
+
+## Whether the next step can run now. While a load is under way, or the navigation server hasn't taken a
+## rebaked navmesh yet, the game waits (one or two physics frames): every step then sees the same navigation
+## in every run, which keeps replays exact. After NAV_WAIT_LIMIT frames it goes on regardless.
+func can_step() -> bool:
+	if _loading:
+		return false
+	if replaying and (tick >= int(replay.get("end_tick", 0)) or is_over and _replay_index >= replay["commands"].size()):
+		if replay_speed != 0:
+			replay_speed = 0
+			replay_finished.emit()
+		return false
+	if navigation_pending and _nav_wait < NAV_WAIT_LIMIT:
+		_nav_wait += 1
+		return false
+	_nav_wait = 0
+	return true
 
 
 ## Advance the simulation by `delta` seconds (tests call this directly with physics processing off).
 ## The game always steps by TICK.
 func step(delta: float) -> void:
+	if replaying:
+		_feed(false)
 	tick += 1
 	sim_time += delta
+	_in_step = true
+	if replaying:
+		_feed(true)
 	for ai in ais:
 		ai.tick(delta)
 	var units: Array[Unit] = []
@@ -319,6 +366,9 @@ func step(delta: float) -> void:
 		_obstructions_dirty = false
 		navigation_pending = true
 		map.set_obstructions(_building_footprints())
+	_in_step = false
+	if tick % SYNC_EVERY == 0:
+		_sync_check()
 	stepped.emit(tick)
 
 
@@ -977,12 +1027,9 @@ func save_state() -> Dictionary:
 	# Godot keeps a node's rotation and scale next to its transform; which one is current depends on what was
 	# written last, and reading angles back from a basis isn't exact. Re-set every transform so that from now
 	# on the original and a loaded copy both read angles from the same basis (changes nothing visible).
-	for list in [entities, dying]:
-		for e in list:
-			if is_instance_valid(e):
-				e.transform = e.transform
-				if e.model:
-					e.model.transform = e.model.transform
+	_normalize_transforms()
+	if record_commands and not replaying:
+		command_log.append({"type": "_normalize", "tick": tick})   # a replay does the same at this point
 	var state := SaveCodec.pack(self, SAVE_FIELDS, self)
 	state.merge({
 		"version": SAVE_VERSION,
@@ -996,6 +1043,15 @@ func save_state() -> Dictionary:
 		"pending_free_units": pending,
 	})
 	return state
+
+
+func _normalize_transforms() -> void:
+	for list in [entities, dying]:
+		for e in list:
+			if is_instance_valid(e):
+				e.transform = e.transform
+				if e.model:
+					e.model.transform = e.model.transform
 
 
 ## The players of a save, to pass to setup() before load_state().
@@ -1047,6 +1103,7 @@ func load_state(state: Dictionary) -> void:
 		p.money_changed.emit(p)
 	if map:
 		await map.set_obstructions(_building_footprints())
+	navigation_pending = false
 	_loading = false
 
 
@@ -1067,6 +1124,97 @@ func _restore_entity(d: Dictionary) -> Entity:
 	e.transform = d["transform"]
 	_register(e, d["id"], d["alive"])
 	return e
+
+
+# ------------------------------------------------------------------ replays (Module 24)
+
+## Start recording a replay from the current state. Call between steps, once the navigation has the
+## buildings in it (see settle_navigation), e.g. right after the start units are placed.
+func begin_recording() -> void:
+	command_log.clear()
+	sync.clear()
+	record_commands = true
+	replay_start = save_state()
+	command_log.clear()          # (save_state logs a "_normalize"; the start state is already normalized)
+
+
+## Cut every building out of the navigation now and wait until the server uses it.
+func settle_navigation() -> void:
+	if map == null:
+		return
+	_obstructions_dirty = false
+	navigation_pending = true
+	await map.set_obstructions(_building_footprints())
+	navigation_pending = false
+
+
+## The replay of this game so far (see SaveFiles for how it is stored). `setup` is the match (Game.game_setup).
+func make_replay(setup: Dictionary) -> Dictionary:
+	return {"version": REPLAY_VERSION, "save_version": SAVE_VERSION, "setup": setup, "start": replay_start,
+		"commands": command_log.duplicate(true), "sync": sync.duplicate(), "end_tick": tick, "winner_team": winner_team}
+
+
+## A checksum of what matters in the game: every entity's id, place, health, order and every player's money.
+func sync_hash() -> int:
+	var h := [tick, projectiles.size()]
+	for e in entities:
+		h.append_array([e.entity_id, snappedf(e.position.x, 0.001), snappedf(e.position.z, 0.001), snappedf(e.health, 0.01)])
+	for p in players:
+		h.append_array([p.money, p.defeated])
+	return hash(h)
+
+
+func _sync_check() -> void:
+	if replaying:
+		var want: Variant = replay["sync"].get(tick)
+		if want != null and want != sync_hash() and replay_desync_tick < 0:
+			replay_desync_tick = tick
+			push_warning("GameSession: replay out of sync at tick %d" % tick)
+			replay_desynced.emit(tick)
+	elif not replay_start.is_empty():
+		sync[tick] = sync_hash()
+
+
+## The players of a replay, to pass to setup() before start_replay().
+static func players_from_replay(r: Dictionary) -> Array[Player]:
+	return players_from_state(r["start"])
+
+
+## Play a replay in this session, freshly set up on the replay's map with players_from_replay(). Loads the
+## start state (without computer players: their commands are in the replay) and then steps on its own.
+func start_replay(r: Dictionary) -> void:
+	var start: Dictionary = r["start"].duplicate()
+	start["ais"] = []
+	replay = r
+	replaying = true
+	_replay_index = 0
+	replay_desync_tick = -1
+	record_commands = true       # (so a test can compare the commands applied with the recorded ones)
+	command_log.clear()
+	await load_state(start)
+
+
+## Apply the replay's commands for this point: before a step (`in_step` false) the ones the interface or
+## network issued between steps, inside it the ones computer players issued.
+func _feed(in_step: bool) -> void:
+	var cmds: Array = replay["commands"]
+	_feeding = true
+	while _replay_index < cmds.size():
+		var c: Dictionary = cmds[_replay_index]
+		if int(c["tick"]) != tick or bool(c.get("in_step", false)) != in_step:
+			if int(c["tick"]) < tick:
+				_replay_index += 1      # (missed: can't happen with an intact replay)
+				continue
+			break
+		_replay_index += 1
+		if c["type"] == "_normalize":
+			_normalize_transforms()
+		else:
+			var cmd := c.duplicate()
+			cmd.erase("tick")
+			cmd.erase("in_step")
+			issue(cmd)
+	_feeding = false
 
 
 # ------------------------------------------------------------------ Rebels (Module 27): hijacking, tunnels, income
@@ -1428,6 +1576,8 @@ func issue(cmd: Dictionary) -> Variant:
 		return null
 	if replica:
 		return _issue_remote(p, cmd)
+	if replaying and not _feeding:
+		return null              # a replay plays only its own commands
 	var result: Variant = null
 	match String(cmd.get("type", "")):
 		"order":
@@ -1461,6 +1611,8 @@ func issue(cmd: Dictionary) -> Variant:
 	if record_commands:
 		var logged := cmd.duplicate(true)
 		logged["tick"] = tick
+		if _in_step:
+			logged["in_step"] = true
 		command_log.append(logged)
 	return result
 

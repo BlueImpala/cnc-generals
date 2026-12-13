@@ -147,10 +147,10 @@ other non-graphics modules come first; Modules 17, 18, 22 and 23 and fine-tuning
 
 ### Phase D: Polish
 
-#### Module 24: Settings menu, save/load, replays
-- [ ] Settings: graphics (Module 15 presets plus single options), volume, key bindings, camera speed
-- [ ] Save/load skirmishes (built on Module 19's serialization); replays of finished games
-- **Done when:** settings stick between runs, a saved game loads exactly, and a replay plays a whole game
+#### Module 24: Settings menu, save/load, replays ✅
+- [x] Settings: graphics (Module 15 presets plus single options), volume, key bindings, camera speed
+- [x] Save/load skirmishes (built on Module 19's serialization); replays of finished games
+- **Done when:** settings stick between runs, a saved game loads exactly, and a replay plays a whole game ✔
 
 #### Module 25: Real audio and unit voices
 - [x] CC0 sound effects replace the generated placeholders; unit acknowledgements; calm/battle music
@@ -433,6 +433,28 @@ other non-graphics modules come first; Modules 17, 18, 22 and 23 and fine-tuning
   big blasts and burning wrecks on desktop Forward+, High and Ultra only. Checked in the 40-unit sandbox
   battle on Compatibility: draw calls barely change (~2450 → ~2500 at the peak), live particles ~2.5×. New
   start option `perflog`. 4 new tests (182 total, all passing).
+- **Module 24: settings, saved games and replays.**
+  - **Settings** screen in the main and pause menus with Graphics (preset plus 8 single options), Sound (4
+    volumes) and Controls (camera pan/rotate speed, edge panning, 11 rebindable keys) pages. Everything is
+    saved to `user://settings.cfg` at once and loaded at start (new `Prefs` autoload; the pause key is now
+    the bindable `pause` action).
+  - **Save/load:** *Save game* in the pause menu (offline), *Load game* in both menus, with a list showing map,
+    game time, date and players. A save holds the match setup, the whole state, the camera and the replay so
+    far, so a loaded game still ends up with a full replay.
+  - **Replays:** every finished game keeps one (newest 20): the start state plus the command log, where
+    commands issued by computer players inside a step are marked so the playback applies them at the same
+    point. Playback runs without computer players, refuses other commands, has a bar with time, progress,
+    pause and 1–8× speed, and checks a checksum every 5 s (a replay that drifts says where). End screen:
+    *Watch replay*; in a replay, *Watch again*.
+  - **Exact navigation timing:** the simulation now waits for the navigation server to take a rebaked navmesh
+    before the next step (measured 2–3 ticks; at most 3 s before it goes on regardless), which is what made
+    runs repeatable in tests and now makes replays exact in the real game.
+  - Screenshots: `docs/screenshots/module24_settings.png`, `module24_controls.png`, `module24_replay.png`.
+  - **Checked:** 5 new tests (187 total, all passing): settings and graphics options survive a "restart";
+    rebinding moves keys and unbinds clashes; camera speed follows the setting; a whole AI game (0:47 to
+    victory) replays to the same tick, winner, final checksum and every command; a tampered replay is flagged
+    at the first check; a game saved in the real game scene loads to the identical state with its computer
+    player, camera and replay.
 
 ---
 

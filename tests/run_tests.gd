@@ -29,6 +29,11 @@ func _init() -> void:
 
 
 func _run() -> void:
+	# games that end during tests keep their replays here, not with the player's
+	# (loaded by path: this script compiles before the autoloads SaveFiles uses exist)
+	var save_files: GDScript = load("res://scripts/core/save_files.gd")
+	save_files.set("save_dir", "user://test_saves")
+	save_files.set("replay_dir", "user://test_replays")
 	var catcher := ErrorCatcher.new()
 	OS.add_logger(catcher)
 	var filter := ""
