@@ -2,7 +2,7 @@
 import math
 from common import reset_scene, export_glb, box, cylinder, cone, sphere, parent
 from kit import (unit_palette, building_palette, wedge, bevel, wheel_set, tracks, turret, team_stripe,
-                 infantry, empty, finalize, slab, windows, door, sandbags, flagpole, HALF_PI)
+                 infantry, empty, finalize, slab, windows, door, sandbags, flagpole, fan, searchlight, pivot, HALF_PI)
 
 F = "federation"
 
@@ -150,6 +150,7 @@ def power_plant():
     cone("CoolingTower", (-1.6, 1.6, z + 3.0), 2.4, 1.6, 6.0, p["wall"], vertices=24)
     cylinder("TowerLip", (-1.6, 1.6, z + 6.05), 1.65, 0.2, p["roof"], vertices=24)
     cylinder("TowerHole", (-1.6, 1.6, z + 6.1), 1.4, 0.12, p["dark"], vertices=24)
+    fan("Fan0", (-1.6, 1.6, z + 6.2), 1.25, p["metal"], blades=3, hub_mat=p["team"])
     cylinder("TowerBand", (-1.6, 1.6, z + 4.6), 1.98, 0.4, p["team"], vertices=24)
     # generator hall (front right)
     bevel(box("Hall", (1.6, -1.4, z + 1.4), (4.4, 4.6, 2.8), p["wall"]), 0.1)
@@ -207,6 +208,9 @@ def refinery():
     for s in (-1, 1):
         box(f"DockLine{s}", (2.6 + s * 2.3, -2.6, z + 0.07), (0.25, 4.0, 0.04), p["stripe"])
     box("Hopper", (2.6, -0.4, z + 1.3), (2.8, 1.0, 1.6), p["metal"])
+    for i, x in enumerate((1.8, 3.4)):    # pump pistons on the hopper
+        cylinder(f"PistonSleeve{i}", (x, -0.4, z + 2.35), 0.26, 0.5, p["dark"], vertices=10)
+        cylinder(f"Piston{i}", (x, -0.4, z + 2.8), 0.16, 0.9, p["metal"], vertices=10)
     team_stripe((2.6, -0.92, z + 1.9), (2.8, 0.05, 0.25), p)
     empty("Dock", (2.6, -2.6, 0))
     empty("Exit", (2.6, -5.8, 0))
@@ -223,8 +227,10 @@ def war_factory():
         wedge(f"Tooth{i}", (0, y + 1.25, z + 6.0), (13.0, 2.5, 1.2), p["roof"], front=2.3, bevel_w=0.02)
         box(f"ToothGlass{i}", (0, y + 2.42, z + 6.0), (12.6, 0.06, 1.0), p["glass"])
     box("DoorRecess", (0, -4.42, z + 2.0), (7.4, 0.2, 4.0), p["dark"])
+    door_panel = box("Door", (0, -4.56, z + 2.0), (7.2, 0.06, 4.0), p["roof"])
     for i in range(5):
-        box(f"DoorSlat{i}", (0, -4.5, z + 0.6 + i * 0.8), (7.2, 0.06, 0.1), p["metal"])
+        slat = box(f"DoorSlat{i}", (0, -4.6, z + 0.6 + i * 0.8), (7.2, 0.06, 0.1), p["metal"])
+        parent(slat, door_panel)
     for s in (-1, 1):
         box(f"Buttress{s}", (s * 4.2, -4.6, z + 2.6), (0.8, 0.8, 5.2), p["wall"])
         box(f"Banner{s}", (s * 5.6, -4.45, z + 3.0), (1.0, 0.08, 2.6), p["team"])
@@ -245,6 +251,8 @@ def bunker():
     cylinder("TeamBand", (0, 0, z + 0.45), 2.13, 0.25, p["team"], vertices=8)
     cylinder("Gun", (0, -2.3, z + 1.3), 0.08, 1.0, p["metal"], vertices=8, rotation=(HALF_PI, 0, 0))
     empty("Muzzle", (0, -2.8, z + 1.3))
+    cylinder("LampPost", (0.0, 0.3, z + 2.35), 0.06, 0.5, p["metal"], vertices=6)
+    searchlight("Scan0", (0.0, 0.3, z + 2.7), p)
     for a in range(5):
         ang = math.radians(200 + a * 35)
         sandbags((math.cos(ang) * 2.35, math.sin(ang) * 2.35),

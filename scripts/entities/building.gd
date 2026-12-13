@@ -28,6 +28,10 @@ var target: Entity
 var turret: Node3D
 var muzzle: Node3D
 var sold := false
+var parts: PartAnimator            # doors, fans, flags... (Module 18); presentation only
+var damage: DamageLook             # soot, smoke and fire in three stages (Module 18)
+var scaffold: MeshInstance3D       # while under construction
+var _door_hold := 0.0              # seconds the door stays open after a unit came out
 
 const BUILDING_SAVE_FIELDS := ["is_complete", "build_progress", "queue", "queue_progress", "rally_point", "target", "sold",
 	"_death_timer", "_scan_timer", "_turret_yaw"]
@@ -62,6 +66,12 @@ func _ready() -> void:
 			if turret:
 				_turret_rest = turret.transform.basis
 	add_to_group("buildings")
+	if model:
+		parts = PartAnimator.for_model(model)
+		var spots: Array[Vector3] = [Vector3(footprint.x * 0.2, height * 0.85, footprint.y * 0.15),
+			Vector3(-footprint.x * 0.25, height * 0.7, -footprint.y * 0.2),
+			Vector3(footprint.x * 0.05, height * 0.6, -footprint.y * 0.3)]
+		damage = DamageLook.new(model, spots, clampf(maxf(footprint.x, footprint.y) / 6.0, 0.6, 2.2))
 	_update_construction_look()
 
 
@@ -116,6 +126,7 @@ func view_tick(delta: float) -> void:
 	if _death_timer >= 0.0:
 		_tick_death(delta)
 		return
+	_animate(delta)
 	if radar and is_complete:
 		radar.rotate_object_local(Vector3.UP, 1.5 * delta)
 	if turret:
@@ -176,10 +187,38 @@ func add_build_progress(amount: float) -> bool:
 	return false
 
 
-## Construction sites rise out of the ground as they are built.
+## Construction sites rise out of the ground inside scaffolding as they are built.
 func _update_construction_look() -> void:
 	if model:
 		model.scale = Vector3(1.0, lerpf(0.08, 1.0, build_progress) if not is_complete else 1.0, 1.0)
+	if not is_complete and scaffold == null and model and _death_timer < 0.0:
+		var b := ModelUtils.bounds(model)
+		scaffold = Scaffold.make(Vector2(b.size.x, b.size.z), height)
+		scaffold.position = Vector3(b.get_center().x, 0, b.get_center().z)
+		add_child(scaffold)
+	elif is_complete and scaffold:
+		scaffold.queue_free()
+		scaffold = null
+
+
+func _exit_tree() -> void:
+	if damage:
+		damage.release()
+
+
+## The parts that are only for show, once a step (host) or frame (network clients).
+func _animate(delta: float) -> void:
+	if parts:
+		var producing := not queue.is_empty()
+		if producing and queue_progress > 0.8:
+			_door_hold = 1.6
+		_door_hold = maxf(_door_hold - delta, 0.0)
+		var run := 0.0
+		if is_complete:
+			run = 1.0 if is_powered() else 0.3
+		parts.tick(delta, run, producing and is_complete, _door_hold > 0.0)
+	if damage and is_complete:
+		damage.update(health / maxf(max_health, 1.0), session.effects if session else null)
 
 
 # ------------------------------------------------------------------ production
@@ -356,6 +395,7 @@ func tick(delta: float) -> void:
 	if _death_timer >= 0.0:
 		_tick_death(delta)
 		return
+	_animate(delta)
 	if not is_complete:
 		return
 	if radar:
@@ -377,6 +417,9 @@ func die() -> void:
 	_ring.visible = false
 	_bar.visible = false
 	_death_timer = 0.0
+	if scaffold:
+		scaffold.queue_free()
+		scaffold = null
 	var fx: Effects = session.effects if session else null
 	if sold:
 		if fx:

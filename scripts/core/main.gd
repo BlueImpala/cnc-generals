@@ -7,6 +7,7 @@ extends Node
 ##   veterans            (with sandbox) units get ranks 0-3 and you get 5 command points and an HQ (Module 26)
 ##   select_all          (with sandbox) start with your squad selected and heading toward the enemy
 ##   base                start with a built Alliance base, a building going up and the Builder placing a turret
+##   damaged             (with base) base buildings at the three damage stages (Module 18 screenshots)
 ##   endscreen           show the victory screen right away (screenshots)
 ##   nomusic             no music
 ##   noai                the enemy does nothing (default: computer player on Normal)
@@ -238,6 +239,15 @@ func _spawn_demo_base() -> void:
 	if not rax.is_empty():
 		session.issue(Command.train(me, rax[0], "al_marine"))
 		session.issue(Command.train(me, rax[0], "al_missile_trooper"))
+	if "damaged" in OS.get_cmdline_user_args():
+		# Module 18 screenshots: the three damage stages side by side, nothing in placement mode
+		var k := 0
+		for bld in session.buildings_of(me):
+			if bld.is_complete and bld.role != "hq":
+				bld.take_damage(bld.max_health * [0.0, 0.45, 0.8][k % 3])   # setup
+				k += 1
+		rts_camera.focus_on(base + toward * 22.0, true)
+		return
 	if selection:
 		selection.set_selection([b2])
 		placer.begin(b2, "al_missile_turret")

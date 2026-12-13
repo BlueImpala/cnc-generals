@@ -2,7 +2,7 @@
 import math
 from common import reset_scene, export_glb, box, cylinder, cone, sphere, parent
 from kit import (unit_palette, building_palette, wedge, bevel, wheel_set, tracks, turret, team_stripe,
-                 infantry, empty, finalize, join, slab, windows, door, sandbags, flagpole, HALF_PI)
+                 infantry, empty, finalize, join, slab, windows, door, sandbags, flagpole, fan, searchlight, pivot, HALF_PI)
 
 F = "alliance"
 
@@ -176,6 +176,7 @@ def power_plant():
         cylinder(f"Turbine{i}", (x, -1.8, z + 1.3), 0.85, 2.6, p["metal"], vertices=16)
         cylinder(f"TurbineGlow{i}", (x, -1.8, z + 2.65), 0.7, 0.12, p["light"], vertices=16)
         cylinder(f"TurbineTop{i}", (x, -1.8, z + 2.75), 0.9, 0.1, p["roof"], vertices=16)
+        fan(f"Fan{i}", (x, -1.8, z + 2.95), 0.75, p["metal"], hub_mat=p["team"])
         cylinder(f"Pipe{i}", (x, -0.4, z + 1.8), 0.15, 1.2, p["metal"], vertices=8, rotation=(HALF_PI, 0, 0))
     windows((-3.0, 3.0), -0.8, z + 2.2, 4, (0.9, 0.6), p)
     team_stripe((0, -0.83, z + 2.85), (6.8, 0.1, 0.3), p)
@@ -226,6 +227,9 @@ def refinery():
     for s in (-1, 1):
         box(f"DockLine{s}", (2.6 + s * 2.3, -2.6, z + 0.07), (0.25, 4.0, 0.04), p["stripe"])
     box("Hopper", (2.6, -0.6, z + 1.3), (2.6, 1.0, 1.6), p["metal"])
+    for i, x in enumerate((1.9, 3.3)):    # pump pistons on the hopper
+        cylinder(f"PistonSleeve{i}", (x, -0.6, z + 2.35), 0.24, 0.5, p["dark"], vertices=10)
+        cylinder(f"Piston{i}", (x, -0.6, z + 2.8), 0.15, 0.9, p["metal"], vertices=10)
     team_stripe((2.6, -1.12, z + 1.9), (2.6, 0.05, 0.25), p)
     empty("Dock", (2.6, -2.6, 0))
     empty("Exit", (2.6, -5.8, 0))
@@ -239,8 +243,10 @@ def war_factory():
     roof = cylinder("HangarRoof", (0, 0.6, z + 5.5), 6.3, 10.2, p["roof"], vertices=20, rotation=(HALF_PI, 0, 0))
     roof.scale = (1.0, 0.3, 1.0)
     box("DoorRecess", (0, -4.42, z + 2.1), (7.0, 0.2, 4.2), p["dark"])
+    door_panel = box("Door", (0, -4.56, z + 2.1), (6.8, 0.06, 4.2), p["roof"])
     for i in range(6):
-        box(f"DoorSlat{i}", (0, -4.5, z + 0.5 + i * 0.7), (6.8, 0.06, 0.08), p["metal"])
+        slat = box(f"DoorSlat{i}", (0, -4.6, z + 0.5 + i * 0.7), (6.8, 0.06, 0.08), p["metal"])
+        parent(slat, door_panel)
     for s in (-1, 1):
         box(f"DoorPillar{s}", (s * 3.75, -4.5, z + 2.3), (0.5, 0.4, 4.6), p["team"])
         box(f"Hazard{s}", (s * 3.75, -5.2, z + 0.03), (0.4, 1.4, 0.04), p["stripe"])
@@ -249,6 +255,9 @@ def war_factory():
     windows((4.2, 6.0), -4.42, z + 3.6, 1, (1.0, 0.9), p)
     # side crane and vents
     box("CraneRail", (5.8, 0.6, z + 6.5), (0.3, 10.0, 0.3), p["metal"])
+    trolley = box("Crane", (5.8, 0.6, z + 6.2), (0.7, 1.2, 0.45), p["team"])
+    hook = box("CraneHook", (5.8, 0.6, z + 5.75), (0.12, 0.12, 0.5), p["dark"])
+    parent(hook, trolley)
     for i in range(3):
         cylinder(f"Vent{i}", (-3.5 + i * 3.5, 3.5, z + 6.3), 0.5, 0.8, p["metal"], vertices=10)
     empty("Exit", (0, -7.5, 0))
@@ -273,7 +282,9 @@ def helipad():
     box("TowerRoof", (3.6, 3.6, z + 5.1), (2.9, 2.9, 0.2), p["roof"])
     team_stripe((3.6, 3.6, z + 3.8), (2.25, 2.25, 0.3), p)
     cylinder("Windsock", (-4.3, 4.3, z + 2.0), 0.05, 4.0, p["metal"], vertices=6)
-    cone("Sock", (-4.3, 3.7, z + 3.8), 0.2, 0.1, 1.0, p["team"], vertices=8, rotation=(HALF_PI, 0, 0))
+    sock = cone("Sway0", (-4.3, 3.7, z + 3.8), 0.2, 0.1, 1.0, p["team"], vertices=8, rotation=(HALF_PI, 0, 0))
+    pivot(sock, (-4.3, 4.3, z + 3.8))
+    searchlight("Scan0", (3.6, 3.6, z + 5.4), p)
     empty("Exit", (-0.6, -0.6, z + 0.3))
     finalize()
 

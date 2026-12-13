@@ -106,10 +106,10 @@ other non-graphics modules come first; Modules 17, 18, 22 and 23 and fine-tuning
 - [x] Animation state follows the unit's state; animation is presentation only
 - **Done when:** a squad walks, stops, shoots and dies with matching animations, and 100 units still run smoothly
 
-#### Module 18: Vehicle and building animation
-- [ ] Vehicles: moving tracks/wheels, firing recoil, suspension bounce, exhaust smoke and dust
-- [ ] Buildings: scaffolding while building, 3 damage stages, moving parts (doors, radars, refinery, helipad)
-- **Done when:** every unit and building has at least one moving part, and damage is visible at a glance
+#### Module 18: Vehicle and building animation ✅
+- [x] Vehicles: moving tracks/wheels, firing recoil, suspension bounce, exhaust smoke and dust
+- [x] Buildings: scaffolding while building, 3 damage stages, moving parts (doors, radars, refinery, helipad)
+- **Done when:** every unit and building has at least one moving part, and damage is visible at a glance ✔
 
 ### Phase B: Foundation for multiplayer and campaign
 
@@ -392,6 +392,19 @@ other non-graphics modules come first; Modules 17, 18, 22 and 23 and fine-tuning
   for grenadiers. Soldier files grew from ~27 KB to ~115 KB each (about +0.6 MB in all). `tools/gallery.sh
   poses` renders every soldier in every clip (`docs/screenshots/module17_poses_*.png`, `module17_battle.png`).
   7 new tests (167 total, all passing).
+- **Module 18: vehicle and building animation.** Models gained named moving parts (wheels with spokes,
+  roll-up doors, flags, turbine fans, searchlights, refinery pistons, the rebel pump-jack, a crane trolley in
+  the war factory, a windsock, swaying tarps); tank tracks use a `Tread` material. New `PartAnimator` turns
+  wheels by the ground covered (left and right differ when turning), scrolls treads with a shader, opens the
+  factory/barracks door as a unit comes out, spins fans while powered (slowly without power), sweeps
+  searchlights and runs the crane while producing. New `VehicleMotion` gives ground vehicles spring suspension
+  (pitch on speeding up and braking, roll in turns, bumps), turret recoil on every shot, exhaust smoke and dust
+  behind fast vehicles. New `DamageLook`: soot overlay plus a smoke column below 2/3 health, heavier soot,
+  embers, black smoke and fire below 1/3, on units and buildings. Buildings under construction stand in
+  scaffolding. All presentation only: shots leave from an analytic muzzle point, saves leave out sway and
+  recoil, and the same tank fight ends identically with vehicle motion on and off (tested). New start option
+  `damaged` (with `base`) shows the three damage stages (`docs/screenshots/module18_damage.png`,
+  `module18_battle.png`). 7 new tests (174 total, all passing).
 
 ---
 

@@ -7,13 +7,28 @@ Node naming contract used by the game (see tests/test_models.gd):
   Turret     - rotates around Z (Godot Y). Barrels and its Muzzle are its children.
   Muzzle     - empty at the weapon tip (projectiles spawn here).
   Rotor / TailRotor / Radar / PumpArm - parts that spin or move.
+  Moving parts (Module 18), animated by scripts/entities/part_animator.gd. The name is the prefix plus only
+  digits, L, R or '-' (e.g. Wheel0L, Fan2), and the object's origin is its pivot:
+    Wheel  - spins around X as the vehicle rolls       Door   - rolls up while a unit comes out
+    Flag   - waves around Z (its pole)                 Fan    - spins around Z
+    Scan   - sweeps left and right around Z            Piston - moves up and down
+    Rocker - rocks around X (pump jacks)               Sway   - sways a little in the wind
+    Crane  - travels back and forth along Y (front to back)
+  Tread      - material of tank tracks; the game scrolls a tread pattern on it.
   Exit       - empty where produced units appear (production buildings, HQ).
   Dock       - empty where oil trucks unload (refinery).
   Body       - all static geometry, joined into one mesh by finalize().
 """
 import math
+import re
 import bpy
+from mathutils import Vector
 from common import box, cylinder, cone, sphere, parent, material, team_material
+
+# parts that keep their own node (see the naming contract above)
+MOVERS = ("Turret", "Rotor", "TailRotor", "Radar", "PumpArm", "Wheel", "Door", "Flag", "Fan", "Scan", "Piston",
+          "Rocker", "Sway", "Crane")
+MOVER_NAME = re.compile(r"^(%s)[0-9LR\-]*$" % "|".join(MOVERS))
 
 HALF_PI = math.pi / 2
 
@@ -156,9 +171,11 @@ def join(objs, name):
 
 def finalize(keep=()):
     """Join each kept part with its mesh children, and everything else static into one 'Body' mesh.
-    Empties (Muzzle, Exit, Dock...) are kept as they are."""
+    Moving parts (MOVERS names without a parent) are always kept. Empties (Muzzle, Exit, Dock...) stay as they are."""
     bpy.context.view_layer.update()
     kept = [bpy.data.objects[n] for n in keep if n in bpy.data.objects]
+    kept += [o for o in bpy.data.objects if o.type == "MESH" and o.parent is None and MOVER_NAME.match(o.name)
+             and o not in kept]
 
     def descendants(o):
         out = []
@@ -191,8 +208,13 @@ def finalize(keep=()):
 
 def wheel(name, location, radius, width, pal):
     w = cylinder(name, location, radius, width, pal["tire"], vertices=14, rotation=(0, HALF_PI, 0))
-    cylinder(name + "Hub", (location[0] + math.copysign(width / 2, location[0]), location[1], location[2]),
-             radius * 0.5, 0.04, pal["metal"], vertices=10, rotation=(0, HALF_PI, 0))
+    hub = cylinder(name + "Hub", (location[0] + math.copysign(width / 2, location[0]), location[1], location[2]),
+                   radius * 0.5, 0.04, pal["metal"], vertices=10, rotation=(0, HALF_PI, 0))
+    # a spoke so the turning shows
+    spoke = box(name + "Spoke", (location[0] + math.copysign(width / 2 + 0.02, location[0]), location[1], location[2]),
+                (0.03, radius * 1.5, radius * 0.25), pal["metal"])
+    parent(hub, w)
+    parent(spoke, w)
     return w
 
 
@@ -204,7 +226,8 @@ def wheel_set(xs, ys, radius, width, pal):
 
 def tracks(x, length, width, height, pal, wheels=5):
     side = 1 if x > 0 else -1
-    t = box(f"Track{'R' if side > 0 else 'L'}", (x, 0, height / 2), (width, length, height), pal["tire"])
+    tread = material("Tread", (0.02, 0.02, 0.02), roughness=0.9)
+    t = box(f"Track{'R' if side > 0 else 'L'}", (x, 0, height / 2), (width, length, height), tread)
     bevel(t, height * 0.3, 2)
     r = height * 0.32
     for i in range(wheels):
@@ -262,8 +285,43 @@ def windows(x_range, y, z, count, size, pal, facing=-1):
 
 
 def door(x, y, z_base, width, height, pal):
-    box("DoorFrame", (x, y - 0.04, z_base + height / 2 + 0.1), (width + 0.4, 0.1, height + 0.2), pal["metal"])
-    box("Door", (x, y - 0.08, z_base + height / 2), (width, 0.1, height), pal["dark"])
+    """A roll-up door (moving part 'Door') in a frame, with a dark opening behind it."""
+    box("DoorFrame", (x, y - 0.03, z_base + height / 2 + 0.1), (width + 0.4, 0.08, height + 0.2), pal["metal"])
+    box("DoorOpening", (x, y - 0.06, z_base + height / 2), (width, 0.06, height), pal["dark"])
+    d = box("Door", (x, y - 0.11, z_base + height / 2), (width, 0.06, height), pal["roof"])
+    for i in range(3):
+        slat = box(f"DoorRib{i}", (x, y - 0.15, z_base + height * (i + 1) / 4), (width * 0.96, 0.03, 0.06), pal["metal"])
+        parent(slat, d)
+    return d
+
+
+def pivot(obj, point):
+    """Move an object's origin to `point` (world) without moving its geometry: moving parts turn around it."""
+    bpy.context.view_layer.update()
+    offset = obj.matrix_world.inverted() @ Vector(point)
+    for v in obj.data.vertices:
+        v.co -= offset
+    obj.location = point
+    return obj
+
+
+def fan(name, location, radius, pal_mat, blades=4, hub_mat=None):
+    """A horizontal fan/rotor (moving part spinning around Z): hub with flat blades, pivot at the hub."""
+    hub = cylinder(name, location, radius * 0.18, 0.12, hub_mat or pal_mat, vertices=10)
+    for i in range(blades):
+        b = box(f"{name}Blade{i}", (location[0], location[1], location[2]), (radius * 1.9, radius * 0.22, 0.04), pal_mat)
+        b.rotation_euler.z = i * math.pi / blades
+        b.rotation_euler.x = 0.25
+        parent(b, hub)
+    return hub
+
+
+def searchlight(name, location, pal):
+    """A lamp on a post that sweeps left and right (moving part 'Scan'), pivot on the post."""
+    lamp = box(name, location, (0.35, 0.5, 0.3), pal["metal"])
+    lens = box(name + "Lens", (location[0], location[1] - 0.27, location[2]), (0.28, 0.04, 0.22), pal["light"])
+    parent(lens, lamp)
+    return lamp
 
 
 def sandbags(start, end, pal_mat, height=0.6):
@@ -281,4 +339,5 @@ def sandbags(start, end, pal_mat, height=0.6):
 def flagpole(location, pal, height=5.0):
     x, y, z = location
     cylinder("FlagPole", (x, y, z + height / 2), 0.05, height, pal["metal"], vertices=8)
-    box("BuildingFlag", (x, y - 0.5, z + height - 0.35), (0.04, 1.0, 0.6), pal["team"])
+    flag = box("Flag", (x, y - 0.5, z + height - 0.35), (0.04, 1.0, 0.6), pal["team"])
+    pivot(flag, (x, y, z + height - 0.35))   # waves around the pole

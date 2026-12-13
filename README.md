@@ -56,6 +56,16 @@ leave from a fixed `Muzzle` point, and the same fight plays out identically with
 Animating 100 soldiers costs about 0.5 ms of CPU a frame. `tools/gallery.sh poses` (or `poses:alliance`)
 renders every soldier in every clip.
 
+## Vehicle and building animation
+`PartAnimator` (`scripts/entities/part_animator.gd`) drives each model's named moving parts: wheels roll by
+the ground covered, tank treads scroll (a shader on the `Tread` material, left and right separately), doors roll
+up when a unit comes out, flags wave, fans spin while powered, searchlights sweep, pistons and pump-jacks pump,
+the war-factory crane runs while producing. `VehicleMotion` adds spring suspension (pitch on speeding up and
+braking, roll in turns, bumps), turret recoil, exhaust and dust to ground vehicles. `DamageLook` shows three
+damage stages on units and buildings: clean, soot with a smoke column (below 2/3 health), heavy soot with
+embers, black smoke and fire (below 1/3). Buildings under construction stand in scaffolding (`Scaffold`). All
+of it is presentation only (tested). See the damage stages with `-- base damaged noai`.
+
 ## Sound
 
 `Sfx` (`scripts/audio/sfx.gd`) plays everything from the files listed in `sounds/manifest.json`:
@@ -201,7 +211,10 @@ Base testing: `-- base` starts with a built Alliance base, a Helipad going up an
 ## Model conventions (Blender)
 - 1 unit = 1 metre, models stand on the ground and face **-Y** in Blender (becomes +Z in Godot).
 - Colors are linear values. A material named **`TeamColor`** is recolored per player in-game.
-- Parts that move on their own are separate, named objects: `Turret`, `Rotor`, `TailRotor`, `Radar`, `PumpArm`.
+- Parts that move on their own are separate, named objects; the object's origin is its pivot: `Turret`, `Rotor`,
+  `TailRotor`, `Radar`, `PumpArm`, `Wheel`, `Door`, `Flag`, `Fan`, `Scan`, `Piston`, `Rocker`, `Sway`, `Crane`,
+  optionally followed by digits, `L`, `R` or `-` (e.g. `Wheel2L`, `Fan0`). `kit.finalize()` keeps these apart.
+- A material named **`Tread`** marks tank tracks; it is replaced by a scrolling tread shader in-game.
 - Empties mark attachment points: `Muzzle` (weapon tip, child of `Turret` if any), `Exit` (where produced
   units appear), `Dock` (where oil trucks unload).
 - All other geometry is joined into one `Body` mesh per model, to keep draw calls low.

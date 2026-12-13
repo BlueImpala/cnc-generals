@@ -126,6 +126,60 @@ func smoke_trail(parent: Node3D, seconds: float, size := 1.0) -> void:
 	_free_after(smoke, seconds)
 
 
+# ------------------------------------------------------------------ emitters owned by units and buildings (Module 18)
+# These keep running until their owner stops or frees them. They return null when effects are off.
+
+## Engine exhaust: a thin stream of grey puffs (attached to `parent`, left behind as it moves).
+func exhaust(parent: Node3D, offset: Vector3) -> CPUParticles3D:
+	if not enabled:
+		return null
+	var p := _particles("smoke", 6, 1.1, Color(0.3, 0.3, 0.3, 0.45), Color(0.45, 0.45, 0.45, 0.0), 0.35, 0.6, 0.9,
+		0.0, false)
+	return _attach(p, parent, offset)
+
+
+## Dust kicked up by wheels and tracks.
+func dust(parent: Node3D, offset: Vector3, color: Color, size := 1.0) -> CPUParticles3D:
+	if not enabled:
+		return null
+	var c := Color(color, 0.5)
+	var p := _particles("smoke", 10, 1.4, c, Color(color, 0.0), 0.9 * size, 1.2, 0.5, 0.0, false)
+	p.spread = 70.0
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	p.emission_box_extents = Vector3(0.8 * size, 0.1, 0.3)
+	p.emitting = false
+	return _attach(p, parent, offset)
+
+
+## A column of smoke, with fire when `fire` (damaged buildings and vehicles).
+func damage_smoke(parent: Node3D, offset: Vector3, size: float, fire: bool) -> Node3D:
+	if not enabled:
+		return null
+	var root := Node3D.new()
+	root.name = "DamageSmoke"
+	# grey smoke when damaged, thick black smoke over flames when badly damaged
+	var start := Color(0.08, 0.07, 0.06, 0.85) if fire else Color(0.32, 0.31, 0.3, 0.7)
+	var smoke := _particles("smoke", int(14 * size) + 6, 3.5, start, Color(0.4, 0.4, 0.4, 0.0),
+		2.2 * size, 0.9, 2.0, 0.0, false)
+	smoke.local_coords = false
+	smoke.spread = 15.0
+	root.add_child(smoke)
+	if fire:
+		var flames := _particles("fire", int(12 * size) + 6, 0.7, Color(1.0, 0.8, 0.35), Color(0.8, 0.2, 0.05, 0.0),
+			1.2 * size, 1.2, 1.8, 0.0, false)
+		flames.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+		flames.emission_sphere_radius = 0.5 * size
+		root.add_child(flames)
+	return _attach(root, parent, offset)
+
+
+func _attach(node: Node3D, parent: Node3D, offset: Vector3) -> Node3D:
+	node.position = offset
+	parent.add_child(node, true)
+	spawned += 1
+	return node
+
+
 # ------------------------------------------------------------------ building blocks
 
 func _add(node: Node3D, pos: Vector3, seconds: float) -> void:

@@ -59,6 +59,10 @@ var turret_yaw := 0.0              # relative to the hull
 var rotor: Node3D
 var tail_rotor: Node3D
 var animator: InfantryAnimator     # soldiers: plays the rig's clips (Module 17); presentation only
+var parts: PartAnimator            # wheels, treads (Module 18); presentation only
+var motion: VehicleMotion          # ground vehicles: suspension, recoil, exhaust, dust, damage look (Module 18)
+var _turret_origin := Vector3.ZERO
+var _muzzle_rel := Transform3D.IDENTITY   # muzzle relative to the turret (or the model), from the rest pose
 
 const UNIT_SAVE_FIELDS := ["state", "path", "path_index", "goal", "velocity", "current_speed", "target", "turret_yaw",
 	"_repath_timer", "_stuck_timer", "_best_dist", "_repaths", "_guard_pos", "_tilt", "_death_timer", "_settled_pos",
@@ -128,6 +132,14 @@ func _ready() -> void:
 		tail_rotor = ModelUtils.part(model, "TailRotor")
 		if is_infantry():
 			animator = InfantryAnimator.for_model(model)
+		else:
+			parts = PartAnimator.for_model(model)
+			if not is_flying():
+				motion = VehicleMotion.new(self, parts)
+		if turret:
+			_turret_origin = turret.position
+		if muzzle:
+			_muzzle_rel = ModelUtils.relative_transform(turret if turret and turret.is_ancestor_of(muzzle) else model, muzzle)
 
 
 func assign_id(id: int) -> void:
@@ -144,7 +156,7 @@ func save_state(s: GameSession) -> Dictionary:
 	if harvester:
 		d["harvester"] = harvester.save_state(s)
 	if turret:
-		d["turret"] = turret.transform
+		d["turret"] = Transform3D(turret.basis, _turret_origin) if motion else turret.transform   # without recoil
 	return d
 
 
@@ -308,8 +320,17 @@ func in_fire_range(t: Entity) -> bool:
 	return false
 
 
+## Where shots leave. Ground vehicles work it out from the simulation's own pose (slope tilt and turret aim),
+## so the suspension sway and gun recoil that are only for show never move a shot.
 func muzzle_position() -> Vector3:
-	return muzzle.global_position if muzzle and muzzle.is_inside_tree() else center()
+	if muzzle == null or not muzzle.is_inside_tree():
+		return center()
+	if motion == null:
+		return muzzle.global_position
+	var xf := Transform3D(Basis(_tilt), Vector3.ZERO)
+	if turret and turret.is_ancestor_of(muzzle):
+		xf = xf * Transform3D(Basis(Vector3.UP, turret_yaw) * _turret_rest, _turret_origin)
+	return global_transform * (xf * _muzzle_rel).origin
 
 
 func is_moving() -> bool:
@@ -877,12 +898,18 @@ func post_move(delta: float) -> void:
 		_update_tilt(p, delta)
 
 
+func _saved_model_transform() -> Transform3D:
+	if motion:
+		return Transform3D(Basis(_tilt), model.position)
+	return model.transform
+
+
 func _update_tilt(p: Vector3, delta: float) -> void:
 	if model and not is_infantry():
 		# vehicles lean with the slope (smoothed); the root stays upright for the ring and picking
 		var n := map.terrain.normal_at(p.x, p.z).rotated(Vector3.UP, -rotation.y)
 		_tilt = _tilt.slerp(Quaternion(Vector3.UP, n.normalized()), 1.0 - exp(-8.0 * delta))
-		model.basis = Basis(_tilt)
+		model.basis = Basis(_tilt) * motion.sway() if motion else Basis(_tilt)
 
 
 ## Put the unit on the ground (or at flying height) right away. Used when spawning.
@@ -902,6 +929,9 @@ func _animate(delta: float) -> void:
 			want = angle_difference(rotation.y, atan2(to.x, to.z))
 		turret_yaw = rotate_toward(turret_yaw, want, TURRET_TURN_SPEED * delta)
 		turret.transform.basis = Basis(Vector3.UP, turret_yaw) * _turret_rest
+		turret.position = _turret_origin - turret.transform.basis.z.normalized() * (motion.recoil if motion else 0.0)
+	if motion:
+		motion.update(delta)
 	if rotor:
 		rotor.rotate_object_local(Vector3.UP, 28.0 * delta)
 	if tail_rotor:
@@ -909,10 +939,17 @@ func _animate(delta: float) -> void:
 	_leave_tracks()
 
 
+func _exit_tree() -> void:
+	if motion:
+		motion.damage.release()
+
+
 ## A weapon of ours fired (host and network clients): recoil or throw (presentation only).
 func on_fired(weapon: Weapon) -> void:
 	if animator:
 		animator.fired(self, weapon)
+	if motion:
+		motion.fired(weapon)
 
 
 ## Vehicles print tracks or tire marks on the ground as they drive (presentation only).
@@ -971,6 +1008,8 @@ func die() -> void:
 		_badge.visible = false
 	state = State.DEAD
 	_death_timer = 0.0
+	if motion:
+		motion.stop()
 	var fx := _effects()
 	if fx:
 		if is_infantry():

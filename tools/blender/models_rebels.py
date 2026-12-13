@@ -2,7 +2,7 @@
 import math
 from common import reset_scene, export_glb, box, cylinder, cone, sphere, parent
 from kit import (unit_palette, building_palette, wedge, bevel, wheel_set, turret, team_stripe, infantry,
-                 empty, finalize, slab, windows, door, sandbags, flagpole, HALF_PI)
+                 empty, finalize, slab, windows, door, sandbags, flagpole, fan, searchlight, pivot, HALF_PI)
 
 F = "rebels"
 
@@ -150,6 +150,14 @@ def refinery():
     sphere("Flame", (5.0, 4.2, z + 5.2), 0.3, p["light"], segments=8)
     box("DockPad", (2.6, -2.4, z + 0.03), (4.6, 4.0, 0.06), p["slab"])
     box("Hopper", (2.6, -0.2, z + 1.0), (2.4, 1.0, 1.4), p["metal"])
+    # pump jack: an A-frame with a rocking beam
+    for s in (-1, 1):
+        leg = box(f"JackLeg{s}", (s * 0.3, -0.2, z + 1.1), (0.12, 0.12, 2.2), p["metal"])
+        leg.rotation_euler.x = 0.0
+    beam = box("Rocker0", (0.0, -0.2, z + 2.3), (0.22, 3.0, 0.25), p["rust"] if "rust" in p else p["roof"])
+    head = box("JackHead", (0.0, -1.75, z + 2.1), (0.3, 0.3, 0.7), p["metal"])
+    parent(head, beam)
+    pivot(beam, (0.0, -0.2, z + 2.3))
     team_stripe((2.6, -0.72, z + 1.5), (2.4, 0.05, 0.25), p)
     empty("Dock", (2.6, -2.4, 0))
     empty("Exit", (2.6, -5.8, 0))
@@ -165,7 +173,9 @@ def war_factory():
     box("BackWall", (0, 5.2, z + 2.4), (12.8, 0.8, 4.8), p["wall"])
     wedge("Roof", (0, 0.8, z + 5.3), (13.4, 10.0, 1.2), p["roof"], top_narrow=0.45, bevel_w=0.02)
     box("Floor", (0, 0.4, z + 0.05), (11.0, 8.5, 0.1), p["dark"])
-    box("CarOnLift", (-2.5, 2.0, z + 1.3), (2.0, 3.6, 1.0), p["metal"])
+    for s in (-1, 1):
+        box(f"LiftPost{s}", (-2.5 + s * 1.2, 2.0, z + 1.5), (0.2, 0.2, 3.0), p["dark"])
+    box("Piston0", (-2.5, 2.0, z + 1.3), (2.0, 3.6, 1.0), p["metal"])     # a car going up and down on the lift
     for i in range(3):
         box(f"Crate{i}", (3.5, 2.5 - i * 1.1, z + 0.5), (1.0, 1.0, 1.0), p["roof"])
     for s in (-1, 1):
@@ -187,7 +197,7 @@ def tunnel():
     team_stripe((0, -2.42, z + 1.45), (2.2, 0.05, 0.2), p)
     sandbags((-3.0, -2.6), (-1.4, -2.9), p["slab"], 0.5)
     sandbags((1.4, -2.9), (3.0, -2.6), p["slab"], 0.5)
-    sphere("Lamp", (1.1, -2.2, z + 1.7), 0.12, p["light"], segments=8)
+    searchlight("Scan0", (1.1, -2.2, z + 1.8), p)
     empty("Exit", (0, -4.4, 0))
     finalize()
 
@@ -215,7 +225,9 @@ def black_market():
     bevel(box("Store", (0, 1.8, z + 1.6), (8.0, 3.6, 3.2), p["wall"]), 0.1)
     box("StoreRoof", (0, 1.8, z + 3.28), (8.4, 4.0, 0.15), p["roof"])
     for i, x in enumerate((-3.0, 0.0, 3.0)):
-        box(f"Tarp{i}", (x, -1.6, z + 2.3), (2.6, 2.4, 0.06), p["team"] if i == 1 else p["cloth"])
+        tarp = box(f"Tarp{i}" if i != 1 else "Sway0", (x, -1.6, z + 2.3), (2.6, 2.4, 0.06), p["team"] if i == 1 else p["cloth"])
+        if i == 1:
+            pivot(tarp, (x, -0.4, z + 2.3))     # flaps around its back edge
         for sx in (-1, 1):
             box(f"Pole{i}{sx}", (x + sx * 1.2, -2.7, z + 1.15), (0.08, 0.08, 2.3), p["metal"])
         box(f"Counter{i}", (x, -1.4, z + 0.5), (2.2, 1.0, 1.0), p["roof"])

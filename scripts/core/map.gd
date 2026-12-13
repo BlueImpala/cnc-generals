@@ -105,6 +105,14 @@ func get_oil_field_positions() -> Array[Vector3]:
 
 
 ## Playable area (inside the edge rim), centred on the origin.
+## Colour of the dust vehicles kick up (Module 18): the ground's main colour.
+func dust_color() -> Color:
+	var tints: Array = def.get("look", {}).get("layer_tint", [])
+	if not tints.is_empty():
+		return Color(tints[0][0], tints[0][1], tints[0][2])
+	return Color(0.62, 0.52, 0.38)
+
+
 func get_bounds() -> Rect2:
 	var ew: float = def.get("edge", {}).get("width", 0.0)
 	return Rect2(-map_size / 2.0 + Vector2(ew, ew), map_size - Vector2(ew, ew) * 2.0)

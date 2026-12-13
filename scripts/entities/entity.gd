@@ -83,8 +83,13 @@ func save_state(s: GameSession) -> Dictionary:
 	var d := SaveCodec.pack(self, SAVE_FIELDS, s)
 	d["transform"] = transform       # entities are children of the session, which sits at the origin
 	if model:
-		d["model"] = model.transform
+		d["model"] = _saved_model_transform()
 	return d
+
+
+## The model transform kept in saves; units leave out the presentation-only suspension sway.
+func _saved_model_transform() -> Transform3D:
+	return model.transform
 
 
 ## Called after every entity of the save exists, so references resolve.
