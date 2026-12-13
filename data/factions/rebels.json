@@ -25,6 +25,6 @@
 		"rb_war_factory":  { "name": "Arms Dealer",    "role": "production", "armor": "building", "health": 1600, "power": 0, "footprint": [14, 12], "sight": 18, "cost": 1400, "build_time": 20, "requires": ["rb_barracks", "rb_refinery"],   "weapons": [] },
 		"rb_tunnel":       { "name": "Tunnel Network", "role": "support",    "armor": "building", "health": 900,  "power": 0, "footprint": [7, 7],   "sight": 20, "cost": 800,  "build_time": 12, "requires": ["rb_barracks"],                   "weapons": [], "tunnel": true },
 		"rb_rocket_nest":  { "name": "Rocket Nest",    "role": "defense",    "armor": "building", "health": 800,  "power": 0, "footprint": [5, 5],   "sight": 24, "cost": 600,  "build_time": 10, "requires": ["rb_barracks"],                   "weapons": ["rb_nest_rockets"], "turret": true },
-		"rb_black_market": { "name": "Black Market",   "role": "support",    "armor": "building", "health": 1000, "power": 0, "footprint": [10, 8],  "sight": 18, "cost": 1500, "build_time": 20, "requires": ["rb_war_factory"],                "weapons": [], "income": 6 }
+		"rb_black_market": { "name": "Black Market",   "role": "support",    "armor": "building", "health": 1000, "power": 0, "footprint": [10, 8],  "sight": 18, "cost": 1500, "build_time": 20, "requires": ["rb_war_factory"],                "weapons": [], "income": 4 }
 	}
 }
