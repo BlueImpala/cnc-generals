@@ -301,7 +301,7 @@ def ruined_building():
     box("LeftWin", (-4.6, 1.5, 1.6), (0.08, 1.1, 1.3), hole)
     # front: a stub of wall and a fallen section lying in the street
     _wall("FrontWall", -4.6, -0.6, -3.8, [2.4, 2.8, 1.6, 2.0, 0.7], 0.3, brick)
-    fallen = plate("FallenWall", (2.3, -4.2 + 0.4, 0.4), (3.2, 2.0, 0.3), brick, 0.03)
+    fallen = plate("FallenWall", (2.3, -2.6, 0.45), (3.2, 2.0, 0.3), brick, 0.03)
     turn(fallen, (0.25, 0.1, 0.15))
     # collapsed first-floor slab: one end still on the beam, the other on the ground, with rebar
     slab = plate("Slab", (-1.6, 0.6, 1.9), (5.6, 4.8, 0.22), conc, 0.02)
@@ -324,7 +324,10 @@ def ruined_building():
             a = rnd.uniform(0, 2 * math.pi)
             d = rnd.uniform(0, spread) ** 0.8
             z = 0.24 + max(0.0, (spread - d)) * 0.45 * rnd.uniform(0.4, 1.0)
-            c = box(f"Rubble{n}", (cx + math.cos(a) * d, cy + math.sin(a) * d, z), (r * 1.5, r, r * 0.7),
+            # stay on the 10 x 8 m slab: the game makes a box collider from the model's bounds
+            px = min(max(cx + math.cos(a) * d, -4.4), 4.4)
+            py = min(max(cy + math.sin(a) * d, -3.5), 3.5)
+            c = box(f"Rubble{n}", (px, py, z), (r * 1.5, r, r * 0.7),
                     [conc, brick, conc_dark, plaster][n % 4])
             turn(c, (rnd.uniform(-0.6, 0.6), rnd.uniform(-0.6, 0.6), rnd.uniform(0, 3.1)))
             chunks.append(_flat(c))
