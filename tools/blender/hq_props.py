@@ -332,6 +332,13 @@ def ruined_building():
     for k in range(4):
         tube(f"Pipe{k}", (rnd.uniform(-3, 3), rnd.uniform(-3, 3), 0.3), (rnd.uniform(-3, 3), rnd.uniform(-3, 3), 0.35),
              0.05, rebar, vertices=6)
+    # tilted pieces must not dip below the ground (the game's bounds put the model's lowest point at y = 0)
+    bpy.context.view_layer.update()
+    for o in list(bpy.data.objects):
+        if o.type == "MESH":
+            low = min((o.matrix_world @ v.co).z for v in o.data.vertices)
+            if low < 0.0:
+                o.data.transform(__import__("mathutils").Matrix.Translation((0, 0, -low)))
     finalize()
 
 
