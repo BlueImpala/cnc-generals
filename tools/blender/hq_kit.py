@@ -249,3 +249,210 @@ def harden_all(objs):
         if o and o.type == "MESH":
             for p in o.data.polygons:
                 p.use_smooth = True
+
+
+# --------------------------------------------------------------------------- more parts (vehicles)
+
+def truck_wheel(name, location, radius, width, mats, nuts=8):
+    """Truck wheel: bevelled tyre with tread blocks, steel rim and hub with wheel nuts. Origin at the hub."""
+    x, y, z = location
+    side = 1 if x > 0 else -1
+    w = cylinder(name, location, radius, width, mats["rubber"], vertices=22, rotation=(0, HALF_PI, 0))
+    finish(w, 0.05, 2, 30)
+    parts = []
+    for i in range(14):
+        a = 2 * math.pi * i / 14
+        t = box(f"{name}Tread{i}", (x, y + math.cos(a) * (radius + 0.005), z + math.sin(a) * (radius + 0.005)),
+                (width * 0.8, 0.07, 0.04), mats["rubber"])
+        turn(t, (a + HALF_PI, 0, 0))
+        parts.append(t)
+    rim = cylinder(f"{name}Rim", (x + side * width * 0.42, y, z), radius * 0.6, 0.06, mats["rim"], vertices=18,
+                   rotation=(0, HALF_PI, 0))
+    hub = cylinder(f"{name}Hub", (x + side * width * 0.5, y, z), radius * 0.25, 0.08, mats["steel_dark"], vertices=10,
+                   rotation=(0, HALF_PI, 0))
+    parts += [rim, hub]
+    for i in range(nuts):
+        a = 2 * math.pi * i / nuts
+        parts.append(cylinder(f"{name}Nut{i}", (x + side * width * 0.5, y + math.cos(a) * radius * 0.38,
+                                               z + math.sin(a) * radius * 0.38), 0.025, 0.06, mats["steel"],
+                              vertices=6, rotation=(0, HALF_PI, 0), smooth=False))
+    for p in parts:
+        parent(p, w)
+    return w
+
+
+def loft(name, sections, mat, ring=18, power=2.4, cap=True):
+    """Smooth body through cross-sections [(y, z_centre, half_width, half_height), ...] ordered along Y.
+    Each section is a superellipse (power 2 = ellipse, higher = boxier)."""
+    bm = bmesh.new()
+    rings = []
+    for y, zc, hw, hh in sections:
+        r = []
+        for i in range(ring):
+            a = 2 * math.pi * i / ring
+            c, s = math.cos(a), math.sin(a)
+            px = hw * math.copysign(abs(c) ** (2 / power), c)
+            pz = hh * math.copysign(abs(s) ** (2 / power), s)
+            r.append(bm.verts.new((px, y, zc + pz)))
+        rings.append(r)
+    for k in range(len(rings) - 1):
+        a, b = rings[k], rings[k + 1]
+        for i in range(ring):
+            j = (i + 1) % ring
+            bm.faces.new((a[i], a[j], b[j], b[i]))
+    if cap:
+        for r, sec in ((rings[0], sections[0]), (rings[-1], sections[-1])):
+            if sec[2] > 0.01:
+                bm.faces.new(r)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    o = _link(name, bm, mat)
+    for p in o.data.polygons:
+        p.use_smooth = True
+    return o
+
+
+def dish(name, center, radius, depth, mat, back_mat=None, rings=6, segs=28, tilt=(0, 0, 0)):
+    """Parabolic dish facing +Z (then turned by `tilt` around its centre): front surface, back shell, rim."""
+    cx, cy, cz = center
+    bm = bmesh.new()
+    def surf(offset, flip):
+        verts = [[bm.verts.new((cx, cy, cz + offset))]]
+        for k in range(1, rings + 1):
+            r = radius * k / rings
+            z = cz + offset + depth * (r / radius) ** 2
+            verts.append([bm.verts.new((cx + r * math.cos(2 * math.pi * i / segs), cy + r * math.sin(2 * math.pi * i / segs), z))
+                          for i in range(segs)])
+        for i in range(segs):
+            j = (i + 1) % segs
+            f = (verts[0][0], verts[1][i], verts[1][j])
+            bm.faces.new(f[::-1] if flip else f)
+        for k in range(1, rings):
+            for i in range(segs):
+                j = (i + 1) % segs
+                f = (verts[k][i], verts[k + 1][i], verts[k + 1][j], verts[k][j])
+                bm.faces.new(f[::-1] if flip else f)
+        return verts[-1]
+    front = surf(0.0, False)
+    back = surf(-0.08, True)
+    for i in range(segs):
+        j = (i + 1) % segs
+        bm.faces.new((front[i], front[j], back[j], back[i]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    o = _link(name, bm, mat)
+    for p in o.data.polygons:
+        p.use_smooth = True
+    if any(tilt):
+        turn(o, tilt, center)
+    return o
+
+
+def railing(prefix, points, height, mat, post_every=1.2, r=0.022):
+    """Handrail along a polyline [(x, y, z), ...]: posts, top rail and mid rail."""
+    out = []
+    for k in range(len(points) - 1):
+        a, b = Vector(points[k]), Vector(points[k + 1])
+        n = max(1, int((b - a).length / post_every))
+        for i in range(n + (1 if k == len(points) - 2 else 0)):
+            p = a + (b - a) * (i / n)
+            out.append(tube(f"{prefix}Post{k}_{i}", p, p + Vector((0, 0, height)), r, mat, vertices=5))
+        for h in (height, height * 0.5):
+            out.append(tube(f"{prefix}Rail{k}_{h}", a + Vector((0, 0, h)), b + Vector((0, 0, h)), r, mat, vertices=5))
+    return out
+
+
+def ladder(prefix, base, height, mat, facing="y", width=0.45, cage=False):
+    x, y, z = base
+    out = []
+    off = (width / 2, 0, 0) if facing == "y" else (0, width / 2, 0)
+    for s in (-1, 1):
+        p = Vector((x + s * off[0], y + s * off[1], z))
+        out.append(tube(f"{prefix}Side{s}", p, p + Vector((0, 0, height)), 0.022, mat, vertices=5))
+    for k in range(int(height / 0.3)):
+        h = z + 0.3 + k * 0.3
+        out.append(tube(f"{prefix}Rung{k}", (x - off[0], y - off[1], h), (x + off[0], y + off[1], h), 0.014, mat, vertices=4))
+    return out
+
+
+def stairs(prefix, start, end, width, mat, rail_mat):
+    """A straight steel stair from start (bottom, x y z) to end (top)."""
+    a, b = Vector(start), Vector(end)
+    d = b - a
+    steps = max(3, int(d.z / 0.2))
+    side = Vector((-d.y, d.x, 0)).normalized() * (width / 2)
+    out = []
+    for s in (-1, 1):
+        out.append(tube(f"{prefix}Stringer{s}", a + side * s, b + side * s, 0.04, rail_mat, vertices=4))
+        out.append(tube(f"{prefix}Hand{s}", a + side * s + Vector((0, 0, 0.9)), b + side * s + Vector((0, 0, 0.9)),
+                        0.02, rail_mat, vertices=5))
+        out.append(tube(f"{prefix}HandPost{s}", a + side * s, a + side * s + Vector((0, 0, 0.9)), 0.02, rail_mat, vertices=5))
+        out.append(tube(f"{prefix}HandTop{s}", b + side * s, b + side * s + Vector((0, 0, 0.9)), 0.02, rail_mat, vertices=5))
+    for k in range(steps):
+        p = a + d * ((k + 0.5) / steps)
+        st = box(f"{prefix}Step{k}", p, (width if abs(d.x) < abs(d.y) else 0.25, 0.25 if abs(d.x) < abs(d.y) else width, 0.04), mat)
+        out.append(st)
+    return out
+
+
+def jersey(prefix, a, b, mat, height=0.8):
+    """Concrete jersey barriers in a row from a to b (x, y)."""
+    a, b = Vector((*a, 0)), Vector((*b, 0))
+    d = b - a
+    n = max(1, int(d.length / 2.0))
+    ang = math.atan2(d.y, d.x)
+    out = []
+    for i in range(n):
+        c = a + d * ((i + 0.5) / n)
+        o = side_prism(f"{prefix}{i}", [(-0.3, 0.0), (0.3, 0.0), (0.12, 0.25), (0.08, height), (-0.08, height), (-0.12, 0.25)],
+                       -d.length / n / 2 + 0.03, d.length / n / 2 - 0.03, mat, 0.02)
+        turn(o, (0, 0, ang), (0, 0, 0))
+        o.data.transform(Matrix.Translation(c))
+        out.append(o)
+    return out
+
+
+def hesco(prefix, a, b, mats, height=1.4, size=1.0):
+    """Wire-mesh gabion barrier (sand-filled baskets) from a to b (x, y)."""
+    a, b = Vector((*a, 0)), Vector((*b, 0))
+    d = b - a
+    n = max(1, int(d.length / size))
+    ang = math.atan2(d.y, d.x)
+    out = []
+    for i in range(n):
+        c = a + d * ((i + 0.5) / n)
+        o = box(f"{prefix}{i}", (c.x, c.y, height / 2), (size * 0.97, size * 0.97, height), mats["sand"])
+        turn(o, (0, 0, ang))
+        finish(o, 0.05, 1)
+        out.append(o)
+        top = box(f"{prefix}Top{i}", (c.x, c.y, height + 0.02), (size * 0.9, size * 0.9, 0.04), mats["sand_dark"])
+        turn(top, (0, 0, ang))
+        out.append(top)
+    return out
+
+
+def window_band(prefix, x0, x1, y, z, h, mats, panes, facing=-1, axis="x"):
+    """A strip of framed windows on a wall at `y` (axis x) or at x=`y` (axis y)."""
+    out = []
+    L = x1 - x0
+    if axis == "x":
+        out.append(box(prefix + "Glass", ((x0 + x1) / 2, y + facing * 0.02, z), (L, 0.04, h), mats["glass"]))
+        for i in range(panes + 1):
+            out.append(box(f"{prefix}Mul{i}", (x0 + L * i / panes, y + facing * 0.05, z), (0.06, 0.05, h + 0.06), mats["frame"]))
+        out.append(box(prefix + "Sill", ((x0 + x1) / 2, y + facing * 0.08, z - h / 2 - 0.04), (L + 0.1, 0.12, 0.06), mats["frame"]))
+        out.append(box(prefix + "Head", ((x0 + x1) / 2, y + facing * 0.05, z + h / 2 + 0.03), (L + 0.06, 0.06, 0.06), mats["frame"]))
+    else:
+        out.append(box(prefix + "Glass", (y + facing * 0.02, (x0 + x1) / 2, z), (0.04, L, h), mats["glass"]))
+        for i in range(panes + 1):
+            out.append(box(f"{prefix}Mul{i}", (y + facing * 0.05, x0 + L * i / panes, z), (0.05, 0.06, h + 0.06), mats["frame"]))
+        out.append(box(prefix + "Sill", (y + facing * 0.08, (x0 + x1) / 2, z - h / 2 - 0.04), (0.12, L + 0.1, 0.06), mats["frame"]))
+    return out
+
+
+def ac_unit(prefix, location, mats, facing=-1):
+    """Wall-mounted air conditioner box with a fan grille."""
+    x, y, z = location
+    out = [plate(prefix, (x, y + facing * 0.25, z), (0.9, 0.5, 0.6), mats["cladding"], 0.02)]
+    out.append(cylinder(prefix + "Grille", (x + 0.1, y + facing * 0.51, z), 0.22, 0.02, mats["steel_dark"], vertices=14,
+                        rotation=(HALF_PI, 0, 0)))
+    out.append(tube(prefix + "Pipe", (x - 0.35, y + facing * 0.1, z - 0.3), (x - 0.35, y + facing * 0.1, z - 1.6), 0.025,
+                    mats["steel"], vertices=5))
+    return out
