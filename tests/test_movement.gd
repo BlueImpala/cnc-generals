@@ -176,6 +176,52 @@ func test_moving_tank_shoves_idle_infantry_aside() -> void:
 	await _teardown()
 
 
+func test_tank_drives_straight_through_a_tree_and_knocks_it_down() -> void:
+	await _setup()
+	check(not map.trees.is_empty(), "the map has trees")
+	# a tree with open, walkable ground on a straight line through it
+	var pick := {}
+	var from := Vector2.ZERO
+	var to := Vector2.ZERO
+	for t in map.trees:
+		var c: Vector2 = t["pos"]
+		var ok := true
+		for k in range(-12, 13):
+			var q := c + Vector2(k, 0)
+			if not map.is_walkable(q.x, q.y) or map.trees.any(func(o): return o != t and o["pos"].distance_to(q) < 4.0):
+				ok = false
+				break
+		if ok:
+			pick = t
+			from = c - Vector2(12, 0)
+			to = c + Vector2(12, 0)
+			break
+	check(not pick.is_empty(), "found a tree in the open")
+	if pick.is_empty():
+		await _teardown()
+		return
+	var path := map.find_path(map.ground(from), map.ground(to))
+	var length := 0.0
+	for i in range(1, path.size()):
+		length += _flat(path[i - 1], path[i])
+	check(length < 24.0 * 1.05, "the path goes straight through the tree (%.1f m for 24 m)" % length)
+	var tank := session.spawn_unit("al_hunter_tank", me, map.ground(from), PI * 0.5)
+	tank.give_order(Order.make(Order.Type.MOVE, map.ground(to)))
+	var t := _run_until_idle([tank], 15.0)
+	check(_flat(tank.global_position, map.ground(to)) < 1.0, "the tank got there (%.1f s)" % t)
+	check(t < 10.0, "without slowing down for the tree (%.1f s)" % t)
+	check(pick["state"] != GameMap.TreeState.STANDING, "the tree was knocked down")
+	await tree.create_timer(GameMap.TREE_FALL_TIME + 0.3).timeout
+	var x: Transform3D = pick["now"]
+	check(x.basis.y.normalized().y < 0.3, "it fell over (up axis y = %.2f)" % x.basis.y.normalized().y)
+	var marine := session.spawn_unit("al_marine", me, map.ground(from))
+	var standing := map.standing_tree_count()
+	marine.give_order(Order.make(Order.Type.MOVE, map.ground(from + Vector2(0, 8))))
+	_run_until_idle([marine], 10.0)
+	check_eq(map.standing_tree_count(), standing, "infantry don't knock trees over")
+	await _teardown()
+
+
 func test_tracked_vehicle_turns_in_place() -> void:
 	await _setup()
 	var p := map.ground(Vector2(-62, 62))

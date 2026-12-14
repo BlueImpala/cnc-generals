@@ -30,6 +30,15 @@ var bake_time_ms := 0
 ## Everything that blocks movement: [{pos: Vector2, radius: float, kind: String}]
 var obstacles: Array[Dictionary] = []
 var oil_field_nodes: Array[Node3D] = []
+## Scattered trees. They don't block anything: vehicles drive through and knock them down (presentation only).
+## [{pos: Vector2, radius: float, mm: MultiMesh, index: int, xform: Transform3D (standing), now: Transform3D,
+##   state: TreeState, t: float (fall time so far), axis: Vector3 (it falls around)}]
+var trees: Array[Dictionary] = []
+const TREE_CELL := 4.0
+const TREE_FALL_TIME := 1.3
+enum TreeState { STANDING, FALLING, DOWN }
+var _tree_grid := {}             # Vector2i -> Array of tree dicts
+var _falling_trees: Array[Dictionary] = []
 
 var _static_body: StaticBody3D
 const WALK_CELL := 0.5
@@ -271,6 +280,8 @@ func _scatter() -> void:
 			model.free()
 			continue
 		var transforms: Array[Transform3D] = []
+		var is_tree := String(entry["model"]).begins_with("tree")
+		var new_trees: Array[Dictionary] = []
 		var radius: float = entry["radius"]
 		var clump: float = entry.get("clump", -1.0)
 		var tries := 0
@@ -291,25 +302,102 @@ func _scatter() -> void:
 				continue
 			if obstacles.any(func(o): return p.distance_to(o["pos"]) < o["radius"] + r + 1.5):
 				continue
+			if trees.any(func(o): return p.distance_to(o["pos"]) < o["radius"] + r + 1.5):
+				continue
 			var yaw := rng.randf() * TAU
 			var pos := ground(p) - Vector3(0, 0.15, 0)
-			transforms.append(Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * scl), pos))
-			var cyl := CylinderShape3D.new()
-			cyl.radius = r
-			cyl.height = 3.0
-			_add_collider(cyl, Transform3D(Basis(), pos + Vector3(0, 1.5, 0)))
-			obstacles.append({"pos": p, "radius": r, "kind": entry["model"]})
+			var xform := Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * scl), pos)
+			if is_tree:
+				# trees don't block movement or the navigation mesh: vehicles knock them over instead
+				new_trees.append({"pos": p, "radius": r, "index": transforms.size(), "xform": xform, "now": xform,
+					"state": TreeState.STANDING, "t": 0.0, "axis": Vector3.ZERO})
+				trees.append(new_trees.back())
+			else:
+				var cyl := CylinderShape3D.new()
+				cyl.radius = r
+				cyl.height = 3.0
+				_add_collider(cyl, Transform3D(Basis(), pos + Vector3(0, 1.5, 0)))
+				obstacles.append({"pos": p, "radius": r, "kind": entry["model"]})
+			transforms.append(xform)
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.mesh = _swaying(body.mesh) if String(entry["model"]).begins_with("tree") else body.mesh
+		mm.use_custom_data = is_tree
+		mm.mesh = _swaying(body.mesh) if is_tree else body.mesh
 		mm.instance_count = transforms.size()
 		for i in transforms.size():
 			mm.set_instance_transform(i, transforms[i])
+		for t in new_trees:
+			t["mm"] = mm
+			var c := Vector2i(floori(t["pos"].x / TREE_CELL), floori(t["pos"].y / TREE_CELL))
+			_tree_grid.get_or_add(c, []).append(t)
 		var mmi := MultiMeshInstance3D.new()
 		mmi.name = "Scatter_" + entry["model"]
 		mmi.multimesh = mm
 		add_child(mmi)
 		model.free()
+
+
+## Knock down standing trees within `reach` of `p` (a vehicle driving through). They fall along `dir`
+## (or away from `p` when it's zero). Presentation only: trees never block movement.
+func knock_trees(p: Vector2, reach: float, dir := Vector2.ZERO) -> void:
+	if trees.is_empty():
+		return
+	var c := Vector2i(floori(p.x / TREE_CELL), floori(p.y / TREE_CELL))
+	var span := int(ceil((reach + 1.5) / TREE_CELL))
+	for x in range(c.x - span, c.x + span + 1):
+		for y in range(c.y - span, c.y + span + 1):
+			for t in _tree_grid.get(Vector2i(x, y), []):
+				if t["state"] != TreeState.STANDING:
+					continue
+				var off: Vector2 = t["pos"] - p
+				if off.length() > reach + t["radius"] * 0.5:
+					continue
+				var d := dir
+				if d.length() < 0.01:
+					d = off
+				if d.length() < 0.01:
+					d = Vector2.RIGHT
+				d = d.normalized().rotated(randf_range(-0.35, 0.35))
+				_fell(t, d)
+
+
+## Knock down the trees inside a ground polygon (x/z), e.g. under a newly placed building.
+func knock_trees_in(poly: PackedVector2Array) -> void:
+	var centre := Vector2.ZERO
+	for q in poly:
+		centre += q
+	centre /= maxf(poly.size(), 1)
+	for t in trees:
+		if t["state"] == TreeState.STANDING and Geometry2D.is_point_in_polygon(t["pos"], poly):
+			_fell(t, t["pos"] - centre if t["pos"] != centre else Vector2.RIGHT)
+
+
+func standing_tree_count() -> int:
+	return trees.filter(func(t): return t["state"] == TreeState.STANDING).size()
+
+
+func _fell(t: Dictionary, d: Vector2) -> void:
+	t["state"] = TreeState.FALLING
+	t["t"] = 0.0
+	t["axis"] = Vector3.UP.cross(Vector3(d.x, 0, d.y).normalized())
+	(t["mm"] as MultiMesh).set_instance_custom_data(t["index"], Color(1, 0, 0, 0))     # stop swaying
+	_falling_trees.append(t)
+
+
+func _process(delta: float) -> void:
+	if _falling_trees.is_empty():
+		return
+	for t in _falling_trees.duplicate():
+		t["t"] = minf(t["t"] + delta, TREE_FALL_TIME)
+		var k: float = t["t"] / TREE_FALL_TIME
+		var angle := 1.48 * k * k                         # speeds up as it goes over, like a real fall
+		if k >= 1.0:
+			t["state"] = TreeState.DOWN
+			_falling_trees.erase(t)
+		var x: Transform3D = t["xform"]
+		var sink := Vector3(0, -0.25 * k, 0)             # settle into the ground a little as it lands
+		t["now"] = Transform3D(Basis(t["axis"], angle) * x.basis, x.origin + sink)
+		(t["mm"] as MultiMesh).set_instance_transform(t["index"], t["now"])
 
 
 ## A copy of a tree mesh whose materials sway in the wind (foliage.gdshader); same look otherwise.
@@ -370,6 +458,7 @@ func set_obstructions(polygons: Array) -> void:
 	source.set_vertices(_source_vertices)
 	source.set_indices(_source_indices)
 	for poly in polygons:
+		knock_trees_in(PackedVector2Array(poly))
 		var verts := PackedVector3Array()
 		var low := INF
 		for p in poly:

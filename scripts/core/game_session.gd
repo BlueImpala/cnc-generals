@@ -360,6 +360,12 @@ func step(delta: float) -> void:
 	_separate(units)
 	for u in units:
 		u.post_move(delta)
+	if map:
+		for u in units:
+			# vehicles flatten the trees they drive into (trees never block paths; looks only)
+			if not u.is_flying() and not u.is_infantry() and u.velocity.length() > 0.5:
+				var v := Vector2(u.velocity.x, u.velocity.z)
+				map.knock_trees(Vector2(u.global_position.x, u.global_position.z), u.radius + u.half_length, v)
 	for p in projectiles.duplicate():
 		if p.tick(delta):
 			projectiles.erase(p)

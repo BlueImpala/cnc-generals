@@ -16,7 +16,7 @@ void vertex() {
 	vec3 origin = MODEL_MATRIX[3].xyz;
 	float phase = origin.x * 0.13 + origin.z * 0.11;
 	float h = clamp(VERTEX.y / height, 0.0, 1.0);
-	h *= h;
+	h *= h * (1.0 - INSTANCE_CUSTOM.r);      // custom.r = 1: a felled tree, no wind
 	float gust = 0.6 + 0.4 * sin(TIME * 0.35 + phase * 0.5);
 	vec2 lean = vec2(sin(TIME * 1.25 + phase) + 0.35 * sin(TIME * 2.9 + phase * 1.7),
 		0.5 * cos(TIME * 1.05 + phase * 1.3)) * sway * gust * h;

@@ -210,6 +210,7 @@ other non-graphics modules come first; Modules 17, 18, 22 and 23 and fine-tuning
   on Desert Crossing, sculpted rocks with strata and dust, a bombed concrete-and-brick ruin, a rebuilt oil well),
   trees sway in the wind (`scripts/core/foliage.gdshader`), and a new grade: lower, warmer sun with longer
   shadows, less flat ambient light, more aerial haze, finer ambient occlusion, slightly muted colours
+- [x] Fewer rocks (scatter halved); trees no longer block movement or the navigation mesh: vehicles drive through and knock them down (animated fall, no wind once down), buildings placed over trees flatten them
 - [ ] Realistic infantry (CC0 allowed)
 - **Done when:** every vehicle and building is a detailed model, the game still runs well with 100 units, and
   before/after screenshots are in `docs/screenshots/`

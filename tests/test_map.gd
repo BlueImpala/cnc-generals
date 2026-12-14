@@ -41,7 +41,8 @@ func test_map_builds_quickly_and_matches_definition() -> void:
 	check_eq(map.get_start_positions().size(), 2, "two start positions")
 	check_eq(map.get_oil_field_positions().size(), 7, "seven oil fields")
 	check(map.build_time_ms + map.bake_time_ms < 3000, "map loads in under 3 s (%d ms)" % (map.build_time_ms + map.bake_time_ms))
-	check(map.obstacles.size() > 100, "trees, rocks and props were placed (%d)" % map.obstacles.size())
+	check(map.trees.size() > 60, "trees were placed (%d)" % map.trees.size())
+	check(map.obstacles.size() > 25, "rocks and props were placed (%d)" % map.obstacles.size())
 	check(map.get_bounds().size.x > 150.0, "playable area is large")
 	await _free(map)
 
