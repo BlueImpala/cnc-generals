@@ -23,7 +23,7 @@ case "$mode" in
     [ "${1:-}" == "--" ] && shift
     opts=("$@"); [ ${#opts[@]} -eq 0 ] && opts=(map=four_corners watch overview nomusic)
     xvfb-run -a -s "-screen 0 1600x900x24" "$GODOT" --path "$ROOT" --rendering-driver "${RENDERER:-opengl3}" \
-      --quit-after "$frames" -- "${opts[@]}" perflog 2>&1 | grep -E "^PERF|ERROR|Using Device" ;;
+      --quit-after "$frames" -- "${opts[@]}" perflog 2>&1 | grep --line-buffered -E "^PERF|ERROR|Using Device" ;;
   web)
     seconds=90
     if [[ "${1:-}" == seconds=* ]]; then seconds=${1#*=}; fi
