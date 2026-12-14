@@ -17,7 +17,7 @@
 
 	"pw_airstrike_bomb":   { "name": "Airstrike Bomb",     "type": "explosive", "damage": 200,"reload": 1.0, "range": 100, "min_range": 1, "splash": 5.0, "projectile": "shell", "projectile_speed": 70, "targets": ["ground"] },
 	"rb_rifle":        { "name": "Old Rifle",        "type": "bullet",    "damage": 7,  "reload": 0.45, "range": 13, "projectile": "bullet", "projectile_speed": 80, "targets": ["ground"] },
-	"rb_rpg":          { "name": "RPG",              "type": "explosive", "damage": 40, "reload": 3.0,  "range": 17, "projectile": "missile", "projectile_speed": 32, "targets": ["ground", "air"] },
+	"rb_rpg":          { "name": "RPG",              "type": "explosive", "damage": 44, "reload": 3.0,  "range": 17, "projectile": "missile", "projectile_speed": 32, "targets": ["ground", "air"] },
 	"rb_technical_mg": { "name": "Mounted MG",       "type": "bullet",    "damage": 9,  "reload": 0.25, "range": 16, "projectile": "bullet", "projectile_speed": 85, "targets": ["ground"] },
 	"rb_quad_gun":     { "name": "Quad Gun",         "type": "anti_air",  "damage": 9,  "reload": 0.2,  "range": 21, "splash": 1.0, "projectile": "bullet", "projectile_speed": 90, "targets": ["ground", "air"] },
 	"rb_nest_rockets": { "name": "Nest Rockets",     "type": "explosive", "damage": 35, "reload": 2.0,  "range": 22, "burst": 2, "burst_delay": 0.3, "projectile": "missile", "projectile_speed": 32, "targets": ["ground", "air"] },
