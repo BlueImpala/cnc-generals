@@ -66,7 +66,7 @@ var _muzzle_rel := Transform3D.IDENTITY   # muzzle relative to the turret (or th
 
 const UNIT_SAVE_FIELDS := ["state", "path", "path_index", "goal", "velocity", "current_speed", "target", "turret_yaw",
 	"_repath_timer", "_stuck_timer", "_best_dist", "_repaths", "_guard_pos", "_tilt", "_death_timer", "_settled_pos",
-	"_bob_phase", "_scan_timer", "_anchor", "_retaliating", "_chasing", "_crashed", "_mark_pos", "_repair_money", "xp", "rank"]
+	"_bob_phase", "_scan_timer", "_anchor", "_slot", "_has_slot", "_retaliating", "_chasing", "_crashed", "_mark_pos", "_repair_money", "xp", "rank"]
 
 const UNIT_NET_FIELDS := ["state", "target", "turret_yaw", "velocity", "current_speed", "rank"]
 const MAX_RANK := 3
@@ -90,6 +90,8 @@ var _settled_pos := Vector3.INF     # where post_move last left us
 var _bob_phase := 0.0
 var _scan_timer := 0.0
 var _anchor := Vector3.ZERO         # where an idle unit stands; it returns here after fighting back
+var _slot := Vector3.ZERO           # where the last move order sent us; idle units shoved far off it drive back
+var _has_slot := false
 var _retaliating := false
 var _chasing := false
 var _crashed := false
@@ -470,6 +472,7 @@ func give_order(new_order: Order) -> void:
 	if new_order.type == Order.Type.ATTACK and not (_alive(new_order.target) and can_attack_target(new_order.target)):
 		return     # can't hurt that target: ignore the order
 	order = new_order
+	_has_slot = false
 	_repaths = 0
 	_retaliating = false
 	_chasing = false
@@ -529,9 +532,16 @@ func _clear_path() -> void:
 func _finish_path() -> void:
 	_clear_path()
 	if order.type in [Order.Type.MOVE, Order.Type.ATTACK_MOVE]:
+		_slot = goal
+		_has_slot = _flat_distance(goal) <= _settle_distance()
 		order = Order.make(Order.Type.NONE)
 		_anchor = global_position
 		order_changed.emit(self)
+
+
+## Close enough to a crowded destination to stop trying.
+func _settle_distance() -> float:
+	return maxf(4.0, radius * 3.0)
 
 
 static func _alive(e: Entity) -> bool:
@@ -748,6 +758,9 @@ func _engage(delta: float) -> void:
 					_chasing = false
 					if _flat_distance(_anchor) > GUARD_LEASH:
 						_move_to(_anchor)
+				elif _has_slot and not is_moving() and _flat_distance(_slot) > _settle_distance() + 0.5:
+					# shoved off the spot we were sent to by units arriving after us: drive back
+					_move_to(_slot)
 		return
 	if order.type == Order.Type.MOVE:
 		return          # keep driving; turrets shoot on the way
@@ -812,9 +825,8 @@ func _desired_velocity() -> Vector3:
 			# brake so we stop on the point instead of overshooting
 			var s := minf(speed, sqrt(2.0 * accel * d) + 0.3)
 			return to / d * s
-		if d <= WAYPOINT_REACH:
+		if d <= WAYPOINT_REACH or (d < 4.0 and _past_waypoint()):
 			path_index += 1
-			_best_dist = INF
 			continue
 		return to / d * speed
 	return Vector3.ZERO
@@ -851,13 +863,34 @@ func _move_air(desired: Vector3, delta: float) -> void:
 	_tilt = _tilt.slerp(Quaternion.from_euler(Vector3(pitch, 0, roll)), 1.0 - exp(-4.0 * delta))
 
 
-## Repath when we stop getting closer; give up when close enough (crowded destination) or after retries.
+## True when the crowd has pushed us past the current corner waypoint (we're beyond it along the next leg),
+## so we head for the next one instead of turning back.
+func _past_waypoint() -> bool:
+	var a := path[path_index]
+	var b := path[path_index + 1]
+	var leg := Vector2(b.x - a.x, b.z - a.z)
+	return leg.dot(Vector2(global_position.x - a.x, global_position.z - a.z)) > 0.0
+
+
+## How far we still have to go along the path (flat metres).
+func _remaining_path() -> float:
+	var d := _flat_distance(path[path_index])
+	for i in range(path_index + 1, path.size()):
+		d += Vector2(path[i].x - path[i - 1].x, path[i].z - path[i - 1].z).length()
+	return d
+
+
+## Repath when the remaining route stops getting shorter; give up when close enough (crowded destination) or
+## after 3 repaths in a row that didn't help. Progress is measured along the whole route, so a unit that is
+## pushed around by the crowd but still closing in never gives up.
 func _check_progress(delta: float) -> void:
 	if not is_moving():
 		_stuck_timer = 0.0
 		return
-	var d := _flat_distance(path[path_index])
+	var d := _remaining_path()
 	if d < _best_dist - 0.2:
+		if d < _best_dist - 2.0:
+			_repaths = 0           # real progress since the last repath: it helped
 		_best_dist = d
 		_stuck_timer = 0.0
 		return
@@ -865,11 +898,15 @@ func _check_progress(delta: float) -> void:
 	if _stuck_timer < STUCK_TIME:
 		return
 	_stuck_timer = 0.0
-	if _flat_distance(goal) < maxf(4.0, radius * 3.0) or _repaths >= 3:
+	if _flat_distance(goal) < _settle_distance() or _repaths >= 3:
+		if _flat_distance(goal) >= _settle_distance():
+			_has_slot = false      # can't get there: don't keep trying
 		_finish_path()
 	else:
 		_repaths += 1
+		var best := _best_dist
 		_move_to(goal)
+		_best_dist = best          # keep the record: a repath that doesn't get us closer counts as a failure
 
 
 ## After the session has pushed units apart: keep ground units on walkable ground and follow the terrain.
