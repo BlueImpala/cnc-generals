@@ -31,6 +31,9 @@ tools/stats_report.sh   # regenerate docs/STATS.md from the data files
 tools/gallery.sh units  # render a model gallery (units | buildings | props | poses, optional :alliance / :federation / :rebels)
 tools/balance.sh        # computer-vs-computer games for every faction pairing on every map (options in tools/balance.gd)
 tools/campaign_check.sh # play every campaign mission with the autopilot and report wins (or name missions)
+tools/perf.sh sim       # simulation benchmark (also: perf.sh desktop, perf.sh web; see the script)
+tools/soak.sh           # multiplayer soak: several online games in a row through a local relay
+tools/export.sh         # Windows, Linux and web builds into export/dist/
 .tools/godot/Godot_v4.5-stable_linux.x86_64 --headless --path . --script res://tools/setup_input.gd  # rewrite the input map
 ```
 
@@ -244,6 +247,20 @@ and everyone picks faction, color and team, then clicks Ready. The host starts.
 - Windows: unzip and run `IronFront.exe` (not code-signed, so Windows may warn the first time).
 - Web: unzip and serve the folder with any web server (opening `index.html` from disk doesn't work in
   browsers), e.g. `python3 -m http.server`, then open `http://localhost:8000`. Click once to enable sound.
+- To publish a version, create a release on GitHub (Releases → Draft a new release) and attach the three
+  zips from `export/dist/`.
+
+## Testing and performance (Module 32)
+- `tools/run_tests.sh`: all tests (about 35 minutes; the balance tests play whole games).
+- `tools/balance.sh`: computer-vs-computer games with fog of war on (`fog=0` for without).
+- `tools/perf.sh sim`: a four-player Hard computer game on Four Corners, stepped headless; prints the
+  entities and the average and worst 30 Hz step time every game minute (the budget is 33 ms).
+- `tools/perf.sh desktop` renders a game under a virtual display with `perflog`; `tools/perf.sh web` serves
+  `export/web` and runs it in headless Chromium. In a container both use software renderers, so only draw
+  calls and script time mean much there.
+- `tools/soak.sh games=3 delay=60`: a relay plus a hosting and a joining game, both played by computer
+  players, several games in a row with network delay; it fails if a game doesn't finish, the two sides
+  disagree on the winner, or either log has a script error.
 
 ## Game data
 Every number in the game lives in `data/` — nothing is hard-coded. The `GameData` autoload
