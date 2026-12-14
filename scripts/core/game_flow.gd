@@ -16,7 +16,7 @@ const MAPS := ["res://scenes/maps/desert_crossing.tscn", "res://scenes/maps/cany
 ## (computers in its default teams). `enemy_faction` and `difficulty` are the first computer's (and the
 ## defaults for new ones).
 var settings := {"faction": "alliance", "color": "Blue", "enemy_faction": "federation", "difficulty": "normal",
-	"map": DEFAULT_MAP, "team": 0, "others": []}
+	"map": DEFAULT_MAP, "team": 0, "others": [], "fog": true}
 var sound_cache := {}                # name -> AudioStreamWAV, built once per run (see Sfx)
 var games_started := 0
 var in_menu_flow := false            # false when the game scene was started directly (tests, sandbox)
@@ -65,7 +65,8 @@ func skirmish_match() -> Dictionary:
 	if slots.size() == 2 and str(slots[1]["color"]) == "":
 		slots[1]["color"] = enemy_color()
 	unique_colors(slots)
-	var m := {"map": map_path, "slots": slots, "online": false, "local_slot": 0, "host_peer": 0, "seed": 0}
+	var m := {"map": map_path, "slots": slots, "online": false, "local_slot": 0, "host_peer": 0, "seed": 0,
+		"fog": settings.get("fog", true)}
 	assign_starts(m)
 	return m
 

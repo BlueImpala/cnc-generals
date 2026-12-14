@@ -307,7 +307,7 @@ func _manage_production() -> void:
 	var enemy_armor := {}                # armor type -> how many enemy units have it
 	var enemy_units := 0
 	for e in session.entities:
-		if e is Unit and e.player and e.player.is_enemy_of(player) and e.can_attack():
+		if e is Unit and e.player and e.player.is_enemy_of(player) and e.can_attack() and knows(e):
 			if e.is_flying():
 				enemy_air += 1
 			var a: String = e.def.get("armor", "")
@@ -367,10 +367,41 @@ func _effectiveness(d: Dictionary, armor: Dictionary, total: int) -> float:
 func _enemies_near(p: Vector3, r: float) -> Array[Entity]:
 	var out: Array[Entity] = []
 	for e in session.entities:
-		if e.player and e.player.is_enemy_of(player) and e.is_alive() \
+		if e.player and e.player.is_enemy_of(player) and e.is_alive() and knows(e) \
 				and Vector2(e.global_position.x - p.x, e.global_position.z - p.z).length() < r:
 			out.append(e)
 	return out
+
+
+## Whether our team knows about this entity (fog of war, Module 31): seen now, or a building seen before.
+func knows(e: Entity) -> bool:
+	return session.fog == null or session.fog.knows(player.team, e)
+
+
+## Where to look for the enemy when we know of none (fog of war): the nearest start position that isn't
+## ours or a teammate's and that our team doesn't see now, else the middle of the map.
+func scout_point() -> Vector3:
+	if session.map == null:
+		return Vector3.INF
+	var best := Vector3.INF
+	var best_d := INF
+	for s in session.map.get_start_positions():
+		var ours := false
+		for p in session.players:
+			if p.team == player.team and session.nearest_building(p, s) != null \
+					and session.nearest_building(p, s).global_position.distance_to(s) < 40.0:
+				ours = true
+		if ours or (session.fog and session.fog.sees(player.team, s)):
+			continue
+		if s.distance_to(_home) < best_d:
+			best_d = s.distance_to(_home)
+			best = s
+	return best if best != Vector3.INF else session.map.closest_walkable(Vector3.ZERO)
+
+
+## Where a wave goes: its target, or (knowing no enemy) the place to scout.
+func _wave_point(target: Entity) -> Vector3:
+	return target.global_position if target else (scout_point() if session.fog else Vector3.INF)
 
 
 ## The enemy thing to attack next: the closest enemy building to our base, else the closest unit.
@@ -378,7 +409,7 @@ func attack_target() -> Entity:
 	var best: Entity = null
 	var best_d := INF
 	for e in session.entities:
-		if not (e.player and e.player.is_enemy_of(player) and e.is_alive()):
+		if not (e.player and e.player.is_enemy_of(player) and e.is_alive() and knows(e)):
 			continue
 		var d := e.global_position.distance_to(_home) + (0.0 if e is Building else 1000.0)
 		if d < best_d:
@@ -469,11 +500,13 @@ func _manage_army() -> void:
 	# keep the current wave pushing
 	if not wave_units.is_empty():
 		var target := team_target()
-		if target == null:
+		var at := _wave_point(target)
+		if at == Vector3.INF:
 			return
 		for u in wave_units:
-			if u.order.type == Order.Type.NONE or u.order.type == Order.Type.MOVE:
-				_order([u], Order.Type.ATTACK_MOVE, target.global_position)
+			if u.order.type == Order.Type.NONE or u.order.type == Order.Type.MOVE \
+					or (target == null and u.order.target_pos.distance_to(at) > 15.0):
+				_order([u], Order.Type.ATTACK_MOVE, at)
 		if wave_units.size() >= 3 or units.size() - wave_units.size() < wave_size() / 2:
 			return
 		wave_units.clear()      # wave mostly gone: start gathering the next one
@@ -497,13 +530,14 @@ func _manage_army() -> void:
 		and home_army.size() >= maxi(wave_size() / 2, 3)
 	if (session.sim_time >= settings["first_wave"] and home_army.size() >= wave_size()) or joining:
 		var target := team_target()
-		if target:
+		var at := _wave_point(target)
+		if at != Vector3.INF:
 			waves_sent += 1
 			wave_target = target
 			wave_units.assign(home_army)
 			for u in wave_units:
-				_order([u], Order.Type.ATTACK_MOVE, target.global_position)
-			_note("wave %d: %d units -> %s%s" % [waves_sent, wave_units.size(), target.def_id, " (with ally)" if joining else ""])
+				_order([u], Order.Type.ATTACK_MOVE, at)
+			_note("wave %d: %d units -> %s%s" % [waves_sent, wave_units.size(), target.def_id if target else "scouting", " (with ally)" if joining else ""])
 
 
 # ------------------------------------------------------------------ hijackers (Module 27)
@@ -628,7 +662,7 @@ func _cast(d: Dictionary, at: Vector3) -> bool:
 func _strike_point(r: float, min_value := STRIKE_MIN_VALUE) -> Vector3:
 	var best := Vector3.INF
 	var best_value := min_value
-	var enemies := session.entities.filter(func(e): return e.player and e.player.is_enemy_of(player) and e.is_alive() \
+	var enemies := session.entities.filter(func(e): return e.player and e.player.is_enemy_of(player) and e.is_alive() and knows(e) \
 		and not (e is Unit and e.is_flying()))
 	for e in enemies:
 		var value := 0.0

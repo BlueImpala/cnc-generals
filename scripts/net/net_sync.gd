@@ -29,6 +29,7 @@ var full_received := 0
 
 var host_ready := false             # host: start units are placed (set by the game scene)
 var _cache := {}
+var _team_caches := {}             # fog of war: team -> news cache
 var _loaded := {}
 var _loading_full := false
 var _buffer: Array = []              # client: news that came while a full game was loading
@@ -98,7 +99,15 @@ func _start() -> void:
 
 func _send_full(peer: int) -> void:
 	# a full save, taken between steps, so the next news (also sent from between steps) follows on from it
-	net.send_to(peer, {"t": "full", "state": session.save_state()})
+	if session.fog:
+		net.send_to(peer, {"t": "full", "state": session.state_for_team(_team_of(peer))})
+	else:
+		net.send_to(peer, {"t": "full", "state": session.save_state()})
+
+
+func _team_of(peer: int) -> int:
+	var p := session.player_by_id(peer_player.get(peer, -1))
+	return p.team if p else -1
 
 
 func _on_stepped(_tick: int) -> void:
@@ -109,6 +118,19 @@ func _on_stepped(_tick: int) -> void:
 
 func _send_delta() -> void:
 	if peer_player.is_empty() or not running:
+		return
+	if session.fog:
+		# fog of war (Module 31): every team's players get only what their team knows
+		var by_team := {}
+		for peer in peer_player:
+			var team := _team_of(peer)
+			if not by_team.has(team):
+				var td := session.net_delta(_team_caches.get_or_add(team, {}), team, true)
+				td["t"] = "delta"
+				by_team[team] = td
+			net.send_to(peer, by_team[team])
+			deltas_sent += 1
+		session.events = []
 		return
 	var d := session.net_delta(_cache)
 	d["t"] = "delta"

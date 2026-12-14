@@ -82,7 +82,7 @@ static func match_for(d: Dictionary) -> Dictionary:
 			"start": int(p.get("start", i)), "scripted": p.get("kind", "") == "scripted"})
 	Game.unique_colors(slots)
 	return {"map": "res://scenes/maps/%s.tscn" % d["map"], "slots": slots, "online": false, "local_slot": 0,
-		"host_peer": 0, "seed": 0, "mission": d["id"]}
+		"host_peer": 0, "seed": 0, "mission": d["id"], "fog": d.get("fog", true)}
 
 
 ## Problems with a mission file ("" if none): unknown units, areas, players or triggers.

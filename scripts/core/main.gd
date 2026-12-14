@@ -26,6 +26,7 @@ extends Node
 ##   netlog              online: print the connection state every 5 seconds
 ##   map=NAME            play on data/maps/NAME (e.g. frozen_valley), with that map's default players
 ##   watch               all slots are computer players; you watch (testing, with map=)
+##   nofog               no fog of war (Module 31)
 ##   mission=ID          play data/missions/ID.json (Module 29); with nobriefing, start without the briefing
 ##   load=PATH           load a saved game (a file from the Load game list; Module 24)
 ##   replay=PATH         watch a replay (a file from the Replays list; Module 24)
@@ -53,6 +54,7 @@ var replay := {}                # the replay being watched, else empty
 var replay_bar: ReplayBar
 var mission: Mission            # Module 29: the mission being played, or null
 var mission_panel: MissionPanel
+var fog_view: FogView                # Module 31
 
 
 func _ready() -> void:
@@ -183,6 +185,15 @@ func _start_session(sandbox: bool) -> void:
 						level = a.get_slice("=", 1)
 				session.add_ai(players[i], level)
 		session.check_victory = true
+	# fog of war (Module 31): on unless the match turns it off; a saved game or the host's game brings its own
+	if m.get("fog", true) and not sandbox and not "nofog" in args and loading.is_empty() and replay.is_empty() \
+			and (net_sync == null or net_sync.is_host):
+		session.enable_fog()
+	if replay.is_empty() and session.local_player:
+		fog_view = FogView.new()
+		fog_view.name = "FogView"
+		add_child(fog_view)
+		fog_view.setup(session, session.local_player.team)
 	sfx = Sfx.new()
 	sfx.name = "Sfx"
 	add_child(sfx)

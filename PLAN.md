@@ -184,9 +184,9 @@ other non-graphics modules come first; Modules 17, 18, 22 and 23 and fine-tuning
 
 ### Phase G: Last
 
-#### Module 31: Fog of war
-- [ ] Sight ranges, unexplored/explored/visible areas, last-seen buildings, minimap follows the same rules
-- [ ] The AI only knows what it can see; the multiplayer host only sends each player what they can see
+#### Module 31: Fog of war ✅
+- [x] Sight ranges, unexplored/explored/visible areas, last-seen buildings, minimap follows the same rules
+- [x] The AI only knows what it can see; the multiplayer host only sends each player what they can see
 - **Done when:** you can't see the enemy until you scout, and the AI still beats an idle player
 
 #### Module 32: Testing, balance and export
@@ -752,3 +752,13 @@ Legend: ⬜ Not started · 🔄 In progress · ✅ Done
   `tools/campaign_check.sh` won all 18 missions (raids 0:37–1:09, holds 4:30, first bases 3:56–4:48,
   rescues 0:38–1:20, counter-offensives 5:20–10:22, finals 7:19–9:40 of game time). Screenshots
   `docs/screenshots/module30_campaign_menu.png`, `module30_foothold.png`. 5 new tests (202 total).
+- **Module 31: fog of war.** `FogOfWar` keeps per-team visible/explored grids (4 m cells, every 0.25 s) and
+  remembers enemy buildings where they were last seen. Terrain shader dims explored ground and blackens
+  unexplored ground; hidden enemies are not drawn, selectable or targetable; the minimap draws the same fog.
+  Computer players only see what their team sees and scout toward enemy starts when they know of no target;
+  with fog on, a hard AI still beat an idle player (7:43 of game time). Online, the host sends each team its
+  own filtered deltas and full state. Fog is saved; on by default, off in the sandbox or with `nofog`.
+  Bug found while testing: a client updated its fog before creating new entities, so they stayed hidden for a
+  tick. The superweapon test now waits for the navigation rebake before placing units (a slow rebake had
+  moved them out of the blast once in the full run). Screenshot `docs/screenshots/module31_fog.png`. 7 new
+  tests (209 total).

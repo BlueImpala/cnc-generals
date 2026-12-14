@@ -64,6 +64,10 @@ func _target_base(p: Player) -> Dictionary:
 	for k in 2:
 		var id: String = prefix + ("_barracks" if k == 0 else "_refinery")
 		others.append(session.spawn_building(id, p, center + Vector3(-15 + k * 30, 0, 4)))
+	# Units are placed on the navigation mesh: wait until it has these buildings cut out (and the last
+	# session's taken away), or a slow rebake moves them somewhere else.
+	session.step(DT)
+	await map.navigation_changed
 	var units: Array = []
 	var fighters: Array = f["units"].keys().filter(func(u): return GameData.unit(u).get("category", "") != "air" \
 		and not GameData.unit(u).get("abilities", []).has("build"))
@@ -145,7 +149,7 @@ func test_strike_hurts_but_does_not_decide() -> void:
 		var sw := _superweapon_for(a)
 		session.building_completed(sw)
 		sw.sw_charge = float(session.superweapon_of(sw)["charge"])
-		var target := _target_base(session.players[1])
+		var target: Dictionary = await _target_base(session.players[1])
 		var value_before := _value(session.players[1])
 		session.step(DT)
 		check_eq(session.fire_superweapon(sw, target["center"] + Vector3(0, 0, 4)), "", "%s fires" % f)
@@ -181,7 +185,7 @@ func test_ai_fires_its_superweapon() -> void:
 	session.spawn_building("fd_hq", a, Vector3(0, 0, 80))
 	var sw := _superweapon_for(a)
 	session.building_completed(sw)
-	_target_base(session.players[1])
+	await _target_base(session.players[1])
 	check(not "fd_missile_silo" in ai.powers_used, "not before it is ready")
 	_steps(3.0)
 	check(not "fd_missile_silo" in ai.powers_used, "(still charging)")

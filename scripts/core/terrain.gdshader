@@ -20,6 +20,9 @@ uniform sampler2DArray layer_albedo : filter_linear_mipmap_anisotropic, repeat_e
 uniform sampler2DArray layer_normal : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D marks : filter_linear, repeat_disable;
 uniform bool has_marks = false;
+uniform sampler2D fog : filter_linear, repeat_disable;        // fog of war (Module 31): 1 seen, less explored, dark unexplored
+uniform bool has_fog = false;
+uniform vec4 fog_rect = vec4(-100.0, -100.0, 0.005, 0.005);    // origin xz, 1 / size xz
 uniform vec4 marks_rect = vec4(-100.0, -100.0, 0.005, 0.005);   // origin xz, 1 / size xz
 global uniform bool terrain_detail;
 // Per-map recolor of each layer (Module 21, e.g. snow): rgb = new color, a = how much of it replaces the
@@ -195,6 +198,9 @@ void fragment() {
 		}
 	}
 
+	if (has_fog) {
+		albedo *= texture(fog, (xz - fog_rect.xy) * fog_rect.zw).r;
+	}
 	ALBEDO = albedo;
 	ROUGHNESS = rough;
 	SPECULAR = 0.3;

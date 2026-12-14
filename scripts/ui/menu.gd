@@ -10,6 +10,7 @@ var faction_pick: OptionButton
 var color_pick: OptionButton
 var difficulty_pick: OptionButton      # the first computer player's
 var team_pick: OptionButton
+var fog_pick: OptionButton             # Module 31
 var map_pick: OptionButton
 var others_box: GridContainer
 var setup_status: Label
@@ -126,6 +127,8 @@ func _build() -> void:
 	faction_pick = _option(setup_page, "Your faction", GameData.faction_ids().map(func(f): return GameData.faction(f)["name"]))
 	color_pick = _option(setup_page, "Your color", Game.COLORS.keys())
 	team_pick = _option(setup_page, "Your team", ["1", "2", "3", "4"])
+	fog_pick = _option(setup_page, "Fog of war", ["On", "Off"])
+	fog_pick.select(0 if Game.settings.get("fog", true) else 1)
 	faction_pick.select(GameData.faction_ids().find(Game.settings["faction"]))
 	color_pick.select(Game.COLORS.keys().find(Game.settings["color"]))
 	team_pick.select(int(Game.settings.get("team", 0)))
@@ -286,6 +289,7 @@ func picked_settings() -> Dictionary:
 		"map": Game.MAPS[map_pick.selected],
 		"team": team_pick.selected,
 		"others": others,
+		"fog": fog_pick.selected == 0,
 	}
 
 

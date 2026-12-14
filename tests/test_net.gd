@@ -275,13 +275,15 @@ func _world(net: NetClient, setup: Dictionary, own_world: bool) -> World:
 				w.session.spawn_building(bid, p, starts[i], atan2(toward.x, toward.z))
 			for uid in GameData.faction(p.faction_id)["start_units"]:
 				w.session.spawn_unit(uid, p, starts[i] + toward * 10.0)
+		if setup.get("fog", false):
+			w.session.enable_fog()
 		w.sync.host_ready = true
 	else:
 		w.sync.announce_loaded()
 	return w
 
 
-func _online_game(delay_ms: int) -> Array:
+func _online_game(delay_ms: int, fog := false) -> Array:
 	var url := _start_relay(delay_ms)
 	var pair: Array = await _room(url)
 	var host: NetClient = pair[0]
@@ -290,7 +292,7 @@ func _online_game(delay_ms: int) -> Array:
 		{"kind": "human", "peer": host.peer_id, "name": "Hosty", "faction": "alliance", "color": "Blue", "team": 0},
 		{"kind": "human", "peer": guest.peer_id, "name": "Guesty", "faction": "federation", "color": "Red", "team": 1},
 	]
-	var hs := {"map": MAP_SCENE, "slots": slots, "online": true, "local_slot": 0, "host_peer": host.peer_id}
+	var hs := {"map": MAP_SCENE, "slots": slots, "online": true, "local_slot": 0, "host_peer": host.peer_id, "fog": fog}
 	var gs := hs.duplicate(true)
 	gs["local_slot"] = 1
 	var hw: World = await _world(host, hs, false)
@@ -457,4 +459,30 @@ func test_full_online_game_between_computer_players() -> void:
 	check(gw.session.is_over and gw.session.winner_team == hw.session.winner_team, "the client sees the same result")
 	check(worst_missing <= 3, "the client never missed more than a few entities (newest ones in flight)")
 	check_eq(gw.session.players[1].units_built, hw.session.players[1].units_built, "same stats on both sides")
+	await _cleanup()
+
+
+## Module 31: with fog of war the host sends each player only what their team knows.
+func test_online_game_with_fog_of_war() -> void:
+	var g: Array = await _online_game(50, true)
+	var hw: World = g[2]
+	var gw: World = g[3]
+	await _until(func(): return gw.sync.deltas_received > 5, 5.0)
+	var host_hq: Building = hw.session.buildings_of(hw.session.players[0])[0]
+	check(gw.session.fog != null, "the client gets the fog with the game")
+	check(gw.session.entity(host_hq.entity_id) == null, "the client isn't sent the host's base it hasn't seen")
+	check_eq(gw.session.entities.size(), hw.session.entities.filter(func(e): return e.player.team == 1).size(),
+		"only its own things")
+	# a client unit (made on the host, as if trained) drives up to the host's base
+	var scout := hw.session.spawn_unit("fd_heavy_tank", hw.session.players[1], hw.map.closest_walkable(host_hq.global_position * 0.8))
+	await _until(func(): return gw.session.entity(host_hq.entity_id) != null, 5.0)
+	check(gw.session.entity(host_hq.entity_id) != null, "once seen, the host's HQ is sent")
+	check(gw.session.fog.knows(1, gw.session.entity(host_hq.entity_id)), "and the client's fog shows it")
+	var scout_id := scout.entity_id
+	hw.session.remove_quietly(scout)
+	await _until(func(): return gw.session.entity(scout_id) == null, 5.0)
+	await _until(func(): return false, 1.0)
+	check(gw.session.entity(host_hq.entity_id) != null, "the HQ stays after the scout is gone (remembered)")
+	var host_units := hw.session.units_of(hw.session.players[0])
+	check(host_units.all(func(u): return gw.session.entity(u.entity_id) == null), "but the host's units in the fog aren't sent")
 	await _cleanup()

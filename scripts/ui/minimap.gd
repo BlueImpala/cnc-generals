@@ -17,6 +17,9 @@ var _bounds := Rect2(-100, -100, 200, 200)     # world x/z shown
 var _timer := 0.0
 var _dragging := false
 var _pings: Array = []                          # [world pos, time left]
+var _fog_image: Image
+var _fog_texture: ImageTexture
+var _fog_version := -1
 
 
 func setup(p_session: GameSession, p_camera: RTSCamera, p_selection: SelectionManager) -> void:
@@ -78,11 +81,15 @@ func _draw() -> void:
 		_texture = ImageTexture.create_from_image(_make_ground_image())
 	if _texture:
 		draw_texture_rect(_texture, Rect2(Vector2.ZERO, Vector2(SIZE, SIZE)), false)
+	if session.fog and session.fog_team >= 0:
+		_draw_fog()
 	for f in session.oil_fields:
 		if not f.is_empty():
 			draw_circle(world_to_minimap(f.position), 3.0, Color(1.0, 0.85, 0.2))
 	for e in session.entities:
 		if not e.is_alive():
+			continue
+		if session.fog and session.fog_team >= 0 and not session.fog.knows(session.fog_team, e):
 			continue
 		var c: Color = e.player.color if e.player else Color.WHITE
 		var p := world_to_minimap(e.global_position)
@@ -97,6 +104,31 @@ func _draw() -> void:
 		draw_arc(world_to_minimap(ping[0]), r, 0.0, TAU, 20, Color(1, 0.2, 0.2), 2.0)
 	_draw_camera_view()
 	draw_rect(Rect2(Vector2.ZERO, Vector2(SIZE, SIZE)), Color(0, 0, 0, 0.8), false, 2.0)
+
+
+## Fog of war (Module 31): dark over unexplored ground, dimmer over ground not seen now.
+func _draw_fog() -> void:
+	var fog := session.fog
+	var v: PackedByteArray = fog.visible.get(session.fog_team, PackedByteArray())
+	var x: PackedByteArray = fog.explored.get(session.fog_team, PackedByteArray())
+	if v.is_empty():
+		return
+	if _fog_image == null:
+		_fog_image = Image.create(fog.w, fog.h, false, Image.FORMAT_RGBA8)
+	if fog.version != _fog_version:
+		_fog_version = fog.version
+		var data := PackedByteArray()
+		data.resize(v.size() * 4)
+		for i in v.size():
+			data[i * 4 + 3] = 0 if v[i] == 1 else (110 if x[i] == 1 else 225)
+		_fog_image.set_data(fog.w, fog.h, false, Image.FORMAT_RGBA8, data)
+		if _fog_texture == null:
+			_fog_texture = ImageTexture.create_from_image(_fog_image)
+		else:
+			_fog_texture.update(_fog_image)
+	var tl := world_to_minimap(Vector3(fog.origin.x, 0, fog.origin.y))
+	var br := world_to_minimap(Vector3(fog.origin.x + fog.w * FogOfWar.CELL, 0, fog.origin.y + fog.h * FogOfWar.CELL))
+	draw_texture_rect(_fog_texture, Rect2(tl, br - tl), false)
 
 
 ## The ground the camera sees, as a 4-sided outline.

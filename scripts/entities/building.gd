@@ -317,7 +317,8 @@ func _tick_defense(delta: float) -> void:
 		_scan_timer = DEFENSE_SCAN
 		var best_d := INF
 		for e in session.entities:
-			if e.player == null or not e.player.is_enemy_of(player) or not can_attack_target(e):
+			if e.player == null or not e.player.is_enemy_of(player) or not can_attack_target(e) \
+					or (session.fog and not session.fog.sees(player.team, e.global_position)):
 				continue
 			var d := e.surface_distance(global_position) + (30.0 if e.is_building() else 0.0)
 			if d < best_d and _in_fire_range(e):

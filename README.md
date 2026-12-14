@@ -155,6 +155,19 @@ the `built` condition checks for finished buildings. The campaign files are writ
 Objectives may carry an `"auto"` hint for `MissionAutopilot` (`scripts/core/mission_autopilot.gd`), which
 plays a mission in your seat: `tools/campaign_check.sh` uses it to check that every mission can be won.
 
+## Fog of war (Module 31)
+On by default in skirmish, campaign and online games (setup page: **Fog of war** On/Off; `-- nofog` turns it
+off, and the sandbox has none). `FogOfWar` (`scripts/core/fog.gd`) keeps a 4 m grid per team, updated four
+times a second from each unit's and building's sight range: unexplored ground is black, explored ground is
+dimmed, and only what you see right now is lit. Enemy units are hidden outside your sight; enemy buildings
+stay where you last saw them. The minimap follows the same rules, and you can't select or target what you
+can't see (units and defenses only pick targets in sight). Recon reveals reveal fog for a few seconds.
+
+Computer players obey the fog too: they only react to what their team sees, and when they know of no enemy
+building their attack waves scout toward the likely enemy starts. Online, the host sends each player only the
+entities and shots their team can see, and a joining player's full state is filtered the same way. The
+explored grid is saved with the game.
+
 ## Factions
 | Faction | Style | Units (besides Builder and Oil Truck) | Special |
 |---------|-------|----------------------------------------|---------|

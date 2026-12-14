@@ -86,7 +86,7 @@ func pick(screen_pos: Vector2) -> Entity:
 	var best: Entity = null
 	var best_d := INF
 	for e in session.entities:
-		if not e.is_alive():
+		if not e.is_alive() or not e.visible:      # (hidden by the fog of war)
 			continue
 		var c := e.center()
 		if cam.is_position_behind(c):

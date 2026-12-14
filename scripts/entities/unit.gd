@@ -719,6 +719,8 @@ func _find_target(r: float) -> Entity:
 		var d := distance_to_target(e)
 		if d > r or not can_attack_target(e):
 			continue
+		if session.fog and not session.fog.sees(player.team, e.global_position):
+			continue
 		var score := d - (100.0 if in_fire_range(e) else 0.0) + (30.0 if e.is_building() else 0.0)   # units first
 		if score < best_score:
 			best_score = score

@@ -88,6 +88,8 @@ var _obstructions_dirty := false
 var navigation_pending := false              # a navmesh rebuild is under way (the server takes the new mesh a frame or more later)
 var ais: Array[AIPlayer] = []                # computer players, ticked every step
 var mission: Mission                         # Module 29: the mission being played, or null
+var fog: FogOfWar                            # Module 31: fog of war, or null (everything is seen)
+var fog_team := -1                           # the team whose fog is shown on this screen (-1: none)
 var _alert_times := {}                       # "player_id:kind" -> sim_time last sent
 var _low_power := {}                         # player id -> was low last check
 var _power_check := 0.0
@@ -346,6 +348,8 @@ func step(delta: float) -> void:
 		ai.tick(delta)
 	if mission and not replaying:
 		mission.tick()
+	if fog:
+		fog.step(self)
 	var units: Array[Unit] = []
 	for e in entities:
 		if e is Unit:
@@ -931,6 +935,8 @@ func use_power(p: Player, power_id: String, pos: Vector3) -> String:
 		pos.y = map.height_at(pos.x, pos.z)
 	match String(d["effect"]):
 		"spot":
+			if fog:
+				fog.reveal(p.team, pos, r, sim_time + float(d.get("duration", 20.0)))
 			for e in entities:
 				if e.player and e.player.is_enemy_of(p) and _flat_distance(e.global_position, pos) <= r + e.radius:
 					e.spotted_until = sim_time + float(d.get("duration", 20.0))
@@ -1147,6 +1153,7 @@ func save_state() -> Dictionary:
 		"projectiles": shots,
 		"ais": ais.map(func(ai: AIPlayer): return ai.save_state(self)),
 		"mission": mission.save_state() if mission else {},
+		"fog": fog.save_state() if fog else {},
 		"pending_free_units": pending,
 	})
 	return state
@@ -1200,6 +1207,10 @@ func load_state(state: Dictionary) -> void:
 			add_ai(owner, d["difficulty"]).load_state(d, self)
 	for d in state["players"]:
 		_apply_player(d)
+	if not state.get("fog", {}).is_empty():
+		if fog == null:
+			enable_fog()
+		fog.load_state(state["fog"], self)
 	if mission and not state.get("mission", {}).is_empty():
 		mission.load_state(state["mission"])
 	_pending_free_units.clear()
@@ -1460,13 +1471,43 @@ func _check_rebels(delta: float) -> void:
 
 ## Host: what changed since the last call, for network clients. `cache` remembers what was sent (one per
 ## stream of news); new entities are sent whole, then only the values that changed.
-func net_delta(cache: Dictionary) -> Dictionary:
+## Turn on fog of war (Module 31) for every team in the game.
+func enable_fog() -> void:
+	var teams := []
+	for p in players:
+		if not p.team in teams:
+			teams.append(p.team)
+	fog = FogOfWar.new(map.get_bounds() if map else Rect2(-100, -100, 200, 200), teams)
+	fog.update(self)
+
+
+## A full game (save_state) for a network client on `team`: without what that team doesn't know.
+func state_for_team(team: int) -> Dictionary:
+	var state := save_state()
+	if fog == null or team < 0:
+		return state
+	state["entities"] = state["entities"].filter(func(d): return _knows_saved(team, d))
+	state["projectiles"] = []
+	return state
+
+
+func _knows_saved(team: int, d: Dictionary) -> bool:
+	var e := entity(int(d["id"]))
+	return e == null or fog.knows(team, e)
+
+
+## The news for network clients since `cache` was last used. With fog of war, `team` limits it to what that
+## team knows: things it can't see are sent as gone (and in full again when they are seen), and so are
+## shots it can't see either end of. `keep_events` leaves `events` for the next team's news.
+func net_delta(cache: Dictionary, team := -1, keep_events := false) -> Dictionary:
 	var sent: Dictionary = cache.get_or_add("e", {})
 	var ents := {}
 	var seen := {}
 	for list in [entities, dying]:
 		for e in list:
 			if not is_instance_valid(e) or e.entity_id <= 0:
+				continue
+			if team >= 0 and fog and not fog.knows(team, e):
 				continue
 			var id: int = e.entity_id
 			seen[id] = true
@@ -1505,12 +1546,16 @@ func net_delta(cache: Dictionary) -> Dictionary:
 			pl[p.id] = changed
 			sent_players[p.id] = cur
 	var oil := oil_fields.map(func(f: OilField): return f.amount)
-	var d := {"tick": tick, "time": sim_time, "e": ents, "gone": gone, "p": pl, "ev": events,
+	var evs := events
+	if team >= 0 and fog:
+		evs = events.filter(func(ev): return ev[0] != "shot" or fog.sees(team, ev[4]) or fog.sees(team, ev[5]))
+	var d := {"tick": tick, "time": sim_time, "e": ents, "gone": gone, "p": pl, "ev": evs,
 		"over": [is_over, winner_team]}
 	if oil != cache.get("oil", []):
 		d["oil"] = oil
 		cache["oil"] = oil
-	events = []
+	if not keep_events:
+		events = []
 	return d
 
 
@@ -1541,9 +1586,13 @@ func apply_net_delta(d: Dictionary) -> void:
 		is_over = true
 		winner_team = d["over"][1]
 		game_over.emit(winner_team)
+	if fog:
+		fog.update(self)     # (a client works out its own fog from what it has been sent)
 
 
 ## A player's saved values from the host (never who is at this computer).
+
+
 func _apply_player(d: Dictionary) -> void:
 	var p := player_by_id(d["id"])
 	if p == null:
