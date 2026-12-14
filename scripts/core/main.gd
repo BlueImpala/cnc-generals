@@ -7,6 +7,7 @@ extends Node
 ##   veterans            (with sandbox) units get ranks 0-3 and you get 5 command points and an HQ (Module 26)
 ##   superweapon         (with sandbox) both sides get their superweapon, ready; yours fires at the enemy squad
 ##   select_all          (with sandbox) start with your squad selected and heading toward the enemy
+##   rebels              (with sandbox) the enemy side plays the Rebels instead of the Federation (screenshots)
 ##   base                start with a built Alliance base, a building going up and the Builder placing a turret
 ##   damaged             (with base) base buildings at the three damage stages (Module 18 screenshots)
 ##   endscreen           show the victory screen right away (screenshots)
@@ -135,6 +136,9 @@ func _start_session(sandbox: bool) -> void:
 	add_child(session)
 	# one player per slot of the match (a skirmish when the scene was started directly)
 	var m: Dictionary = Game.game_setup if not Game.game_setup.is_empty() else Game.skirmish_match()
+	if sandbox and "rebels" in OS.get_cmdline_user_args() and m["slots"].size() > 1:
+		m = m.duplicate(true)
+		m["slots"][1]["faction"] = "rebels"
 	online = m.get("online", false) and Net.in_room() and loading.is_empty() and replay.is_empty()
 	var players: Array[Player] = []
 	if not loading.is_empty():
@@ -396,6 +400,9 @@ func _spawn_sandbox() -> void:
 		1: ["fd_conscript", "fd_conscript", "fd_conscript", "fd_conscript", "fd_flame_trooper",
 			"fd_heavy_tank", "fd_heavy_tank", "fd_siege_tank", "fd_flak_truck", "fd_oil_truck"],
 	}
+	if "rebels" in OS.get_cmdline_user_args():
+		squads[1] = ["rb_militia", "rb_militia", "rb_militia", "rb_rpg_team", "rb_rpg_team",
+			"rb_technical", "rb_technical", "rb_quad_cannon", "rb_quad_cannon", "rb_oil_truck", "rb_builder"]
 	var army := "army" in OS.get_cmdline_user_args()
 	var battle := "battle" in OS.get_cmdline_user_args()
 	if army:

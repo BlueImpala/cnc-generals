@@ -9,7 +9,7 @@ const SIZE_BEFORE := 1044 * 1024
 const SIZE_ADDED_SINCE := 140 * 1024
 ## Module 33: factions whose vehicles and buildings are the detailed models (tools/blender/hq_*.py). They carry
 ## their own hand-built detail instead of the generic dressing, with bigger bakes and more geometry.
-const DETAILED_FACTIONS := ["alliance", "federation"]
+const DETAILED_FACTIONS := ["alliance", "federation", "rebels"]
 ## extra download each detailed faction may add (its models were ~0.5 MB before; the detailed ones carry automatic
 ## LODs and shadow meshes too, to keep frame times down)
 const SIZE_PER_DETAILED_FACTION := 3000 * 1024

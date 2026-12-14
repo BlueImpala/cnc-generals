@@ -202,7 +202,10 @@ other non-graphics modules come first; Modules 17, 18, 22 and 23 and fine-tuning
 - [x] Detailed Federation vehicles and buildings (`hq_federation.py`): reactive-armoured tank with a cast dome
   turret, self-propelled howitzer, engineering vehicle, bonneted 6x6 trucks, brutalist concrete buildings, a
   hyperbolic cooling tower and an arched assembly hall
-- [ ] Rebel vehicles and buildings
+- [x] Detailed Rebel vehicles and buildings (`hq_rebels.py`): sun-faded pickups (heavy-machine-gun technical,
+  worker truck with a hoist), old cab-over trucks with welded scrap armour (quad 23 mm gun, rusty tanker), a
+  mud-brick walled compound, militia tent camp, improvised oil field with a pump jack, patchwork tin workshop,
+  tunnel adit, bazaar and a scud launcher under a camouflage net. `rebels` sandbox option for screenshots
 - [ ] Rendering pass over the whole game (sky, grading, materials), realistic infantry (CC0 allowed)
 - **Done when:** every vehicle and building is a detailed model, the game still runs well with 100 units, and
   before/after screenshots are in `docs/screenshots/`
