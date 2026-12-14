@@ -9,6 +9,7 @@ const SIZE_BEFORE := 1044 * 1024
 const SIZE_ADDED_SINCE := 140 * 1024
 ## Detailed map props and the new palm (Module 33 rendering pass).
 const SIZE_PROPS_DETAILED := 300 * 1024
+const SIZE_INFANTRY_DETAILED := 700 * 1024      # Module 33 soldiers: 7 models, ~4k triangles and a 256 px bake each
 ## Module 33: factions whose vehicles and buildings are the detailed models (tools/blender/hq_*.py). They carry
 ## their own hand-built detail instead of the generic dressing, with bigger bakes and more geometry.
 const DETAILED_FACTIONS := ["alliance", "federation", "rebels"]
@@ -123,5 +124,5 @@ func test_download_stays_within_budget() -> void:
 				if file:
 					total += file.get_length()
 	print("    models in the game: %d KB (%+.0f%% vs before Module 22)" % [total / 1024, 100.0 * (total - SIZE_BEFORE) / SIZE_BEFORE])
-	var budget := SIZE_BEFORE * 1.42 + SIZE_ADDED_SINCE + SIZE_PROPS_DETAILED + SIZE_PER_DETAILED_FACTION * DETAILED_FACTIONS.size()
+	var budget := SIZE_BEFORE * 1.42 + SIZE_ADDED_SINCE + SIZE_PROPS_DETAILED + SIZE_INFANTRY_DETAILED + SIZE_PER_DETAILED_FACTION * DETAILED_FACTIONS.size()
 	check(total <= budget, "model download stays within its budget (%d KB of %d KB)" % [total / 1024, budget / 1024])

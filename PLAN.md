@@ -211,7 +211,7 @@ other non-graphics modules come first; Modules 17, 18, 22 and 23 and fine-tuning
   trees sway in the wind (`scripts/core/foliage.gdshader`), and a new grade: lower, warmer sun with longer
   shadows, less flat ambient light, more aerial haze, finer ambient occlusion, slightly muted colours
 - [x] Fewer rocks (scatter halved); trees no longer block movement or the navigation mesh: vehicles drive through and knock them down (animated fall, no wind once down), buildings placed over trees flatten them
-- [ ] Realistic infantry (CC0 allowed)
+- [x] Realistic infantry: all seven soldiers rebuilt in Blender (tools/blender/hq_infantry.py) on the Module 17 skeleton and clips: shaped limbs and torso, faces, Alliance high-cut helmets with NVGs, plate carriers and packs, Federation steel helmets, vests and bedrolls, Rebel shemaghs, chest rigs and civilian clothes; M4- and AK-pattern rifles, Javelin- and RPG-style launchers, flamethrower with back tanks. Team colour on armbands, helmet bands and ID patches. 2.6k-3.9k triangles with generated LODs; 100 soldiers animate in under 1 ms a frame
 - **Done when:** every vehicle and building is a detailed model, the game still runs well with 100 units, and
   before/after screenshots are in `docs/screenshots/`
 

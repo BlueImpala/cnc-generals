@@ -60,7 +60,8 @@ every 2 seconds.
 Every soldier shares one skeleton (11 bones: `Root`, `Hips`, `Spine`, `Head`, `Weapon`, `ArmL/R`, `ThighL/R`,
 `ShinL/R`) and one set of clips, all made by `tools/blender/infantry_rig.py`: **idle, walk, run, aim** (looping),
 **fire, throw** (once) and **die_1/2/3** (fall back, crumple forward, spin onto the side; picked from the unit
-id). No outside assets are used. `InfantryAnimator` (`scripts/entities/infantry_animator.gd`) picks the clip
+id). The soldiers themselves (helmets, body armour, packs, rifles and launchers modelled per faction) are built by
+`tools/blender/hq_infantry.py` on that rig. No outside assets are used. `InfantryAnimator` (`scripts/entities/infantry_animator.gd`) picks the clip
 from the unit's state: moving units walk or run (playback follows their real speed), units with a target in
 range aim and kick with **fire** on every shot (a weapon with `"animation": "throw"` throws instead), the dead
 play a death clip and then sink. Animation is presentation only: it reads the unit and never changes it, shots

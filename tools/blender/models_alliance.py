@@ -350,6 +350,7 @@ BUILDINGS = {
 
 def build():
     import hq_alliance
+    import hq_infantry
     for name, fn in {**UNITS, **BUILDINGS}.items():
         reset_scene()
         kit.CONTEXT = {"faction": F, "kind": "building" if name in BUILDINGS else "unit"}
@@ -358,6 +359,11 @@ def build():
             # detailed model (Module 33): hand-built detail instead of the generic dressing, bigger bake texture
             kit.CONTEXT.update({"dress": False, "tex": 1024 if name in BUILDINGS else 512})
             fn = detailed
+        weapon = hq_infantry.SOLDIERS[F].get(name)
+        if weapon:
+            # detailed soldier (Module 33) on the shared Module 17 rig
+            kit.CONTEXT.update({"dress": False, "tex": hq_infantry.TEXTURE})
+            fn = lambda: hq_infantry.soldier(F, weapon)
         fn()
         export_glb(name, F)
     kit.CONTEXT = None
