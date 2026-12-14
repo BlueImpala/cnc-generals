@@ -243,10 +243,13 @@ func has_ability(ability: String) -> bool:
 
 
 ## Vehicles are capsules for separation: a circle of `radius` swept `half_length` forward and back.
-## Measured from the hull mesh (Body), so barrels and rotors don't count.
+## From the unit data ("hull", so a more detailed model doesn't change how units crowd and path), else measured
+## from the hull mesh (Body), so barrels and rotors don't count.
 func _hull_half_length() -> float:
 	if is_infantry() or is_flying():
 		return 0.0
+	if def.has("hull"):
+		return float(def["hull"])
 	var body := ModelUtils.part(model, "Body") as MeshInstance3D
 	if body == null:
 		return 0.0
