@@ -39,6 +39,8 @@ var obstruction_count := 0
 var last_rebake_ms := 0
 var _walk_origin := Vector2.ZERO
 var _walk_size := Vector2i.ZERO
+var _rebake_task := -1          # the worker task baking now, or -1
+var _rebake_serial := 0          # set_obstructions calls so far (an older one still baking drops its result)
 
 
 func _ready() -> void:
@@ -352,10 +354,25 @@ func set_obstructions(polygons: Array) -> void:
 			verts.append(Vector3(p.x, 0, p.y))
 			low = minf(low, height_at(p.x, p.y))
 		source.add_projected_obstruction(verts, low - 2.0, 14.0, false)
-	NavigationServer3D.bake_from_source_geometry_data(nm, source)
+	# The bake and the walk grid take ~100 ms: they run on a worker thread so frames keep coming (the game
+	# session doesn't step until navigation_changed, so every run still sees the same navigation).
+	_rebake_serial += 1
+	var serial := _rebake_serial
+	var grid := [PackedByteArray()]
+	_finish_rebake_task()
+	var task := WorkerThreadPool.add_task(func():
+		NavigationServer3D.bake_from_source_geometry_data(nm, source)
+		grid[0] = _walk_grid_from(nm))
+	_rebake_task = task
+	while not WorkerThreadPool.is_task_completed(task) and is_inside_tree():
+		await get_tree().process_frame
+	if _rebake_task == task:
+		_finish_rebake_task()
+	if serial != _rebake_serial or not is_inside_tree():
+		return      # a newer rebake has started (or the map is gone): that one reports
 	obstruction_count = polygons.size()
 	nav_region.navigation_mesh = nm
-	_build_walk_grid(nm)
+	_walk_grid = grid[0]
 	last_rebake_ms = Time.get_ticks_msec() - t0
 	var before := NavigationServer3D.map_get_iteration_id(navigation_map())
 	var frames := 0
@@ -371,14 +388,31 @@ func set_obstructions(polygons: Array) -> void:
 	navigation_changed.emit()
 
 
+## Wait for the worker task of a rebake, if one is running (the map must outlive it: the task reads it).
+func _finish_rebake_task() -> void:
+	if _rebake_task >= 0:
+		WorkerThreadPool.wait_for_task_completion(_rebake_task)
+		_rebake_task = -1
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		_finish_rebake_task()
+
+
 ## Rasterize the navigation mesh into a grid of walkable cells, so units can check "am I on walkable
 ## ground?" every step without a navigation server query. Pieces of mesh well above the terrain (tops of
 ## props) are left out.
 func _build_walk_grid(nm: NavigationMesh) -> void:
 	_walk_origin = -map_size / 2.0
 	_walk_size = Vector2i(ceili(map_size.x / WALK_CELL), ceili(map_size.y / WALK_CELL))
-	_walk_grid = PackedByteArray()
-	_walk_grid.resize(_walk_size.x * _walk_size.y)
+	_walk_grid = _walk_grid_from(nm)
+
+
+## The walk grid for `nm` (only reads the map, so it can run on a worker thread).
+func _walk_grid_from(nm: NavigationMesh) -> PackedByteArray:
+	var walk := PackedByteArray()
+	walk.resize(_walk_size.x * _walk_size.y)
 	var verts := nm.get_vertices()
 	for i in nm.get_polygon_count():
 		var poly := nm.get_polygon(i)
@@ -400,7 +434,8 @@ func _build_walk_grid(nm: NavigationMesh) -> void:
 			for x in range(maxi(lo.x, 0), mini(hi.x, _walk_size.x - 1) + 1):
 				var centre := _walk_origin + (Vector2(x, y) + Vector2(0.5, 0.5)) * WALK_CELL
 				if Geometry2D.is_point_in_polygon(centre, pts):
-					_walk_grid[y * _walk_size.x + x] = 1
+					walk[y * _walk_size.x + x] = 1
+	return walk
 
 
 func _walk_cell(p: Vector2) -> Vector2i:

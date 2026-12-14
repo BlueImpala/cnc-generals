@@ -6,6 +6,7 @@ const DT := 1.0 / 30.0
 var results: Array = []
 var gd: Node
 var tree: SceneTree
+var fog := true
 
 
 func _arg(name: String, default: String) -> String:
@@ -24,6 +25,7 @@ func run(p_tree: SceneTree) -> void:
 	var level := _arg("level", "normal")
 	var limit := float(_arg("limit", "2400"))
 	var only := _arg("only", "")
+	fog = _arg("fog", "1") == "1"
 	for i in factions.size():
 		for j in range(i + 1, factions.size()):
 			if only != "" and only != factions[i] and only != factions[j]:
@@ -60,6 +62,8 @@ func _game(map_name: String, sides: Array, seed: int, level: String, limit: floa
 			session.spawn_unit(uid, p, starts[i] + toward * 10.0)
 		var ai := session.add_ai(p, level)
 		ai._think_timer = 0.1 * seed * (i + 1)     # small offsets so seeds differ in more than rocket scatter
+	if fog:
+		session.enable_fog()
 	session.step(DT)
 	await map.navigation_changed
 	var t0 := Time.get_ticks_msec()
