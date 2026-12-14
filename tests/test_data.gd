@@ -98,7 +98,8 @@ func test_changing_data_changes_the_game() -> void:
 	var db := _fresh_db(TMP_DIR)
 	check(db.errors.is_empty(), "edited data still valid: %s" % [db.errors])
 	check_eq(db.unit("al_marine")["health"], 500.0, "marine health comes from the file")
-	check(is_equal_approx(db.damage_against("fd_rifle", "infantry"), 14.0), "damage chart edit applies")
+	check(is_equal_approx(db.damage_against("fd_rifle", "infantry"), float(db.weapon("fd_rifle")["damage"]) * 2.0),
+		"damage chart edit applies")
 	var base := _fresh_db()
 	check(db.time_to_kill("fd_conscript", "al_marine") != base.time_to_kill("fd_conscript", "al_marine"), "matchup changed")
 	db.free()
@@ -111,8 +112,8 @@ func test_validation_catches_mistakes() -> void:
 	var text := FileAccess.get_file_as_string(path)
 	text = text.replace('"weapons": ["fd_tank_cannon"]', '"weapons": ["fd_laser"]')
 	text = text.replace('"armor": "infantry", "health": 100', '"armor": "paper", "health": 100')
-	text = text.replace('"requires": ["fd_barracks"],                "weapons": ["fd_bunker_mg"]',
-		'"requires": ["fd_nowhere"],                "weapons": ["fd_bunker_mg"]')
+	text = text.replace('"requires": ["fd_barracks"],                "weapons": ["fd_bunker_mg"',
+		'"requires": ["fd_nowhere"],                "weapons": ["fd_bunker_mg"')
 	_write(path, text)
 	var db := _fresh_db(TMP_DIR, true)
 	var all := "\n".join(db.errors)
