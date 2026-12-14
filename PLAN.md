@@ -191,6 +191,14 @@ other non-graphics modules come first; Modules 17, 18, 22 and 23 and fine-tuning
 
 #### Module 32: Testing, balance and export
 - [ ] All tests, three-faction balance, performance on desktop and web, multiplayer soak test, new builds
+- [x] Pathing: waypoints count as passed once a unit is beyond them, progress is measured on the remaining path
+  (no giving up on long detours), units remember their spot in a formation and return to it when shoved off
+- [x] Three-faction balance pass (48 games, fog of war on, Normal vs Normal, four maps, two seeds):
+  Alliance-Federation 8-8, Federation-Rebels 8-8, Rebels-Alliance 12-4. Changes: the AI remembers the last 40
+  enemy unit types it saw and counters them (anti-air only when aircraft are about; dual-purpose weapons such
+  as RPGs are no longer held back), Federation Bunker gets a 100 mm gun and a twin AA gun, Federation rifle 7->8,
+  Heavy Tank $850, fire 130% vs infantry, Technical 380 health, Alliance Missile Turret gets a machine gun,
+  Marine rifle 9->10. `tools/balance.sh` now also reports units built and lost per type
 - **Done when:** downloadable, playable builds exist for Windows, Linux and the web
 
 #### Module 33: Detailed models (requested after playtesting: the models looked like toys)

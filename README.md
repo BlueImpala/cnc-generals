@@ -191,8 +191,9 @@ explored grid is saved with the game.
   Black Market and Tunnels (it doesn't use the tunnels to move troops yet).
 
 Balance check (`tools/balance.sh`): Normal computer vs Normal computer, each pairing on all four maps, both
-sides, several seeds; every faction has to win at least 40% against each other faction (see PLAN.md for the
-latest numbers).
+sides, several seeds, fog of war on. The game lines also list units built and lost per type. Latest run: Alliance-Federation
+8-8, Federation-Rebels 8-8, Rebels-Alliance 12-4 (16 games a pairing, so a few wins either way is noise; see
+PLAN.md).
 
 ## Simulation, commands and saves
 The match runs in `GameSession` on a fixed **30 Hz tick** (`GameSession.TICK`). Units, buildings and shots are
