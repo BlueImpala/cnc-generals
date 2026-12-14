@@ -48,6 +48,15 @@ func _game(map_name: String, sides: Array, seed: int, level: String, limit: floa
 	tree.root.add_child(session)
 	var players: Array[Player] = [Player.new(0, "A", sides[0], 0), Player.new(1, "B", sides[1], 1)]
 	session.setup(map, players)
+	# army make-up: units built and lost per type, per side
+	var built := [{}, {}]
+	var lost := [{}, {}]
+	session.entity_added.connect(func(e):
+		if e is Unit and e.player:
+			built[e.player.id][e.def_id] = built[e.player.id].get(e.def_id, 0) + 1)
+	session.entity_removed.connect(func(e):
+		if e is Unit and e.player and not e.is_alive():
+			lost[e.player.id][e.def_id] = lost[e.player.id].get(e.def_id, 0) + 1)
 	session.rng.seed = seed
 	session.effects.enabled = false
 	session.check_victory = true
@@ -86,7 +95,8 @@ func _game(map_name: String, sides: Array, seed: int, level: String, limit: floa
 	var r := {"map": map_name, "a": sides[0], "b": sides[1], "seed": seed, "winner": sides[winner] if winner >= 0 else "draw",
 		"how": how, "time": int(t), "real": (Time.get_ticks_msec() - t0) / 1000.0,
 		"a_stats": [players[0].units_built, players[0].units_killed, players[0].buildings_destroyed, players[0].income_total],
-		"b_stats": [players[1].units_built, players[1].units_killed, players[1].buildings_destroyed, players[1].income_total]}
+		"b_stats": [players[1].units_built, players[1].units_killed, players[1].buildings_destroyed, players[1].income_total],
+		"a_built": built[0], "b_built": built[1], "a_lost": lost[0], "b_lost": lost[1]}
 	results.append(r)
 	print("GAME ", JSON.stringify(r))
 	session.queue_free()
