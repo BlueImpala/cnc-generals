@@ -192,6 +192,10 @@ func test_fog_is_saved_and_replays_stay_in_sync() -> void:
 	session.effects.enabled = false
 	await session.load_state(state)
 	check(session.fog != null, "loading turns the fog on")
+	var diff := 0
+	for i in explored_before.size():
+		if session.fog.explored[0][i] != explored_before[i]: diff += 1
+	print("    explored cells differing: ", diff, " of ", explored_before.size(), " before=", explored_before.count(1), " after=", session.fog.explored[0].count(1))
 	check(session.fog.explored[0] == explored_before, "with the same explored ground")
 	check_eq(session.fog.seen_buildings[0].keys(), seen_before.keys(), "and the same remembered buildings")
 	session.queue_free()

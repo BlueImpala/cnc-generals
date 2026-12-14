@@ -188,6 +188,9 @@ func _play_to_the_end(scene: String, slots: Array, levels: Array) -> void:
 	for ai in ais:
 		print("      %s (team %d, %s): %d waves, %s" % [ai.player.name, ai.player.team, ai.difficulty, ai.waves_sent,
 			ai.decisions.filter(func(d): return d.contains("wave") or d.contains("help")).slice(0, 6)])
+	if not session.is_over:
+		for ai in ais:
+			print("      %s last: %s army %d money %d" % [ai.player.name, ai.decisions.slice(-8), ai.army().size(), ai.player.money])
 	check(session.is_over, "%s: the game ends within 40 minutes" % name)
 	check(session.winner_team >= 0, "%s: one team wins" % name)
 	for p in session.players:
