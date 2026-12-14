@@ -199,6 +199,8 @@ other non-graphics modules come first; Modules 17, 18, 22 and 23 and fine-tuning
   as RPGs are no longer held back), Federation Bunker gets a 100 mm gun and a twin AA gun, Federation rifle 7->8,
   Heavy Tank $850, fire 130% vs infantry, Technical 380 health, Alliance Missile Turret gets a machine gun,
   Marine rifle 9->10. `tools/balance.sh` now also reports units built and lost per type
+- [x] Test fixes: saves keep each team's exact visible fog (loads no longer reveal extra cells), navigation
+  `merge_rasterizer_cell_scale` 0.01 so bases on Four Corners are no longer cut off from the navmesh; full suite 211/211
 - **Done when:** downloadable, playable builds exist for Windows, Linux and the web
 
 #### Module 33: Detailed models (requested after playtesting: the models looked like toys)
