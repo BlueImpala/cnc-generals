@@ -206,7 +206,11 @@ other non-graphics modules come first; Modules 17, 18, 22 and 23 and fine-tuning
   worker truck with a hoist), old cab-over trucks with welded scrap armour (quad 23 mm gun, rusty tanker), a
   mud-brick walled compound, militia tent camp, improvised oil field with a pump jack, patchwork tin workshop,
   tunnel adit, bazaar and a scud launcher under a camouflage net. `rebels` sandbox option for screenshots
-- [ ] Rendering pass over the whole game (sky, grading, materials), realistic infantry (CC0 allowed)
+- [x] Rendering pass: detailed map props (`hq_props.py`: layered pines, broadleaf trees, a new desert palm used
+  on Desert Crossing, sculpted rocks with strata and dust, a bombed concrete-and-brick ruin, a rebuilt oil well),
+  trees sway in the wind (`scripts/core/foliage.gdshader`), and a new grade: lower, warmer sun with longer
+  shadows, less flat ambient light, more aerial haze, finer ambient occlusion, slightly muted colours
+- [ ] Realistic infantry (CC0 allowed)
 - **Done when:** every vehicle and building is a detailed model, the game still runs well with 100 units, and
   before/after screenshots are in `docs/screenshots/`
 

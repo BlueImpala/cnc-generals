@@ -166,7 +166,7 @@ func setup_look(env: Environment, sun: DirectionalLight3D) -> void:
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	env.ambient_light_sky_contribution = 1.0
-	env.ambient_light_energy = 0.42 if fplus else 0.38
+	env.ambient_light_energy = 0.36 if fplus else 0.36
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	# Filmic on Forward+ and AgX on Compatibility (which tonemaps in a different space) give the closest
 	# look on both. Not ACES: it washes out the bright unshaded markers (health bars, selection rings,
@@ -179,24 +179,24 @@ func setup_look(env: Environment, sun: DirectionalLight3D) -> void:
 	env.glow_hdr_threshold = 1.1
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.8, 0.72, 0.6)
-	env.fog_density = 0.0012
+	env.fog_density = 0.0015
 	env.fog_sky_affect = 0.0
-	env.fog_aerial_perspective = 0.25
+	env.fog_aerial_perspective = 0.45
 	env.adjustment_enabled = true
 	env.adjustment_brightness = 1.0
-	env.adjustment_contrast = 1.14 if fplus else 1.08
-	env.adjustment_saturation = 1.05 if fplus else 1.0
+	env.adjustment_contrast = 1.12 if fplus else 1.08
+	env.adjustment_saturation = 0.94 if fplus else 0.94
 	# ambient occlusion and indirect light (Forward+ only; switched on per preset)
-	env.ssao_radius = 1.6
-	env.ssao_intensity = 2.2
+	env.ssao_radius = 1.1
+	env.ssao_intensity = 2.8
 	env.ssao_power = 1.6
 	env.ssao_detail = 0.5
 	env.ssao_light_affect = 0.15
 	env.ssil_radius = 6.0
 	env.ssil_intensity = 0.8
-	sun.light_color = Color(1.0, 0.93, 0.8)
-	sun.light_energy = 1.55 if fplus else 1.45
-	sun.rotation_degrees = Vector3(-46, -38, 0)
+	sun.light_color = Color(1.0, 0.9, 0.76)
+	sun.light_energy = 1.7 if fplus else 1.55
+	sun.rotation_degrees = Vector3(-40, -38, 0)
 	sun.shadow_enabled = true
 	sun.shadow_bias = 0.04
 	sun.shadow_normal_bias = 1.2

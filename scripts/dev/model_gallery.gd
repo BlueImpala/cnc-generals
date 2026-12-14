@@ -10,7 +10,7 @@ extends Node3D
 
 const POSES := [["idle", 0.5], ["walk", 0.0], ["walk", 0.25], ["run", 0.0], ["run", 0.166], ["aim", 0.0],
 	["fire", 0.07], ["throw", 0.3], ["die_1", 2.0], ["die_2", 2.0], ["die_3", 2.0]]
-const PROPS := ["oil_field", "rock_a", "rock_b", "tree_pine", "tree_broad", "ruined_building"]
+const PROPS := ["oil_field", "rock_a", "rock_b", "tree_pine", "tree_broad", "tree_palm", "ruined_building"]
 
 var section := "units"
 var faction_filter := ""

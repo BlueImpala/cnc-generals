@@ -53,7 +53,7 @@
 	],
 
 	"scatter": [
-		{ "model": "tree_pine",  "count": 70, "radius": 0.6, "min_scale": 0.8, "max_scale": 1.4, "clump": 0.15 },
+		{ "model": "tree_palm",  "count": 70, "radius": 0.6, "min_scale": 0.8, "max_scale": 1.3, "clump": 0.15 },
 		{ "model": "tree_broad", "count": 35, "radius": 0.6, "min_scale": 0.8, "max_scale": 1.3, "clump": 0.15 },
 		{ "model": "rock_a",     "count": 40, "radius": 1.3, "min_scale": 0.6, "max_scale": 1.4, "clump": -1 },
 		{ "model": "rock_b",     "count": 14, "radius": 2.0, "min_scale": 0.7, "max_scale": 1.2, "clump": -1 }

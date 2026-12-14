@@ -126,12 +126,9 @@ def ruined_building():
 
 
 def build():
-    for name, fn in (("oil_field", oil_field), ("tree_pine", tree_pine), ("tree_broad", tree_broad),
-                     ("ruined_building", ruined_building)):
+    # detailed props (Module 33 rendering pass) replace the simple ones above; tree_palm is new
+    import hq_props
+    for name in ("oil_field", "tree_pine", "tree_broad", "tree_palm", "ruined_building", "rock_a", "rock_b"):
         reset_scene()
-        fn()
-        export_glb(name, "props")
-    for name, seed, size in (("rock_a", 3, 1.6), ("rock_b", 8, 2.6)):
-        reset_scene()
-        rock(name, seed, size)
+        getattr(hq_props, name)()
         export_glb(name, "props")

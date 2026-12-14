@@ -11,6 +11,7 @@ signal navigation_changed      # after buildings were added/removed and the navm
 const NAV_AGENT_RADIUS := 1.0
 const NAV_MAX_SLOPE := 35.0
 const PROP_DIR := "res://models/props/"
+const FOLIAGE_SHADER := preload("res://scripts/core/foliage.gdshader")
 const TERRAIN_ALBEDO := "res://textures/terrain/terrain_albedo.png"
 const TERRAIN_NORMAL := "res://textures/terrain/terrain_normal.png"
 
@@ -300,7 +301,7 @@ func _scatter() -> void:
 			obstacles.append({"pos": p, "radius": r, "kind": entry["model"]})
 		var mm := MultiMesh.new()
 		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.mesh = body.mesh
+		mm.mesh = _swaying(body.mesh) if String(entry["model"]).begins_with("tree") else body.mesh
 		mm.instance_count = transforms.size()
 		for i in transforms.size():
 			mm.set_instance_transform(i, transforms[i])
@@ -309,6 +310,27 @@ func _scatter() -> void:
 		mmi.multimesh = mm
 		add_child(mmi)
 		model.free()
+
+
+## A copy of a tree mesh whose materials sway in the wind (foliage.gdshader); same look otherwise.
+func _swaying(mesh: Mesh) -> Mesh:
+	var copy := mesh.duplicate() as Mesh
+	var h := maxf(mesh.get_aabb().end.y, 1.0)
+	for i in copy.get_surface_count():
+		var src := copy.surface_get_material(i) as BaseMaterial3D
+		if src == null:
+			continue
+		var m := ShaderMaterial.new()
+		m.shader = FOLIAGE_SHADER
+		m.set_shader_parameter("albedo", src.albedo_color)
+		m.set_shader_parameter("has_tex", src.albedo_texture != null)
+		if src.albedo_texture:
+			m.set_shader_parameter("albedo_tex", src.albedo_texture)
+		m.set_shader_parameter("roughness", src.roughness)
+		m.set_shader_parameter("height", h)
+		m.set_shader_parameter("sway", 0.02 * h)
+		copy.surface_set_material(i, m)
+	return copy
 
 
 func _bake_navigation() -> void:

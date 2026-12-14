@@ -2,7 +2,7 @@ extends TestCase
 ## Module 3: every unit/building in the data has a Blender model that loads, is the right size,
 ## stands on the ground, faces forward (+Z in Godot), has team color, and has the named parts the game needs.
 
-const PROPS := ["oil_field", "rock_a", "rock_b", "tree_pine", "tree_broad", "ruined_building"]
+const PROPS := ["oil_field", "rock_a", "rock_b", "tree_pine", "tree_broad", "tree_palm", "ruined_building"]
 
 
 func _load(path: String) -> Node3D:
