@@ -23,7 +23,7 @@ const DIFFICULTY := {
 }
 ## Build order by building name (the faction prefix is added); entries the faction doesn't have are skipped.
 ## Counts are cumulative: the second "power_plant" means "have two".
-const BUILD_ORDER := ["power_plant", "refinery", "barracks", "power_plant", "refinery", "war_factory",
+const BUILD_ORDER := ["power_plant", "refinery", "barracks", "power_plant", "war_factory", "refinery",
 	"DEFENSE", "helipad", "black_market", "power_plant", "war_factory", "tunnel", "DEFENSE", "power_plant", "DEFENSE",
 	"barracks", "tunnel", "orbital_uplink", "missile_silo", "scud_battery"]
 const HIJACK_RANGE := 70.0
