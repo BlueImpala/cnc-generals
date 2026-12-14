@@ -294,9 +294,15 @@ BUILDINGS = {
 
 
 def build():
+    import hq_federation
     for name, fn in {**UNITS, **BUILDINGS}.items():
         reset_scene()
         kit.CONTEXT = {"faction": F, "kind": "building" if name in BUILDINGS else "unit"}
+        detailed = getattr(hq_federation, name, None)
+        if detailed:
+            # detailed model (Module 33): hand-built detail instead of the generic dressing, bigger bake texture
+            kit.CONTEXT.update({"dress": False, "tex": 1024 if name in BUILDINGS else 512})
+            fn = detailed
         fn()
         export_glb(name, F)
     kit.CONTEXT = None

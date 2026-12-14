@@ -199,7 +199,10 @@ other non-graphics modules come first; Modules 17, 18, 22 and 23 and fine-tuning
   smaller team-colour area. Same part names, so animation, effects and the game's measurements keep working
 - [x] Kept fast: automatic LODs and shadow meshes for these models, light wheels, static road wheels on the tank
   (`tools/render_bench.gd` measures triangles, draw calls and frame time)
-- [ ] Federation and Rebel vehicles and buildings
+- [x] Detailed Federation vehicles and buildings (`hq_federation.py`): reactive-armoured tank with a cast dome
+  turret, self-propelled howitzer, engineering vehicle, bonneted 6x6 trucks, brutalist concrete buildings, a
+  hyperbolic cooling tower and an arched assembly hall
+- [ ] Rebel vehicles and buildings
 - [ ] Rendering pass over the whole game (sky, grading, materials), realistic infantry (CC0 allowed)
 - **Done when:** every vehicle and building is a detailed model, the game still runs well with 100 units, and
   before/after screenshots are in `docs/screenshots/`
