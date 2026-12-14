@@ -364,7 +364,7 @@ func set_obstructions(polygons: Array) -> void:
 		NavigationServer3D.bake_from_source_geometry_data(nm, source)
 		grid[0] = _walk_grid_from(nm))
 	_rebake_task = task
-	while not WorkerThreadPool.is_task_completed(task) and is_inside_tree():
+	while _rebake_task == task and not WorkerThreadPool.is_task_completed(task) and is_inside_tree():
 		await get_tree().process_frame
 	if _rebake_task == task:
 		_finish_rebake_task()
