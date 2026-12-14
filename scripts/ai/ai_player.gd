@@ -28,6 +28,7 @@ const BUILD_ORDER := ["power_plant", "refinery", "barracks", "power_plant", "war
 	"barracks", "tunnel", "orbital_uplink", "missile_silo", "scud_battery"]
 const HIJACK_RANGE := 70.0
 const COUNTER_BASE := 0.3
+const AIR_DEMAND := 0.5          # anti-air wanted per known enemy aircraft (x damage vs air)
 const REFERENCE_UNIT_COST := 680.0  # average fighting unit cost of the Alliance and the Federation           # unit choice weight = this + how well it hurts the enemy army          # hijackers go after enemy vehicles this close
 const BASE_RADIUS := 45.0           # enemies this close to the HQ mean the base is under attack
 const MAX_TRUCKS := 5
@@ -337,12 +338,18 @@ func _manage_production() -> void:
 						or session.production_problem(b, id).begins_with("Needs"):
 					continue
 				var weight := 1.0
-				var anti_air: bool = d["weapons"].any(func(w): return "air" in GameData.weapon(w).get("targets", []))
-				if anti_air:
-					weight = 3.0 if enemy_air >= 2 else 0.5
 				# favour what hurts the enemy's army most (Module 27)
 				if enemy_units >= 4:
-					weight *= COUNTER_BASE + _effectiveness(d, enemy_armor, enemy_units)
+					weight = COUNTER_BASE + _effectiveness(d, enemy_armor, enemy_units)
+				var anti_air: bool = d["weapons"].any(func(w): return "air" in GameData.weapon(w).get("targets", []))
+				if anti_air:
+					if enemy_air >= 2:
+						# the more aircraft the enemy has, the more anti-air we want, weighted by how hard this
+						# unit hits aircraft (a flak gun far more than a rocket team)
+						var vs_air := GameData.multiplier(GameData.weapon(d["weapons"][0]).get("type", ""), "air")
+						weight = maxf(weight, 1.0 + AIR_DEMAND * enemy_air * vs_air)
+					else:
+						weight *= 0.5
 				var have := 0
 				for u in mine:
 					if u.def_id == id:
