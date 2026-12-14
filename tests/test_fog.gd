@@ -131,6 +131,43 @@ func test_ai_knows_only_what_its_team_sees_and_still_wins() -> void:
 	await _teardown()
 
 
+## On a four-start map, a start seen empty once is crossed off: scouting moves on to the next one instead of
+## swinging back and forth between two empty corners (found by the Module 32 balance runs).
+func test_scouting_crosses_off_empty_starts() -> void:
+	map = (load("res://scenes/maps/four_corners.tscn") as PackedScene).instantiate() as GameMap
+	tree.root.add_child(map)
+	while not map.is_navigation_ready:
+		await tree.process_frame
+	await tree.physics_frame
+	session = GameSession.new()
+	session.set_physics_process(false)
+	tree.root.add_child(session)
+	me = Player.new(0, "Me", "alliance", 0, true)
+	cpu = Player.new(1, "CPU", "federation", 1)
+	var players: Array[Player] = [me, cpu]
+	session.setup(map, players)
+	session.effects.enabled = false
+	var starts := map.get_start_positions()
+	session.spawn_building("al_hq", me, starts[2])
+	session.spawn_building(GameData.faction("federation")["start_buildings"][0], cpu, starts[0])
+	session.enable_fog()
+	await session.settle_navigation()
+	var ai := session.add_ai(cpu, "normal")
+	var first := ai.scout_point()
+	check(first.distance_to(starts[2]) > 1.0 and first.distance_to(starts[0]) > 1.0, "it first looks at a nearer empty corner")
+	# a scout has a look (revealed for a moment), then the corner is out of sight again
+	session.fog.reveal(cpu.team, first, 20.0, session.sim_time + 0.5)
+	await _run(2.0)
+	check(not session.fog.sees(cpu.team, first) and session.fog.is_explored(cpu.team, first), "seen once, now out of sight")
+	var second := ai.scout_point()
+	check(second.distance_to(first) > 1.0, "the empty corner is crossed off")
+	session.fog.reveal(cpu.team, second, 20.0, session.sim_time + 0.5)
+	await _run(2.0)
+	if second.distance_to(starts[2]) > 1.0:
+		check(ai.scout_point().distance_to(starts[2]) < 1.0, "with both empty corners crossed off, it goes for your start")
+	await _teardown()
+
+
 func test_fog_is_saved_and_replays_stay_in_sync() -> void:
 	await _setup()
 	session.add_ai(me, "hard")

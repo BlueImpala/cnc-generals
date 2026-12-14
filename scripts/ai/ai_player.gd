@@ -379,24 +379,34 @@ func knows(e: Entity) -> bool:
 
 
 ## Where to look for the enemy when we know of none (fog of war): the nearest start position that isn't
-## ours or a teammate's and that our team doesn't see now, else the middle of the map.
+## ours or a teammate's and that our team hasn't explored yet (a start seen empty once stays crossed off, so
+## waves don't swing between two empty corners), else the farthest start that isn't ours.
 func scout_point() -> Vector3:
 	if session.map == null:
 		return Vector3.INF
 	var best := Vector3.INF
 	var best_d := INF
+	var far := Vector3.INF
+	var far_d := -1.0
 	for s in session.map.get_start_positions():
 		var ours := false
 		for p in session.players:
 			if p.team == player.team and session.nearest_building(p, s) != null \
 					and session.nearest_building(p, s).global_position.distance_to(s) < 40.0:
 				ours = true
-		if ours or (session.fog and session.fog.sees(player.team, s)):
+		if ours:
+			continue
+		if s.distance_to(_home) > far_d:
+			far_d = s.distance_to(_home)
+			far = s
+		if session.fog and session.fog.is_explored(player.team, s):
 			continue
 		if s.distance_to(_home) < best_d:
 			best_d = s.distance_to(_home)
 			best = s
-	return best if best != Vector3.INF else session.map.closest_walkable(Vector3.ZERO)
+	if best != Vector3.INF:
+		return best
+	return far if far != Vector3.INF else session.map.closest_walkable(Vector3.ZERO)
 
 
 ## Where a wave goes: its target, or (knowing no enemy) the place to scout.
