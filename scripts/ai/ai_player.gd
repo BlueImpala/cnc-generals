@@ -61,7 +61,10 @@ var _think_timer := 0.0
 var _home := Vector3.ZERO
 var _toward := Vector3.FORWARD      # from the base toward the middle of the map
 var _staging := Vector3.ZERO
-var _seen_enemies: Array[Unit] = []  # enemy fighting units we have seen and that are still alive (army make-up)
+# what the enemy builds: the types of the last SEEN_SAMPLE different enemy fighting units we have seen
+const SEEN_SAMPLE := 40
+var _seen_kinds: Array[String] = []
+var _seen_ids: Array[int] = []
 
 
 func _init(p_session: GameSession, p_player: Player, p_difficulty := "normal") -> void:
@@ -74,7 +77,7 @@ func _init(p_session: GameSession, p_player: Player, p_difficulty := "normal") -
 	_think_timer = float(player.id) * 0.13      # don't think on the same step as other AIs
 
 
-const SAVE_FIELDS := ["waves_sent", "wave_units", "defending", "helping", "wave_target", "decisions", "powers_used", "_think_timer", "_home", "_toward", "_staging", "last_wave_time", "_seen_enemies"]
+const SAVE_FIELDS := ["waves_sent", "wave_units", "defending", "helping", "wave_target", "decisions", "powers_used", "_think_timer", "_home", "_toward", "_staging", "last_wave_time", "_seen_kinds", "_seen_ids"]
 
 
 func save_state(s: GameSession) -> Dictionary:
@@ -312,17 +315,21 @@ func _manage_production() -> void:
 	var enemy_air := 0
 	var enemy_armor := {}                # armor type -> how many enemy units have it
 	var enemy_units := 0
-	# the enemy army as far as we know it: units seen at some point that haven't died since (with fog of war
-	# we rarely see much of it at once, but like a player we remember what it fielded)
-	_seen_enemies.assign(_seen_enemies.filter(_still_enemy))
+	# what the enemy fields, as far as we know: with fog of war we rarely see much of its army at once, so
+	# like a player we remember the last units we've seen (alive or not) as a sample of what it builds
 	for e in session.entities:
 		if e is Unit and e.player and e.player.is_enemy_of(player) and e.can_attack() and knows(e) \
-				and not e in _seen_enemies:
-			_seen_enemies.append(e)
-	for e in _seen_enemies:
-		if e.is_flying():
+				and not e.entity_id in _seen_ids:
+			_seen_ids.append(e.entity_id)
+			_seen_kinds.append(e.def_id)
+			if _seen_ids.size() > SEEN_SAMPLE:
+				_seen_ids.remove_at(0)
+				_seen_kinds.remove_at(0)
+	for kind in _seen_kinds:
+		var d := GameData.unit(kind)
+		if d.get("movement", "") == "air":
 			enemy_air += 1
-		var a: String = e.def.get("armor", "")
+		var a: String = d.get("armor", "")
 		enemy_armor[a] = enemy_armor.get(a, 0) + 1
 		enemy_units += 1
 	var mine := army()
@@ -371,10 +378,6 @@ func _manage_production() -> void:
 		if best == "" or player.money - reserve < int(GameData.unit(best).get("cost", 0)):
 			return
 		_train(best_b, best)
-
-
-func _still_enemy(u) -> bool:
-	return is_instance_valid(u) and u.is_alive() and u.player != null and u.player.is_enemy_of(player)
 
 
 ## How hard a unit's main weapon hits the enemy army on average (1 = full damage against everything).
