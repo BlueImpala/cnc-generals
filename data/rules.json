@@ -41,7 +41,7 @@
 	"damage_chart": {
 		"bullet":    { "infantry": 100, "light": 50,  "heavy": 15,  "building": 20,  "air": 40 },
 		"explosive": { "infantry": 45,  "light": 100, "heavy": 100, "building": 100, "air": 80 },
-		"fire":      { "infantry": 160, "light": 60,  "heavy": 20,  "building": 80,  "air": 0 },
+		"fire":      { "infantry": 130, "light": 60,  "heavy": 20,  "building": 80,  "air": 0 },
 		"anti_air":  { "infantry": 50,  "light": 40,  "heavy": 15,  "building": 10,  "air": 150 }
 	}
 }
