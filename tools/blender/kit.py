@@ -34,7 +34,8 @@ MOVER_NAME = re.compile(r"^(%s)[0-9LR\-]*$" % "|".join(MOVERS))
 HALF_PI = math.pi / 2
 
 # set by the model scripts' build(): {"faction": ..., "kind": "unit" | "building"}; finalize() then adds the
-# faction's shape detail (dress.py) and the bake (bake.py) picks the texture size
+# faction's shape detail (dress.py) and the bake (bake.py) picks the texture size. Detailed hand-built models
+# add "dress": False (they carry their own detail) and "tex": <bake texture size>.
 CONTEXT = None
 
 
@@ -190,7 +191,7 @@ def finalize(keep=()):
     Moving parts (MOVERS names without a parent) are always kept. Empties (Muzzle, Exit, Dock...) stay as they are."""
     bpy.context.view_layer.update()
     detail = []
-    if CONTEXT:
+    if CONTEXT and CONTEXT.get("dress", True):
         import dress
         if CONTEXT["kind"] == "building":
             detail = dress.dress_building(CONTEXT["faction"], small=_span() < 5.0)

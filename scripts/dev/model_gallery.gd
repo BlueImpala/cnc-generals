@@ -4,6 +4,9 @@ extends Node3D
 ## Sections: units (default), buildings, props, or a faction filter like units:alliance
 ## poses: every soldier in every animation clip (Module 17), frozen at a telling moment
 ## only=al_hunter_tank,al_hq   show only these entries (closer camera); zoom=0.7 moves the camera closer
+## files=res://models/alliance/hunter_tank.glb,...   show these model files (e.g. prototypes not in the data)
+## look       the game's lighting look (sky, sun, tonemapping, ambient occlusion) and a sandy ground
+## yaw=-30    model turn in degrees; pitch=0.55 camera height factor
 
 const POSES := [["idle", 0.5], ["walk", 0.0], ["walk", 0.25], ["run", 0.0], ["run", 0.166], ["aim", 0.0],
 	["fire", 0.07], ["throw", 0.3], ["die_1", 2.0], ["die_2", 2.0], ["die_3", 2.0]]
@@ -13,6 +16,10 @@ var section := "units"
 var faction_filter := ""
 var only: PackedStringArray = []
 var zoom := 1.0
+var files: PackedStringArray = []
+var game_look := false
+var yaw := -30.0
+var pitch := 0.55
 
 
 func _ready() -> void:
@@ -22,6 +29,18 @@ func _ready() -> void:
 			continue
 		if a.begins_with("zoom="):
 			zoom = a.trim_prefix("zoom=").to_float()
+			continue
+		if a.begins_with("files="):
+			files = a.trim_prefix("files=").split(",")
+			continue
+		if a.begins_with("yaw="):
+			yaw = a.trim_prefix("yaw=").to_float()
+			continue
+		if a.begins_with("pitch="):
+			pitch = a.trim_prefix("pitch=").to_float()
+			continue
+		if a == "look":
+			game_look = true
 			continue
 		var parts := a.split(":")
 		section = parts[0]
@@ -38,6 +57,9 @@ func _ready() -> void:
 					continue
 				rows.append(POSES.map(func(p): return {"name": "%s %s" % [e["name"], p[0]], "model": e["model"],
 					"color": GameData.color_of(fid), "clip": p[0], "t": p[1], "w": 2.2}))
+	elif not files.is_empty():
+		rows.append(Array(files).map(func(f): return {"name": f.get_file().get_basename().capitalize(), "model": f,
+			"color": GameData.color_of(f.get_base_dir().get_file()) if f.get_base_dir().get_file() in GameData.faction_ids() else Color.WHITE}))
 	elif section == "props":
 		rows.append(PROPS.map(func(p): return {"name": p.capitalize(), "model": "res://models/props/%s.glb" % p, "color": Color.WHITE}))
 	else:
@@ -83,6 +105,26 @@ func _build_world() -> void:
 	plane.material = mat
 	ground.mesh = plane
 	add_child(ground)
+	if game_look:
+		Graphics.setup_look(env, sun)
+		env.ssao_enabled = true
+		env.glow_enabled = true
+		env.fog_enabled = false
+		sun.directional_shadow_max_distance = 120.0
+		# sand: a soft noise pattern over the desert ground colour
+		var noise := FastNoiseLite.new()
+		noise.frequency = 0.02
+		var tex := NoiseTexture2D.new()
+		tex.noise = noise
+		tex.seamless = true
+		tex.color_ramp = Gradient.new()
+		tex.color_ramp.set_color(0, Color(0.42, 0.33, 0.22))
+		tex.color_ramp.set_color(1, Color(0.62, 0.5, 0.36))
+		mat.albedo_color = Color(1, 1, 1)
+		mat.albedo_texture = tex
+		mat.roughness = 0.95
+		mat.uv1_scale = Vector3(30, 30, 1)
+		mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 
 
 func _layout(rows: Array) -> void:
@@ -100,7 +142,7 @@ func _layout(rows: Array) -> void:
 				continue
 			ModelUtils.apply_team_color(model, entry["color"])
 			add_child(model)
-			model.rotation.y = deg_to_rad(-30)
+			model.rotation.y = deg_to_rad(yaw)
 			var b := ModelUtils.bounds(model)
 			var w := maxf(b.size.x, b.size.z) * 1.05
 			if entry.has("clip"):
@@ -135,6 +177,6 @@ func _layout(rows: Array) -> void:
 	if section == "poses":
 		dist = maxf(width * 0.62, depth_total * 1.2)
 	dist *= zoom
-	cam.position = center + Vector3(0, dist * 0.55, dist * 0.85)
+	cam.position = center + Vector3(0, dist * pitch, dist * 0.85)
 	cam.look_at(center + Vector3(0, 1.0, 0))
 	cam.current = true

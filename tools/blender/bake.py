@@ -290,6 +290,8 @@ def bake(name, faction, out_dir):
     import kit
     building = bool(kit.CONTEXT and kit.CONTEXT["kind"] == "building") or faction == "props" and span > 6
     size = 64 if rigged else (256 if building and span > 5.0 else 128)
+    if kit.CONTEXT and kit.CONTEXT.get("tex"):
+        size = int(kit.CONTEXT["tex"])
     reach = float(np.clip(span * 0.18, 0.25, 2.5))
     style = STYLE.get(faction, STYLE["common"])
 
