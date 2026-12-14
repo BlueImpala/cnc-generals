@@ -6,6 +6,8 @@ extends CanvasLayer
 var session: GameSession
 var pause_panel: PanelContainer
 var end_panel: PanelContainer
+var next_mission := ""           # Module 30: the campaign mission after a won one
+var _next_button: Button
 var end_title: Label
 var end_stats: GridContainer
 var sfx: Sfx
@@ -71,6 +73,9 @@ func _ready() -> void:
 	end_stats.columns = 3
 	end_stats.add_theme_constant_override("h_separation", 28)
 	ebox.add_child(end_stats)
+	_next_button = _button(ebox, "Next mission", func(): Game.start_mission(next_mission))
+	_next_button.name = "Next mission"
+	_next_button.visible = false
 	_play_again = _button(ebox, "Play again", func(): Game.restart())
 	_offline_only.append(_play_again)
 	_replay_button = _button(ebox, "Watch replay", func(): Game.watch_replay(replay_path))
@@ -211,7 +216,22 @@ func _unhandled_input(event: InputEvent) -> void:
 func _on_game_over(winner: int) -> void:
 	var me := session.local_player
 	var won := me != null and winner == me.team
+	if won and session.mission and not replay_mode and not online:
+		_record_campaign_win()
 	show_end(won)
+
+
+## A won mission (Module 30): note it in the campaign progress and offer the next one.
+func _record_campaign_win() -> void:
+	var m: Mission = session.mission
+	var bonus := 0
+	for o in m.objectives.values():
+		if not o["primary"] and o["state"] == "done":
+			bonus += 1
+	if Campaign.find(m.id).is_empty():
+		return
+	next_mission = Campaign.mark_won(m.id, session.sim_time, bonus)
+	_next_button.visible = next_mission != ""
 
 
 ## The end screen: Victory or Defeat and a table of stats for every player.

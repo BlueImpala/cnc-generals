@@ -1,0 +1,420 @@
+{
+	"_about": "Made by tools/campaign/make_missions.py (Module 30).",
+	"name": "Hold the Depot",
+	"briefing": "Our fuel depot on the desert road keeps the whole landing going. The Federation knows it. Hold it for four and a half minutes until the convoy is through.",
+	"map": "desert_crossing",
+	"players": [
+		{
+			"name": "Alliance",
+			"faction": "alliance",
+			"team": 0,
+			"kind": "human",
+			"start": 0,
+			"money": 0,
+			"color": "Blue"
+		},
+		{
+			"name": "Federation",
+			"faction": "federation",
+			"team": 1,
+			"kind": "scripted",
+			"start": 1,
+			"money": 0,
+			"color": "Red"
+		}
+	],
+	"areas": {
+		"depot": {
+			"center": [
+				-16,
+				32
+			],
+			"radius": 18
+		},
+		"rear": {
+			"center": [
+				-58,
+				58
+			],
+			"radius": 8
+		},
+		"east": {
+			"center": [
+				68,
+				-38
+			],
+			"radius": 8
+		},
+		"west": {
+			"center": [
+				36,
+				-72
+			],
+			"radius": 8
+		}
+	},
+	"start": {
+		"units": [
+			{
+				"player": 0,
+				"id": "al_marine",
+				"at": [
+					-10,
+					18
+				],
+				"count": 6,
+				"tag": "garrison"
+			},
+			{
+				"player": 0,
+				"id": "al_missile_trooper",
+				"at": [
+					-28,
+					10
+				],
+				"count": 4,
+				"tag": "garrison"
+			},
+			{
+				"player": 0,
+				"id": "al_hunter_tank",
+				"at": [
+					-34,
+					40
+				],
+				"count": 3,
+				"tag": "garrison"
+			}
+		],
+		"buildings": [
+			{
+				"player": 0,
+				"id": "al_refinery",
+				"at": [
+					-16,
+					32
+				],
+				"yaw": 45,
+				"tag": "depot"
+			},
+			{
+				"player": 0,
+				"id": "al_missile_turret",
+				"at": [
+					-2,
+					18
+				],
+				"yaw": 45,
+				"tag": "guns"
+			},
+			{
+				"player": 0,
+				"id": "al_missile_turret",
+				"at": [
+					-22,
+					0
+				],
+				"yaw": 45,
+				"tag": "guns"
+			},
+			{
+				"player": 0,
+				"id": "al_power_plant",
+				"at": [
+					-44,
+					46
+				],
+				"yaw": 45
+			}
+		]
+	},
+	"objectives": [
+		{
+			"id": "depot",
+			"text": "Keep the fuel depot standing for 4\u00bd minutes",
+			"auto": {
+				"hold": "depot"
+			}
+		},
+		{
+			"id": "guns",
+			"text": "Don't lose both defences",
+			"primary": false
+		}
+	],
+	"triggers": [
+		{
+			"id": "intro",
+			"when": {
+				"time": 1
+			},
+			"do": [
+				{
+					"say": {
+						"speaker": "Colonel Reyes",
+						"text": "Dig in. They'll come from both sides of the road.",
+						"seconds": 6
+					}
+				},
+				{
+					"objective": {
+						"id": "depot",
+						"state": "active"
+					}
+				},
+				{
+					"objective": {
+						"id": "guns",
+						"state": "active"
+					}
+				}
+			]
+		},
+		{
+			"id": "wave0",
+			"when": {
+				"time": 30
+			},
+			"do": [
+				{
+					"spawn": {
+						"player": 1,
+						"units": [
+							"fd_conscript",
+							"fd_conscript",
+							"fd_conscript",
+							"fd_conscript",
+							"fd_flame_trooper",
+							"fd_flame_trooper"
+						],
+						"at": "east",
+						"tag": "wave0"
+					}
+				},
+				{
+					"order": {
+						"player": 1,
+						"tag": "wave0",
+						"type": "attack_move",
+						"to": "depot"
+					}
+				},
+				{
+					"say": {
+						"speaker": "Scout",
+						"text": "Enemy wave inbound!",
+						"seconds": 6
+					}
+				}
+			]
+		},
+		{
+			"id": "wave1",
+			"when": {
+				"time": 85
+			},
+			"do": [
+				{
+					"spawn": {
+						"player": 1,
+						"units": [
+							"fd_conscript",
+							"fd_conscript",
+							"fd_conscript",
+							"fd_conscript",
+							"fd_heavy_tank"
+						],
+						"at": "west",
+						"tag": "wave1"
+					}
+				},
+				{
+					"order": {
+						"player": 1,
+						"tag": "wave1",
+						"type": "attack_move",
+						"to": "depot"
+					}
+				}
+			]
+		},
+		{
+			"id": "wave2",
+			"when": {
+				"time": 140
+			},
+			"do": [
+				{
+					"spawn": {
+						"player": 1,
+						"units": [
+							"fd_heavy_tank",
+							"fd_heavy_tank",
+							"fd_flame_trooper",
+							"fd_flame_trooper",
+							"fd_conscript",
+							"fd_conscript"
+						],
+						"at": "east",
+						"tag": "wave2"
+					}
+				},
+				{
+					"order": {
+						"player": 1,
+						"tag": "wave2",
+						"type": "attack_move",
+						"to": "depot"
+					}
+				},
+				{
+					"say": {
+						"speaker": "Scout",
+						"text": "Enemy wave inbound!",
+						"seconds": 6
+					}
+				}
+			]
+		},
+		{
+			"id": "wave3",
+			"when": {
+				"time": 195
+			},
+			"do": [
+				{
+					"spawn": {
+						"player": 1,
+						"units": [
+							"fd_siege_tank",
+							"fd_heavy_tank",
+							"fd_heavy_tank",
+							"fd_conscript",
+							"fd_conscript",
+							"fd_conscript",
+							"fd_conscript"
+						],
+						"at": "west",
+						"tag": "wave3"
+					}
+				},
+				{
+					"order": {
+						"player": 1,
+						"tag": "wave3",
+						"type": "attack_move",
+						"to": "depot"
+					}
+				}
+			]
+		},
+		{
+			"id": "help",
+			"when": {
+				"time": 120
+			},
+			"do": [
+				{
+					"spawn": {
+						"player": 0,
+						"units": [
+							"al_hunter_tank",
+							"al_hunter_tank",
+							"al_missile_trooper",
+							"al_missile_trooper"
+						],
+						"at": "rear",
+						"tag": "help"
+					}
+				},
+				{
+					"say": {
+						"speaker": "Colonel Reyes",
+						"text": "Two more tanks coming up behind you.",
+						"seconds": 6
+					}
+				}
+			]
+		},
+		{
+			"id": "guns_lost",
+			"when": {
+				"lost": [
+					"guns",
+					2
+				]
+			},
+			"do": [
+				{
+					"objective": {
+						"id": "guns",
+						"state": "failed"
+					}
+				}
+			]
+		},
+		{
+			"id": "won",
+			"when": {
+				"all": [
+					{
+						"time": 270
+					},
+					{
+						"not": {
+							"destroyed": "depot"
+						}
+					}
+				]
+			},
+			"do": [
+				{
+					"objective": {
+						"id": "depot",
+						"state": "done"
+					}
+				},
+				{
+					"objective": {
+						"id": "guns",
+						"state": "done"
+					}
+				},
+				{
+					"say": {
+						"speaker": "Colonel Reyes",
+						"text": "The convoy is through. Good work.",
+						"seconds": 6
+					}
+				},
+				{
+					"victory": {}
+				}
+			]
+		},
+		{
+			"id": "lost",
+			"when": {
+				"destroyed": "depot"
+			},
+			"do": [
+				{
+					"objective": {
+						"id": "depot",
+						"state": "failed"
+					}
+				},
+				{
+					"say": {
+						"speaker": "Colonel Reyes",
+						"text": "The depot is gone. Fall back.",
+						"seconds": 6
+					}
+				},
+				{
+					"defeat": {}
+				}
+			]
+		}
+	]
+}

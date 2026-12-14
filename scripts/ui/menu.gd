@@ -20,6 +20,7 @@ var multiplayer_page: MultiplayerMenu
 var settings_page: SettingsPanel
 var load_page: FileList
 var replays_page: FileList
+var campaign_page: CampaignPage
 var _pages: VBoxContainer
 var sfx: Sfx
 
@@ -44,7 +45,7 @@ func _ready() -> void:
 	sfx.play_music()
 	for a in args:
 		if a.begins_with("page="):         # screenshots: open Settings, Load game or Replays
-			var page: Control = {"settings": settings_page, "load": load_page, "replays": replays_page}.get(a.get_slice("=", 1))
+			var page: Control = {"settings": settings_page, "load": load_page, "replays": replays_page, "campaign": campaign_page}.get(a.get_slice("=", 1))
 			if page:
 				_show(page)
 			if a.begins_with("page=settings_"):
@@ -80,7 +81,7 @@ func _build() -> void:
 	title.add_theme_constant_override("outline_size", 10)
 	col.add_child(title)
 	var sub := Label.new()
-	sub.text = "Alliance vs Federation"
+	sub.text = "Alliance · Federation · Rebels"
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sub.add_theme_font_size_override("font_size", 20)
 	col.add_child(sub)
@@ -94,6 +95,7 @@ func _build() -> void:
 	main_page.add_theme_constant_override("separation", 10)
 	pages.add_child(main_page)
 	_pages = pages
+	_button(main_page, "Campaign", func(): _show(campaign_page))
 	_button(main_page, "Skirmish", show_setup)
 	_button(main_page, "Multiplayer", show_multiplayer)
 	_button(main_page, "Load game", func(): _show(load_page))
@@ -108,7 +110,9 @@ func _build() -> void:
 	replays_page = FileList.new().setup("replay")
 	replays_page.closed.connect(show_main)
 	replays_page.opened.connect(func(path: String): Game.watch_replay(path))
-	for page in [settings_page, load_page, replays_page]:
+	campaign_page = CampaignPage.new()
+	campaign_page.closed.connect(show_main)
+	for page in [settings_page, load_page, replays_page, campaign_page]:
 		page.visible = false
 		pages.add_child(page)
 	# skirmish setup
@@ -256,7 +260,7 @@ func show_main() -> void:
 func _show(page: Control) -> void:
 	for c in _pages.get_children():
 		c.visible = c == page
-	if page is FileList:
+	if page is FileList or page is CampaignPage:
 		page.refresh()
 
 

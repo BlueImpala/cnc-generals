@@ -20,6 +20,7 @@ extends RefCounted
 ##   {"units": {player, at_most}}        the player has at most that many units left
 ##   {"buildings": {player, at_most}}
 ##   {"objective": [id, state]}          an objective is in that state ("active", "done", "failed")
+##   {"built": {player, id, count=1}}   the player has that many finished buildings of that kind
 ##   {"all": [...]}, {"any": [...]}, {"not": {...}}
 ## Actions:
 ##   {"say": {speaker, text, seconds=6}}                   a line of dialogue (subtitles)
@@ -29,6 +30,8 @@ extends RefCounted
 ##   {"money": {player, amount}}
 ##   {"ai": {player, difficulty}}                          hand a scripted player to the computer
 ##   {"victory": {}}, {"defeat": {}}                       end the mission for the human players' team
+## Players (Module 30): "base": true starts them with their faction's HQ and Builder at their start position
+## (tagged "base_<slot>"); "tech": [ids] limits what they may build and train to that list.
 
 signal objective_changed(id: String, state: String)
 signal said(speaker: String, text: String, seconds: float)
@@ -48,6 +51,7 @@ var tags := {}
 var lines: Array = []               # [speaker, text] said so far, for the interface and tests
 var brain := true                   # false on network clients and in replays: only commands drive it
 var _next_check := 0.0
+var started := false                # true once the starting forces are placed (or a saved game loaded)
 
 
 static func path_of(mission_id: String) -> String:
@@ -111,6 +115,9 @@ static func check(d: Dictionary) -> Array[String]:
 					"after":
 						if not v[k][0] in trigger_ids:
 							out.append("unknown trigger '%s'" % v[k][0])
+					"built":
+						if v[k] is Dictionary and GameData.building(v[k].get("id", "")).is_empty():
+							out.append("unknown building '%s'" % v[k].get("id", ""))
 					"player":
 						if int(v[k]) < 0 or int(v[k]) >= d["players"].size():
 							out.append("unknown player %s" % v[k])
@@ -122,6 +129,10 @@ static func check(d: Dictionary) -> Array[String]:
 				rec.call(x, rec)
 	walk.call(d["triggers"], walk)
 	walk.call(d.get("start", {}), walk)
+	for pd in d["players"]:
+		for t in pd.get("tech", []):
+			if GameData.building(t).is_empty() and GameData.unit(t).is_empty():
+				out.append("unknown tech '%s'" % t)
 	for s in d.get("start", {}).get("buildings", []):
 		if GameData.building(s["id"]).is_empty():
 			out.append("unknown building '%s'" % s["id"])
@@ -138,7 +149,23 @@ func _init(p_session: GameSession, p_data: Dictionary) -> void:
 
 ## Place the starting forces and money (scenario setup, before the game is recorded).
 func place_start() -> void:
+	started = true
 	var start: Dictionary = data.get("start", {})
+	var starts: Array[Vector3] = session.map.get_start_positions() if session.map else [] as Array[Vector3]
+	for i in data["players"].size():
+		var pd: Dictionary = data["players"][i]
+		if not pd.get("base", false) or starts.is_empty():
+			continue
+		var p := session.players[i]
+		var at := starts[int(pd.get("start", i)) % starts.size()]
+		var toward := (-at).normalized()
+		var yaw := atan2(toward.x, toward.z)
+		for bid in GameData.faction(p.faction_id).get("start_buildings", []):
+			_tag(session.spawn_building(bid, p, at, yaw), "base_%d" % i)
+		var j := 0
+		for uid in GameData.faction(p.faction_id).get("start_units", []):
+			session.spawn_unit(uid, p, session.map.closest_walkable(at + toward * (10.0 + j * 4.0)), yaw)
+			j += 1
 	for s in start.get("buildings", []):
 		var p := session.players[int(s["player"])]
 		var b := session.spawn_building(s["id"], p, _point(s["at"]), deg_to_rad(float(s.get("yaw", 0.0))))
@@ -158,11 +185,19 @@ func place_start() -> void:
 			session.players[i].money = int(pd["money"])
 
 
+## Whether a player may build or train this (a mission's "tech" list; Module 30).
+func allows(p: Player, thing_id: String) -> bool:
+	if p == null or p.id < 0 or p.id >= data["players"].size():
+		return true
+	var tech: Array = data["players"][p.id].get("tech", [])
+	return tech.is_empty() or thing_id in tech
+
+
 # ------------------------------------------------------------------ the brain
 
 ## Called every simulation step (by GameSession) where the mission is decided.
 func tick() -> void:
-	if not brain or session.is_over or session.sim_time < _next_check:
+	if not brain or not started or session.is_over or session.sim_time < _next_check:
 		return
 	_next_check = session.sim_time + CHECK_EVERY
 	for t in data["triggers"]:
@@ -210,6 +245,13 @@ func test(c: Dictionary) -> bool:
 				ok = session.buildings_of(session.players[int(v["player"])]).size() <= int(v["at_most"])
 			"objective":
 				ok = objectives.has(v[0]) and objectives[v[0]]["state"] == v[1]
+			"built":
+				var p := session.players[int(v["player"])]
+				var n := 0
+				for b in session.buildings_of(p, "", true):
+					if b.def_id == v["id"]:
+						n += 1
+				ok = n >= int(v.get("count", 1))
 			"all":
 				ok = v.all(func(x): return test(x))
 			"any":
@@ -356,3 +398,4 @@ func load_state(d: Dictionary) -> void:
 	tags = d["tags"].duplicate(true)
 	lines = d["lines"].duplicate(true)
 	_next_check = float(d["next_check"])
+	started = true

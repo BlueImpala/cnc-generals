@@ -776,6 +776,8 @@ func build_problem(p: Player, building_id: String) -> String:
 	var d := GameData.building(building_id)
 	if d.is_empty() or d.get("faction", "") != p.faction_id:
 		return "Not available"
+	if mission and not mission.allows(p, building_id):
+		return "Not available in this mission"
 	if d.get("unique", false) and buildings_of(p).any(func(b): return b.def_id == building_id):
 		return "Only one allowed"
 	var missing := missing_requirements(p, d)
@@ -1814,6 +1816,8 @@ func production_problem(b: Building, unit_id: String) -> String:
 	var d := GameData.unit(unit_id)
 	if d.is_empty() or not b.can_produce(unit_id):
 		return "Not built here"
+	if mission and not mission.allows(b.player, unit_id):
+		return "Not available in this mission"
 	var missing := missing_requirements(b.player, d)
 	if not missing.is_empty():
 		return "Needs " + names_of(missing)

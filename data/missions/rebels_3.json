@@ -1,0 +1,372 @@
+{
+	"_about": "Made by tools/campaign/make_missions.py (Module 30).",
+	"name": "A Base in the Sand",
+	"briefing": "We need a real base. Build a barracks with what we have and destroy the Alliance camp to the east.",
+	"map": "desert_crossing",
+	"players": [
+		{
+			"name": "Rebels",
+			"faction": "rebels",
+			"team": 0,
+			"kind": "human",
+			"start": 0,
+			"money": 6000,
+			"color": "Yellow",
+			"base": true,
+			"tech": [
+				"rb_hq",
+				"rb_barracks",
+				"rb_refinery",
+				"rb_rocket_nest",
+				"rb_builder",
+				"rb_oil_truck",
+				"rb_militia",
+				"rb_rpg_team"
+			]
+		},
+		{
+			"name": "Alliance",
+			"faction": "alliance",
+			"team": 1,
+			"kind": "scripted",
+			"start": 1,
+			"money": 0,
+			"color": "Blue"
+		}
+	],
+	"areas": {
+		"camp": {
+			"center": [
+				46,
+				-46
+			],
+			"radius": 24
+		},
+		"base": {
+			"center": [
+				-64,
+				64
+			],
+			"radius": 30
+		},
+		"raid": {
+			"center": [
+				60,
+				-32
+			],
+			"radius": 8
+		}
+	},
+	"start": {
+		"units": [
+			{
+				"player": 0,
+				"id": "rb_militia",
+				"at": [
+					-48,
+					48
+				],
+				"count": 6
+			},
+			{
+				"player": 0,
+				"id": "rb_rpg_team",
+				"at": [
+					-48,
+					48
+				],
+				"count": 4
+			},
+			{
+				"player": 1,
+				"id": "al_marine",
+				"at": [
+					42,
+					-44
+				],
+				"count": 6,
+				"tag": "camp_guard"
+			},
+			{
+				"player": 1,
+				"id": "al_missile_trooper",
+				"at": [
+					50,
+					-40
+				],
+				"count": 3,
+				"tag": "camp_guard"
+			}
+		],
+		"buildings": [
+			{
+				"player": 1,
+				"id": "al_barracks",
+				"at": [
+					56,
+					-56
+				],
+				"yaw": 225,
+				"tag": "camp"
+			},
+			{
+				"player": 1,
+				"id": "al_missile_turret",
+				"at": [
+					36,
+					-46
+				],
+				"yaw": 225,
+				"tag": "camp"
+			},
+			{
+				"player": 1,
+				"id": "al_missile_turret",
+				"at": [
+					48,
+					-42
+				],
+				"yaw": 225,
+				"tag": "camp"
+			}
+		]
+	},
+	"objectives": [
+		{
+			"id": "barracks",
+			"text": "Build a barracks"
+		},
+		{
+			"id": "camp",
+			"text": "Destroy the Alliance camp",
+			"auto": {
+				"attack": "camp"
+			}
+		},
+		{
+			"id": "hq",
+			"text": "Don't lose the HQ",
+			"primary": false
+		}
+	],
+	"triggers": [
+		{
+			"id": "intro",
+			"when": {
+				"time": 1
+			},
+			"do": [
+				{
+					"say": {
+						"speaker": "Zara",
+						"text": "Build, then fight.",
+						"seconds": 8
+					}
+				},
+				{
+					"objective": {
+						"id": "barracks",
+						"state": "active"
+					}
+				},
+				{
+					"objective": {
+						"id": "hq",
+						"state": "active"
+					}
+				}
+			]
+		},
+		{
+			"id": "has_barracks",
+			"when": {
+				"built": {
+					"player": 0,
+					"id": "rb_barracks"
+				}
+			},
+			"do": [
+				{
+					"objective": {
+						"id": "barracks",
+						"state": "done"
+					}
+				},
+				{
+					"say": {
+						"speaker": "Zara",
+						"text": "The barracks is up. Go!",
+						"seconds": 6
+					}
+				},
+				{
+					"objective": {
+						"id": "camp",
+						"state": "active"
+					}
+				}
+			]
+		},
+		{
+			"id": "raid1",
+			"when": {
+				"time": 150
+			},
+			"do": [
+				{
+					"spawn": {
+						"player": 1,
+						"units": [
+							"al_marine",
+							"al_marine",
+							"al_marine",
+							"al_marine"
+						],
+						"at": "raid",
+						"tag": "raid1"
+					}
+				},
+				{
+					"order": {
+						"player": 1,
+						"tag": "raid1",
+						"type": "attack_move",
+						"to": "base"
+					}
+				},
+				{
+					"say": {
+						"speaker": "Lookout",
+						"text": "Alliance raid on the base!",
+						"seconds": 6
+					}
+				}
+			]
+		},
+		{
+			"id": "raid2",
+			"when": {
+				"time": 300
+			},
+			"do": [
+				{
+					"spawn": {
+						"player": 1,
+						"units": [
+							"al_marine",
+							"al_marine",
+							"al_marine",
+							"al_marine",
+							"al_missile_trooper",
+							"al_missile_trooper"
+						],
+						"at": "raid",
+						"tag": "raid2"
+					}
+				},
+				{
+					"order": {
+						"player": 1,
+						"tag": "raid2",
+						"type": "attack_move",
+						"to": "base"
+					}
+				},
+				{
+					"say": {
+						"speaker": "Lookout",
+						"text": "Alliance raid on the base!",
+						"seconds": 6
+					}
+				}
+			]
+		},
+		{
+			"id": "hq_lost",
+			"when": {
+				"all": [
+					{
+						"fired": "intro"
+					},
+					{
+						"not": {
+							"built": {
+								"player": 0,
+								"id": "rb_hq"
+							}
+						}
+					}
+				]
+			},
+			"do": [
+				{
+					"objective": {
+						"id": "hq",
+						"state": "failed"
+					}
+				}
+			]
+		},
+		{
+			"id": "won",
+			"when": {
+				"destroyed": "camp"
+			},
+			"do": [
+				{
+					"objective": {
+						"id": "camp",
+						"state": "done"
+					}
+				},
+				{
+					"objective": {
+						"id": "hq",
+						"state": "done"
+					}
+				},
+				{
+					"say": {
+						"speaker": "Zara",
+						"text": "The camp is ours.",
+						"seconds": 6
+					}
+				},
+				{
+					"victory": {}
+				}
+			]
+		},
+		{
+			"id": "lost",
+			"when": {
+				"all": [
+					{
+						"units": {
+							"player": 0,
+							"at_most": 0
+						}
+					},
+					{
+						"buildings": {
+							"player": 0,
+							"at_most": 0
+						}
+					}
+				]
+			},
+			"do": [
+				{
+					"say": {
+						"speaker": "Zara",
+						"text": "The base is lost.",
+						"seconds": 6
+					}
+				},
+				{
+					"defeat": {}
+				}
+			]
+		}
+	]
+}

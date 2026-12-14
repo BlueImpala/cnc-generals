@@ -1,0 +1,364 @@
+{
+	"_about": "Made by tools/campaign/make_missions.py (Module 30).",
+	"name": "Foothold",
+	"briefing": "Time to build a proper base. Only the basics have made it ashore: put up a barracks, train infantry and clear the Federation camp at the far end of the pass.",
+	"map": "canyon_pass",
+	"players": [
+		{
+			"name": "Alliance",
+			"faction": "alliance",
+			"team": 0,
+			"kind": "human",
+			"start": 0,
+			"money": 6000,
+			"color": "Blue",
+			"base": true,
+			"tech": [
+				"al_hq",
+				"al_power_plant",
+				"al_barracks",
+				"al_refinery",
+				"al_missile_turret",
+				"al_builder",
+				"al_oil_truck",
+				"al_marine",
+				"al_missile_trooper"
+			]
+		},
+		{
+			"name": "Federation",
+			"faction": "federation",
+			"team": 1,
+			"kind": "scripted",
+			"start": 1,
+			"money": 0,
+			"color": "Red"
+		}
+	],
+	"areas": {
+		"camp": {
+			"center": [
+				36,
+				-36
+			],
+			"radius": 24
+		},
+		"base": {
+			"center": [
+				-52,
+				52
+			],
+			"radius": 30
+		},
+		"raid": {
+			"center": [
+				36,
+				-16
+			],
+			"radius": 8
+		}
+	},
+	"start": {
+		"units": [
+			{
+				"player": 0,
+				"id": "al_marine",
+				"at": [
+					-40,
+					40
+				],
+				"count": 4
+			},
+			{
+				"player": 1,
+				"id": "fd_conscript",
+				"at": [
+					32,
+					-32
+				],
+				"count": 6,
+				"tag": "camp_guard"
+			},
+			{
+				"player": 1,
+				"id": "fd_flame_trooper",
+				"at": [
+					40,
+					-28
+				],
+				"count": 3,
+				"tag": "camp_guard"
+			}
+		],
+		"buildings": [
+			{
+				"player": 1,
+				"id": "fd_barracks",
+				"at": [
+					44,
+					-44
+				],
+				"yaw": 225,
+				"tag": "camp"
+			},
+			{
+				"player": 1,
+				"id": "fd_bunker",
+				"at": [
+					28,
+					-40
+				],
+				"yaw": 225,
+				"tag": "camp"
+			},
+			{
+				"player": 1,
+				"id": "fd_bunker",
+				"at": [
+					40,
+					-32
+				],
+				"yaw": 225,
+				"tag": "camp"
+			}
+		]
+	},
+	"objectives": [
+		{
+			"id": "barracks",
+			"text": "Build a barracks"
+		},
+		{
+			"id": "camp",
+			"text": "Destroy the Federation camp",
+			"auto": {
+				"attack": "camp"
+			}
+		},
+		{
+			"id": "hq",
+			"text": "Don't lose the HQ",
+			"primary": false
+		}
+	],
+	"triggers": [
+		{
+			"id": "intro",
+			"when": {
+				"time": 1
+			},
+			"do": [
+				{
+					"say": {
+						"speaker": "Colonel Reyes",
+						"text": "Builders first, Commander. Power, then a barracks.",
+						"seconds": 8
+					}
+				},
+				{
+					"objective": {
+						"id": "barracks",
+						"state": "active"
+					}
+				},
+				{
+					"objective": {
+						"id": "hq",
+						"state": "active"
+					}
+				}
+			]
+		},
+		{
+			"id": "has_barracks",
+			"when": {
+				"built": {
+					"player": 0,
+					"id": "al_barracks"
+				}
+			},
+			"do": [
+				{
+					"objective": {
+						"id": "barracks",
+						"state": "done"
+					}
+				},
+				{
+					"say": {
+						"speaker": "Colonel Reyes",
+						"text": "Barracks up. Now clear that camp.",
+						"seconds": 6
+					}
+				},
+				{
+					"objective": {
+						"id": "camp",
+						"state": "active"
+					}
+				}
+			]
+		},
+		{
+			"id": "raid1",
+			"when": {
+				"time": 150
+			},
+			"do": [
+				{
+					"spawn": {
+						"player": 1,
+						"units": [
+							"fd_conscript",
+							"fd_conscript",
+							"fd_conscript",
+							"fd_conscript"
+						],
+						"at": "raid",
+						"tag": "raid1"
+					}
+				},
+				{
+					"order": {
+						"player": 1,
+						"tag": "raid1",
+						"type": "attack_move",
+						"to": "base"
+					}
+				},
+				{
+					"say": {
+						"speaker": "Scout",
+						"text": "Raiders heading for the base!",
+						"seconds": 6
+					}
+				}
+			]
+		},
+		{
+			"id": "raid2",
+			"when": {
+				"time": 300
+			},
+			"do": [
+				{
+					"spawn": {
+						"player": 1,
+						"units": [
+							"fd_conscript",
+							"fd_conscript",
+							"fd_conscript",
+							"fd_conscript",
+							"fd_flame_trooper",
+							"fd_flame_trooper"
+						],
+						"at": "raid",
+						"tag": "raid2"
+					}
+				},
+				{
+					"order": {
+						"player": 1,
+						"tag": "raid2",
+						"type": "attack_move",
+						"to": "base"
+					}
+				},
+				{
+					"say": {
+						"speaker": "Scout",
+						"text": "Raiders heading for the base!",
+						"seconds": 6
+					}
+				}
+			]
+		},
+		{
+			"id": "hq_lost",
+			"when": {
+				"all": [
+					{
+						"fired": "intro"
+					},
+					{
+						"not": {
+							"built": {
+								"player": 0,
+								"id": "al_hq"
+							}
+						}
+					}
+				]
+			},
+			"do": [
+				{
+					"objective": {
+						"id": "hq",
+						"state": "failed"
+					}
+				}
+			]
+		},
+		{
+			"id": "won",
+			"when": {
+				"destroyed": "camp"
+			},
+			"do": [
+				{
+					"objective": {
+						"id": "camp",
+						"state": "done"
+					}
+				},
+				{
+					"objective": {
+						"id": "hq",
+						"state": "done"
+					}
+				},
+				{
+					"say": {
+						"speaker": "Colonel Reyes",
+						"text": "The camp is cleared. We have our foothold.",
+						"seconds": 6
+					}
+				},
+				{
+					"victory": {}
+				}
+			]
+		},
+		{
+			"id": "lost",
+			"when": {
+				"all": [
+					{
+						"units": {
+							"player": 0,
+							"at_most": 0
+						}
+					},
+					{
+						"buildings": {
+							"player": 0,
+							"at_most": 0
+						}
+					}
+				]
+			},
+			"do": [
+				{
+					"say": {
+						"speaker": "Colonel Reyes",
+						"text": "The base is lost.",
+						"seconds": 6
+					}
+				},
+				{
+					"defeat": {}
+				}
+			]
+		}
+	]
+}

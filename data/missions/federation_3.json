@@ -1,0 +1,364 @@
+{
+	"_about": "Made by tools/campaign/make_missions.py (Module 30).",
+	"name": "Iron Roots",
+	"briefing": "Build a base in the valley. Only the early buildings can be brought up the road. Build a barracks and destroy the Rebel camp.",
+	"map": "frozen_valley",
+	"players": [
+		{
+			"name": "Federation",
+			"faction": "federation",
+			"team": 0,
+			"kind": "human",
+			"start": 0,
+			"money": 6000,
+			"color": "Red",
+			"base": true,
+			"tech": [
+				"fd_hq",
+				"fd_power_plant",
+				"fd_barracks",
+				"fd_refinery",
+				"fd_bunker",
+				"fd_builder",
+				"fd_oil_truck",
+				"fd_conscript",
+				"fd_flame_trooper"
+			]
+		},
+		{
+			"name": "Rebels",
+			"faction": "rebels",
+			"team": 1,
+			"kind": "scripted",
+			"start": 1,
+			"money": 0,
+			"color": "Yellow"
+		}
+	],
+	"areas": {
+		"camp": {
+			"center": [
+				-92,
+				34
+			],
+			"radius": 24
+		},
+		"base": {
+			"center": [
+				-92,
+				-48
+			],
+			"radius": 30
+		},
+		"raid": {
+			"center": [
+				-112,
+				24
+			],
+			"radius": 8
+		}
+	},
+	"start": {
+		"units": [
+			{
+				"player": 0,
+				"id": "fd_conscript",
+				"at": [
+					-92,
+					-36
+				],
+				"count": 4
+			},
+			{
+				"player": 1,
+				"id": "rb_militia",
+				"at": [
+					-92,
+					28
+				],
+				"count": 6,
+				"tag": "camp_guard"
+			},
+			{
+				"player": 1,
+				"id": "rb_rpg_team",
+				"at": [
+					-100,
+					32
+				],
+				"count": 3,
+				"tag": "camp_guard"
+			}
+		],
+		"buildings": [
+			{
+				"player": 1,
+				"id": "rb_barracks",
+				"at": [
+					-92,
+					40
+				],
+				"yaw": 225,
+				"tag": "camp"
+			},
+			{
+				"player": 1,
+				"id": "rb_rocket_nest",
+				"at": [
+					-82,
+					32
+				],
+				"yaw": 225,
+				"tag": "camp"
+			},
+			{
+				"player": 1,
+				"id": "rb_rocket_nest",
+				"at": [
+					-102,
+					32
+				],
+				"yaw": 225,
+				"tag": "camp"
+			}
+		]
+	},
+	"objectives": [
+		{
+			"id": "barracks",
+			"text": "Build a barracks"
+		},
+		{
+			"id": "camp",
+			"text": "Destroy the Rebel camp",
+			"auto": {
+				"attack": "camp"
+			}
+		},
+		{
+			"id": "hq",
+			"text": "Don't lose the HQ",
+			"primary": false
+		}
+	],
+	"triggers": [
+		{
+			"id": "intro",
+			"when": {
+				"time": 1
+			},
+			"do": [
+				{
+					"say": {
+						"speaker": "General Orlov",
+						"text": "Power, then a barracks, Commander.",
+						"seconds": 8
+					}
+				},
+				{
+					"objective": {
+						"id": "barracks",
+						"state": "active"
+					}
+				},
+				{
+					"objective": {
+						"id": "hq",
+						"state": "active"
+					}
+				}
+			]
+		},
+		{
+			"id": "has_barracks",
+			"when": {
+				"built": {
+					"player": 0,
+					"id": "fd_barracks"
+				}
+			},
+			"do": [
+				{
+					"objective": {
+						"id": "barracks",
+						"state": "done"
+					}
+				},
+				{
+					"say": {
+						"speaker": "General Orlov",
+						"text": "The barracks is ready. Destroy the camp.",
+						"seconds": 6
+					}
+				},
+				{
+					"objective": {
+						"id": "camp",
+						"state": "active"
+					}
+				}
+			]
+		},
+		{
+			"id": "raid1",
+			"when": {
+				"time": 150
+			},
+			"do": [
+				{
+					"spawn": {
+						"player": 1,
+						"units": [
+							"rb_militia",
+							"rb_militia",
+							"rb_militia",
+							"rb_militia"
+						],
+						"at": "raid",
+						"tag": "raid1"
+					}
+				},
+				{
+					"order": {
+						"player": 1,
+						"tag": "raid1",
+						"type": "attack_move",
+						"to": "base"
+					}
+				},
+				{
+					"say": {
+						"speaker": "Lookout",
+						"text": "Rebel raiders near the base!",
+						"seconds": 6
+					}
+				}
+			]
+		},
+		{
+			"id": "raid2",
+			"when": {
+				"time": 300
+			},
+			"do": [
+				{
+					"spawn": {
+						"player": 1,
+						"units": [
+							"rb_militia",
+							"rb_militia",
+							"rb_militia",
+							"rb_militia",
+							"rb_rpg_team",
+							"rb_rpg_team"
+						],
+						"at": "raid",
+						"tag": "raid2"
+					}
+				},
+				{
+					"order": {
+						"player": 1,
+						"tag": "raid2",
+						"type": "attack_move",
+						"to": "base"
+					}
+				},
+				{
+					"say": {
+						"speaker": "Lookout",
+						"text": "Rebel raiders near the base!",
+						"seconds": 6
+					}
+				}
+			]
+		},
+		{
+			"id": "hq_lost",
+			"when": {
+				"all": [
+					{
+						"fired": "intro"
+					},
+					{
+						"not": {
+							"built": {
+								"player": 0,
+								"id": "fd_hq"
+							}
+						}
+					}
+				]
+			},
+			"do": [
+				{
+					"objective": {
+						"id": "hq",
+						"state": "failed"
+					}
+				}
+			]
+		},
+		{
+			"id": "won",
+			"when": {
+				"destroyed": "camp"
+			},
+			"do": [
+				{
+					"objective": {
+						"id": "camp",
+						"state": "done"
+					}
+				},
+				{
+					"objective": {
+						"id": "hq",
+						"state": "done"
+					}
+				},
+				{
+					"say": {
+						"speaker": "General Orlov",
+						"text": "The camp is gone.",
+						"seconds": 6
+					}
+				},
+				{
+					"victory": {}
+				}
+			]
+		},
+		{
+			"id": "lost",
+			"when": {
+				"all": [
+					{
+						"units": {
+							"player": 0,
+							"at_most": 0
+						}
+					},
+					{
+						"buildings": {
+							"player": 0,
+							"at_most": 0
+						}
+					}
+				]
+			},
+			"do": [
+				{
+					"say": {
+						"speaker": "General Orlov",
+						"text": "The base is lost.",
+						"seconds": 6
+					}
+				},
+				{
+					"defeat": {}
+				}
+			]
+		}
+	]
+}

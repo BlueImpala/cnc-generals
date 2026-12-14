@@ -1,0 +1,13 @@
+{
+	"faction": "federation",
+	"name": "The Red Line",
+	"description": "The Federation pushes into the frozen north to crush the Rebel cells, then turns on the Alliance.",
+	"missions": [
+		"federation_1",
+		"federation_2",
+		"federation_3",
+		"federation_4",
+		"federation_5",
+		"federation_6"
+	]
+}

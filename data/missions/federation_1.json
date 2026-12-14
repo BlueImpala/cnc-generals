@@ -1,0 +1,343 @@
+{
+	"_about": "Made by tools/campaign/make_missions.py (Module 30).",
+	"name": "Cold Start",
+	"briefing": "Rebel fighters hold the valley road. March to the ridge, wait for the tanks and burn out their barracks.",
+	"map": "frozen_valley",
+	"players": [
+		{
+			"name": "Federation",
+			"faction": "federation",
+			"team": 0,
+			"kind": "human",
+			"start": 0,
+			"money": 0,
+			"color": "Red"
+		},
+		{
+			"name": "Rebels",
+			"faction": "rebels",
+			"team": 1,
+			"kind": "scripted",
+			"start": 1,
+			"money": 0,
+			"color": "Yellow"
+		}
+	],
+	"areas": {
+		"landing": {
+			"center": [
+				-92,
+				-48
+			],
+			"radius": 12
+		},
+		"ridge": {
+			"center": [
+				-90,
+				-8
+			],
+			"radius": 14
+		},
+		"drop": {
+			"center": [
+				-92,
+				-40
+			],
+			"radius": 8
+		},
+		"outpost": {
+			"center": [
+				-92,
+				36
+			],
+			"radius": 22
+		},
+		"north": {
+			"center": [
+				-110,
+				44
+			],
+			"radius": 8
+		}
+	},
+	"start": {
+		"units": [
+			{
+				"player": 0,
+				"id": "fd_conscript",
+				"at": "landing",
+				"count": 5,
+				"tag": "party"
+			},
+			{
+				"player": 0,
+				"id": "fd_heavy_tank",
+				"at": [
+					-92,
+					-44
+				],
+				"count": 2,
+				"tag": "tanks"
+			},
+			{
+				"player": 1,
+				"id": "rb_militia",
+				"at": [
+					-92,
+					28
+				],
+				"count": 4,
+				"tag": "guards"
+			},
+			{
+				"player": 1,
+				"id": "rb_rpg_team",
+				"at": [
+					-92,
+					28
+				],
+				"count": 2,
+				"tag": "guards"
+			}
+		],
+		"buildings": [
+			{
+				"player": 1,
+				"id": "rb_barracks",
+				"at": [
+					-92,
+					40
+				],
+				"yaw": 45,
+				"tag": "target"
+			},
+			{
+				"player": 1,
+				"id": "rb_rocket_nest",
+				"at": [
+					-100,
+					32
+				],
+				"yaw": 225,
+				"tag": "outpost"
+			}
+		]
+	},
+	"objectives": [
+		{
+			"id": "ridge",
+			"text": "Reach the ridge in the valley",
+			"auto": {
+				"move": "ridge",
+				"tag": "party"
+			}
+		},
+		{
+			"id": "target",
+			"text": "Destroy the Rebel barracks",
+			"auto": {
+				"attack": "target"
+			}
+		},
+		{
+			"id": "tanks",
+			"text": "Keep both tanks alive",
+			"primary": false
+		}
+	],
+	"triggers": [
+		{
+			"id": "intro",
+			"when": {
+				"time": 1
+			},
+			"do": [
+				{
+					"say": {
+						"speaker": "General Orlov",
+						"text": "Forward, comrades. To the ridge.",
+						"seconds": 6
+					}
+				},
+				{
+					"objective": {
+						"id": "ridge",
+						"state": "active"
+					}
+				},
+				{
+					"objective": {
+						"id": "tanks",
+						"state": "active"
+					}
+				}
+			]
+		},
+		{
+			"id": "at_ridge",
+			"when": {
+				"all": [
+					{
+						"fired": "intro"
+					},
+					{
+						"in_area": {
+							"player": 0,
+							"area": "ridge"
+						}
+					}
+				]
+			},
+			"do": [
+				{
+					"objective": {
+						"id": "ridge",
+						"state": "done"
+					}
+				},
+				{
+					"spawn": {
+						"player": 0,
+						"units": [
+							"fd_heavy_tank",
+							"fd_heavy_tank",
+							"fd_flame_trooper",
+							"fd_flame_trooper",
+							"fd_conscript",
+							"fd_conscript"
+						],
+						"at": "drop",
+						"tag": "reinforcements"
+					}
+				},
+				{
+					"say": {
+						"speaker": "General Orlov",
+						"text": "Tanks are here. Burn the barracks.",
+						"seconds": 6
+					}
+				},
+				{
+					"objective": {
+						"id": "target",
+						"state": "active"
+					}
+				}
+			]
+		},
+		{
+			"id": "counter",
+			"when": {
+				"after": [
+					"at_ridge",
+					25
+				]
+			},
+			"do": [
+				{
+					"spawn": {
+						"player": 1,
+						"units": [
+							"rb_militia",
+							"rb_militia",
+							"rb_militia",
+							"rb_quad_cannon"
+						],
+						"at": "north",
+						"tag": "counter"
+					}
+				},
+				{
+					"order": {
+						"player": 1,
+						"tag": "counter",
+						"type": "attack_move",
+						"to": "ridge"
+					}
+				},
+				{
+					"say": {
+						"speaker": "Lookout",
+						"text": "Rebel fighters on the road!",
+						"seconds": 6
+					}
+				}
+			]
+		},
+		{
+			"id": "tank_lost",
+			"when": {
+				"lost": [
+					"tanks",
+					1
+				]
+			},
+			"do": [
+				{
+					"objective": {
+						"id": "tanks",
+						"state": "failed"
+					}
+				}
+			]
+		},
+		{
+			"id": "won",
+			"when": {
+				"destroyed": "target"
+			},
+			"do": [
+				{
+					"objective": {
+						"id": "target",
+						"state": "done"
+					}
+				},
+				{
+					"objective": {
+						"id": "tanks",
+						"state": "done"
+					}
+				},
+				{
+					"say": {
+						"speaker": "General Orlov",
+						"text": "The road is clear.",
+						"seconds": 6
+					}
+				},
+				{
+					"victory": {}
+				}
+			]
+		},
+		{
+			"id": "lost",
+			"when": {
+				"all": [
+					{
+						"fired": "intro"
+					},
+					{
+						"units": {
+							"player": 0,
+							"at_most": 0
+						}
+					}
+				]
+			},
+			"do": [
+				{
+					"say": {
+						"speaker": "General Orlov",
+						"text": "The whole squad is lost.",
+						"seconds": 6
+					}
+				},
+				{
+					"defeat": {}
+				}
+			]
+		}
+	]
+}

@@ -1,0 +1,407 @@
+{
+	"_about": "Made by tools/campaign/make_missions.py (Module 30).",
+	"name": "Free Karim",
+	"briefing": "The Federation has taken Old Karim. He is held in a camp in the valley. Free him and bring him home.",
+	"map": "frozen_valley",
+	"players": [
+		{
+			"name": "Rebels",
+			"faction": "rebels",
+			"team": 0,
+			"kind": "human",
+			"start": 0,
+			"money": 0,
+			"color": "Yellow"
+		},
+		{
+			"name": "Federation",
+			"faction": "federation",
+			"team": 1,
+			"kind": "scripted",
+			"start": 1,
+			"money": 0,
+			"color": "Red"
+		}
+	],
+	"areas": {
+		"pickup": {
+			"center": [
+				-92,
+				-48
+			],
+			"radius": 14
+		},
+		"camp": {
+			"center": [
+				-112,
+				20
+			],
+			"radius": 14
+		},
+		"patrol_a": {
+			"center": [
+				-92,
+				0
+			],
+			"radius": 10
+		},
+		"patrol_b": {
+			"center": [
+				-72,
+				6
+			],
+			"radius": 10
+		},
+		"gate": {
+			"center": [
+				-92,
+				44
+			],
+			"radius": 8
+		}
+	},
+	"start": {
+		"units": [
+			{
+				"player": 0,
+				"id": "rb_militia",
+				"at": "pickup",
+				"count": 9,
+				"tag": "team"
+			},
+			{
+				"player": 0,
+				"id": "rb_rpg_team",
+				"at": "pickup",
+				"count": 4,
+				"tag": "team"
+			},
+			{
+				"player": 0,
+				"id": "rb_rpg_team",
+				"at": [
+					-92,
+					-42
+				],
+				"count": 4,
+				"tag": "team"
+			},
+			{
+				"player": 0,
+				"id": "rb_technical",
+				"at": [
+					-92,
+					-38
+				],
+				"count": 3,
+				"tag": "team"
+			},
+			{
+				"player": 1,
+				"id": "fd_conscript",
+				"at": [
+					-98,
+					0
+				],
+				"count": 4,
+				"tag": "patrol"
+			},
+			{
+				"player": 1,
+				"id": "fd_conscript",
+				"at": [
+					-112,
+					20
+				],
+				"count": 4,
+				"tag": "jailers"
+			},
+			{
+				"player": 1,
+				"id": "fd_flame_trooper",
+				"at": [
+					-106,
+					16
+				],
+				"count": 2,
+				"tag": "jailers"
+			}
+		],
+		"buildings": [
+			{
+				"player": 1,
+				"id": "fd_bunker",
+				"at": [
+					-114,
+					16
+				],
+				"yaw": 225,
+				"tag": "camp_gun"
+			}
+		]
+	},
+	"objectives": [
+		{
+			"id": "camp",
+			"text": "Free the prisoners in the Federation camp",
+			"auto": {
+				"move": "camp"
+			}
+		},
+		{
+			"id": "out",
+			"text": "Bring them back to the start",
+			"auto": {
+				"move": "pickup"
+			}
+		},
+		{
+			"id": "all",
+			"text": "Bring every prisoner home",
+			"primary": false
+		}
+	],
+	"triggers": [
+		{
+			"id": "intro",
+			"when": {
+				"time": 1
+			},
+			"do": [
+				{
+					"say": {
+						"speaker": "Zara",
+						"text": "Move fast. They have patrols.",
+						"seconds": 8
+					}
+				},
+				{
+					"objective": {
+						"id": "camp",
+						"state": "active"
+					}
+				},
+				{
+					"objective": {
+						"id": "all",
+						"state": "active"
+					}
+				}
+			]
+		},
+		{
+			"id": "patrol",
+			"when": {
+				"time": 40
+			},
+			"repeat": false,
+			"do": [
+				{
+					"order": {
+						"player": 1,
+						"tag": "patrol",
+						"type": "attack_move",
+						"to": "patrol_b"
+					}
+				}
+			]
+		},
+		{
+			"id": "freed",
+			"when": {
+				"all": [
+					{
+						"in_area": {
+							"player": 0,
+							"area": "camp",
+							"count": 3
+						}
+					},
+					{
+						"not": {
+							"in_area": {
+								"player": 1,
+								"area": "camp",
+								"count": 2
+							}
+						}
+					}
+				]
+			},
+			"do": [
+				{
+					"objective": {
+						"id": "camp",
+						"state": "done"
+					}
+				},
+				{
+					"spawn": {
+						"player": 0,
+						"units": [
+							"rb_militia",
+							"rb_militia",
+							"rb_militia",
+							"rb_militia",
+							"rb_militia",
+							"rb_militia"
+						],
+						"at": "camp",
+						"tag": "prisoners",
+						"spacing": 3
+					}
+				},
+				{
+					"say": {
+						"speaker": "Old Karim",
+						"text": "You came for me! Let's go.",
+						"seconds": 6
+					}
+				},
+				{
+					"objective": {
+						"id": "out",
+						"state": "active"
+					}
+				}
+			]
+		},
+		{
+			"id": "chase",
+			"when": {
+				"after": [
+					"freed",
+					15
+				]
+			},
+			"do": [
+				{
+					"spawn": {
+						"player": 1,
+						"units": [
+							"fd_conscript",
+							"fd_conscript",
+							"fd_conscript",
+							"fd_conscript",
+							"fd_heavy_tank"
+						],
+						"at": "gate",
+						"tag": "chasers"
+					}
+				},
+				{
+					"order": {
+						"player": 1,
+						"tag": "chasers",
+						"type": "attack_move",
+						"to": "pickup"
+					}
+				},
+				{
+					"say": {
+						"speaker": "Lookout",
+						"text": "Federation tanks behind you!",
+						"seconds": 6
+					}
+				}
+			]
+		},
+		{
+			"id": "one_lost",
+			"when": {
+				"lost": [
+					"prisoners",
+					1
+				]
+			},
+			"do": [
+				{
+					"objective": {
+						"id": "all",
+						"state": "failed"
+					}
+				}
+			]
+		},
+		{
+			"id": "won",
+			"when": {
+				"all": [
+					{
+						"fired": "freed"
+					},
+					{
+						"in_area": {
+							"player": 0,
+							"area": "pickup",
+							"tag": "prisoners",
+							"count": 2
+						}
+					}
+				]
+			},
+			"do": [
+				{
+					"objective": {
+						"id": "out",
+						"state": "done"
+					}
+				},
+				{
+					"objective": {
+						"id": "all",
+						"state": "done"
+					}
+				},
+				{
+					"say": {
+						"speaker": "Zara",
+						"text": "Karim is home.",
+						"seconds": 6
+					}
+				},
+				{
+					"victory": {}
+				}
+			]
+		},
+		{
+			"id": "lost",
+			"when": {
+				"any": [
+					{
+						"lost": [
+							"prisoners",
+							3
+						]
+					},
+					{
+						"all": [
+							{
+								"fired": "intro"
+							},
+							{
+								"units": {
+									"player": 0,
+									"at_most": 0
+								}
+							}
+						]
+					}
+				]
+			},
+			"do": [
+				{
+					"say": {
+						"speaker": "Zara",
+						"text": "We lost them.",
+						"seconds": 6
+					}
+				},
+				{
+					"defeat": {}
+				}
+			]
+		}
+	]
+}

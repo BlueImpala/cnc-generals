@@ -1,0 +1,423 @@
+{
+	"_about": "Made by tools/campaign/make_missions.py (Module 30).",
+	"name": "The Well",
+	"briefing": "Our oil well keeps the cells alive. The Alliance is coming for it. Hold for four and a half minutes until our fighters arrive.",
+	"map": "canyon_pass",
+	"players": [
+		{
+			"name": "Rebels",
+			"faction": "rebels",
+			"team": 0,
+			"kind": "human",
+			"start": 0,
+			"money": 0,
+			"color": "Yellow"
+		},
+		{
+			"name": "Alliance",
+			"faction": "alliance",
+			"team": 1,
+			"kind": "scripted",
+			"start": 1,
+			"money": 0,
+			"color": "Blue"
+		}
+	],
+	"areas": {
+		"depot": {
+			"center": [
+				-18,
+				22
+			],
+			"radius": 18
+		},
+		"rear": {
+			"center": [
+				-48,
+				48
+			],
+			"radius": 8
+		},
+		"east": {
+			"center": [
+				60,
+				-24
+			],
+			"radius": 8
+		},
+		"west": {
+			"center": [
+				24,
+				-60
+			],
+			"radius": 8
+		}
+	},
+	"start": {
+		"units": [
+			{
+				"player": 0,
+				"id": "rb_militia",
+				"at": [
+					-14,
+					20
+				],
+				"count": 9,
+				"tag": "garrison"
+			},
+			{
+				"player": 0,
+				"id": "rb_rpg_team",
+				"at": [
+					-14,
+					20
+				],
+				"count": 4,
+				"tag": "garrison"
+			},
+			{
+				"player": 0,
+				"id": "rb_rpg_team",
+				"at": [
+					-16,
+					18
+				],
+				"count": 6,
+				"tag": "garrison"
+			},
+			{
+				"player": 0,
+				"id": "rb_quad_cannon",
+				"at": [
+					-28,
+					28
+				],
+				"count": 4,
+				"tag": "garrison"
+			}
+		],
+		"buildings": [
+			{
+				"player": 0,
+				"id": "rb_refinery",
+				"at": [
+					-18,
+					22
+				],
+				"yaw": 45,
+				"tag": "depot"
+			},
+			{
+				"player": 0,
+				"id": "rb_rocket_nest",
+				"at": [
+					-6,
+					4
+				],
+				"yaw": 45,
+				"tag": "guns"
+			},
+			{
+				"player": 0,
+				"id": "rb_rocket_nest",
+				"at": [
+					-12,
+					0
+				],
+				"yaw": 45,
+				"tag": "guns"
+			}
+		]
+	},
+	"objectives": [
+		{
+			"id": "depot",
+			"text": "Keep the refinery standing for 4\u00bd minutes",
+			"auto": {
+				"hold": "depot"
+			}
+		},
+		{
+			"id": "guns",
+			"text": "Don't lose both defences",
+			"primary": false
+		}
+	],
+	"triggers": [
+		{
+			"id": "intro",
+			"when": {
+				"time": 1
+			},
+			"do": [
+				{
+					"say": {
+						"speaker": "Zara",
+						"text": "Hold them at the well.",
+						"seconds": 6
+					}
+				},
+				{
+					"objective": {
+						"id": "depot",
+						"state": "active"
+					}
+				},
+				{
+					"objective": {
+						"id": "guns",
+						"state": "active"
+					}
+				}
+			]
+		},
+		{
+			"id": "wave0",
+			"when": {
+				"time": 30
+			},
+			"do": [
+				{
+					"spawn": {
+						"player": 1,
+						"units": [
+							"al_marine",
+							"al_marine",
+							"al_marine",
+							"al_marine",
+							"al_missile_trooper",
+							"al_missile_trooper"
+						],
+						"at": "east",
+						"tag": "wave0"
+					}
+				},
+				{
+					"order": {
+						"player": 1,
+						"tag": "wave0",
+						"type": "attack_move",
+						"to": "depot"
+					}
+				},
+				{
+					"say": {
+						"speaker": "Lookout",
+						"text": "Here they come!",
+						"seconds": 6
+					}
+				}
+			]
+		},
+		{
+			"id": "wave1",
+			"when": {
+				"time": 85
+			},
+			"do": [
+				{
+					"spawn": {
+						"player": 1,
+						"units": [
+							"al_marine",
+							"al_marine",
+							"al_marine",
+							"al_marine",
+							"al_hunter_tank"
+						],
+						"at": "west",
+						"tag": "wave1"
+					}
+				},
+				{
+					"order": {
+						"player": 1,
+						"tag": "wave1",
+						"type": "attack_move",
+						"to": "depot"
+					}
+				}
+			]
+		},
+		{
+			"id": "wave2",
+			"when": {
+				"time": 140
+			},
+			"do": [
+				{
+					"spawn": {
+						"player": 1,
+						"units": [
+							"al_hunter_tank",
+							"al_hunter_tank",
+							"al_missile_trooper",
+							"al_missile_trooper",
+							"al_marine",
+							"al_marine"
+						],
+						"at": "east",
+						"tag": "wave2"
+					}
+				},
+				{
+					"order": {
+						"player": 1,
+						"tag": "wave2",
+						"type": "attack_move",
+						"to": "depot"
+					}
+				},
+				{
+					"say": {
+						"speaker": "Lookout",
+						"text": "Here they come!",
+						"seconds": 6
+					}
+				}
+			]
+		},
+		{
+			"id": "wave3",
+			"when": {
+				"time": 195
+			},
+			"do": [
+				{
+					"spawn": {
+						"player": 1,
+						"units": [
+							"al_rocket_artillery",
+							"al_hunter_tank",
+							"al_hunter_tank",
+							"al_marine",
+							"al_marine",
+							"al_marine",
+							"al_marine"
+						],
+						"at": "west",
+						"tag": "wave3"
+					}
+				},
+				{
+					"order": {
+						"player": 1,
+						"tag": "wave3",
+						"type": "attack_move",
+						"to": "depot"
+					}
+				}
+			]
+		},
+		{
+			"id": "help",
+			"when": {
+				"time": 120
+			},
+			"do": [
+				{
+					"spawn": {
+						"player": 0,
+						"units": [
+							"rb_quad_cannon",
+							"rb_quad_cannon",
+							"rb_rpg_team",
+							"rb_rpg_team",
+							"rb_quad_cannon",
+							"rb_quad_cannon"
+						],
+						"at": "rear",
+						"tag": "help"
+					}
+				},
+				{
+					"say": {
+						"speaker": "Zara",
+						"text": "More fighters from the hills!",
+						"seconds": 6
+					}
+				}
+			]
+		},
+		{
+			"id": "guns_lost",
+			"when": {
+				"lost": [
+					"guns",
+					2
+				]
+			},
+			"do": [
+				{
+					"objective": {
+						"id": "guns",
+						"state": "failed"
+					}
+				}
+			]
+		},
+		{
+			"id": "won",
+			"when": {
+				"all": [
+					{
+						"time": 270
+					},
+					{
+						"not": {
+							"destroyed": "depot"
+						}
+					}
+				]
+			},
+			"do": [
+				{
+					"objective": {
+						"id": "depot",
+						"state": "done"
+					}
+				},
+				{
+					"objective": {
+						"id": "guns",
+						"state": "done"
+					}
+				},
+				{
+					"say": {
+						"speaker": "Zara",
+						"text": "The well is ours.",
+						"seconds": 6
+					}
+				},
+				{
+					"victory": {}
+				}
+			]
+		},
+		{
+			"id": "lost",
+			"when": {
+				"destroyed": "depot"
+			},
+			"do": [
+				{
+					"objective": {
+						"id": "depot",
+						"state": "failed"
+					}
+				},
+				{
+					"say": {
+						"speaker": "Zara",
+						"text": "The well is burning.",
+						"seconds": 6
+					}
+				},
+				{
+					"defeat": {}
+				}
+			]
+		}
+	]
+}

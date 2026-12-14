@@ -1,0 +1,220 @@
+{
+	"_about": "Made by tools/campaign/make_missions.py (Module 30).",
+	"name": "Hammer",
+	"briefing": "The Alliance has a base in the desert. Destroy every building they have.",
+	"map": "desert_crossing",
+	"players": [
+		{
+			"name": "Federation",
+			"faction": "federation",
+			"team": 0,
+			"kind": "human",
+			"start": 0,
+			"money": 8000,
+			"color": "Red",
+			"base": true
+		},
+		{
+			"name": "Alliance",
+			"faction": "alliance",
+			"team": 1,
+			"kind": "ai",
+			"start": 1,
+			"money": 4000,
+			"color": "Blue",
+			"base": true,
+			"difficulty": "easy"
+		}
+	],
+	"areas": {
+		"home": {
+			"center": [
+				-64,
+				64
+			],
+			"radius": 30
+		}
+	},
+	"start": {
+		"units": [
+			{
+				"player": 0,
+				"id": "fd_heavy_tank",
+				"at": [
+					-52,
+					52
+				],
+				"count": 2
+			},
+			{
+				"player": 0,
+				"id": "fd_conscript",
+				"at": [
+					-56,
+					56
+				],
+				"count": 4
+			}
+		]
+	},
+	"objectives": [
+		{
+			"id": "base",
+			"text": "Destroy every Alliance building",
+			"auto": {
+				"attack": "base_1"
+			}
+		},
+		{
+			"id": "fast",
+			"text": "Win within 20 minutes",
+			"primary": false
+		}
+	],
+	"triggers": [
+		{
+			"id": "intro",
+			"when": {
+				"time": 1
+			},
+			"do": [
+				{
+					"say": {
+						"speaker": "General Orlov",
+						"text": "Build your army and crush them.",
+						"seconds": 8
+					}
+				},
+				{
+					"objective": {
+						"id": "base",
+						"state": "active"
+					}
+				},
+				{
+					"objective": {
+						"id": "fast",
+						"state": "active"
+					}
+				}
+			]
+		},
+		{
+			"id": "help",
+			"when": {
+				"time": 360
+			},
+			"do": [
+				{
+					"spawn": {
+						"player": 0,
+						"units": [
+							"fd_heavy_tank",
+							"fd_heavy_tank",
+							"fd_heavy_tank",
+							"fd_flame_trooper",
+							"fd_flame_trooper"
+						],
+						"at": "home",
+						"tag": "help"
+					}
+				},
+				{
+					"money": {
+						"player": 0,
+						"amount": 2000
+					}
+				},
+				{
+					"say": {
+						"speaker": "General Orlov",
+						"text": "More tanks and money for you.",
+						"seconds": 6
+					}
+				}
+			]
+		},
+		{
+			"id": "slow",
+			"when": {
+				"time": 1200
+			},
+			"do": [
+				{
+					"objective": {
+						"id": "fast",
+						"state": "failed"
+					}
+				}
+			]
+		},
+		{
+			"id": "won",
+			"when": {
+				"all": [
+					{
+						"fired": "intro"
+					},
+					{
+						"buildings": {
+							"player": 1,
+							"at_most": 0
+						}
+					}
+				]
+			},
+			"do": [
+				{
+					"objective": {
+						"id": "base",
+						"state": "done"
+					}
+				},
+				{
+					"objective": {
+						"id": "fast",
+						"state": "done"
+					}
+				},
+				{
+					"say": {
+						"speaker": "General Orlov",
+						"text": "The Alliance base is ash.",
+						"seconds": 6
+					}
+				},
+				{
+					"victory": {}
+				}
+			]
+		},
+		{
+			"id": "lost",
+			"when": {
+				"all": [
+					{
+						"fired": "intro"
+					},
+					{
+						"buildings": {
+							"player": 0,
+							"at_most": 0
+						}
+					}
+				]
+			},
+			"do": [
+				{
+					"say": {
+						"speaker": "General Orlov",
+						"text": "We have lost the base.",
+						"seconds": 6
+					}
+				},
+				{
+					"defeat": {}
+				}
+			]
+		}
+	]
+}

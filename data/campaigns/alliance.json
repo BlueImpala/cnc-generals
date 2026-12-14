@@ -1,0 +1,13 @@
+{
+	"faction": "alliance",
+	"name": "Operation Iron Dawn",
+	"description": "The Alliance lands to stop a Federation build-up in the desert, and finds the Rebels waiting too.",
+	"missions": [
+		"alliance_1",
+		"alliance_2",
+		"alliance_3",
+		"alliance_4",
+		"alliance_5",
+		"alliance_6"
+	]
+}

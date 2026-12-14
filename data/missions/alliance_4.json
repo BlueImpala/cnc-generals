@@ -1,0 +1,398 @@
+{
+	"_about": "Made by tools/campaign/make_missions.py (Module 30).",
+	"name": "No One Left Behind",
+	"briefing": "A recon team was captured near the dunes. They're held in a camp east of the road. Get in, free them and bring them back to the landing zone.",
+	"map": "desert_crossing",
+	"players": [
+		{
+			"name": "Alliance",
+			"faction": "alliance",
+			"team": 0,
+			"kind": "human",
+			"start": 0,
+			"money": 0,
+			"color": "Blue"
+		},
+		{
+			"name": "Federation",
+			"faction": "federation",
+			"team": 1,
+			"kind": "scripted",
+			"start": 1,
+			"money": 0,
+			"color": "Red"
+		}
+	],
+	"areas": {
+		"pickup": {
+			"center": [
+				-64,
+				64
+			],
+			"radius": 14
+		},
+		"camp": {
+			"center": [
+				28,
+				-12
+			],
+			"radius": 14
+		},
+		"patrol_a": {
+			"center": [
+				-6,
+				-2
+			],
+			"radius": 10
+		},
+		"patrol_b": {
+			"center": [
+				-6,
+				-34
+			],
+			"radius": 10
+		},
+		"gate": {
+			"center": [
+				58,
+				-58
+			],
+			"radius": 8
+		}
+	},
+	"start": {
+		"units": [
+			{
+				"player": 0,
+				"id": "al_marine",
+				"at": "pickup",
+				"count": 6,
+				"tag": "team"
+			},
+			{
+				"player": 0,
+				"id": "al_missile_trooper",
+				"at": [
+					-56,
+					56
+				],
+				"count": 3,
+				"tag": "team"
+			},
+			{
+				"player": 0,
+				"id": "al_hunter_tank",
+				"at": [
+					-52,
+					52
+				],
+				"count": 2,
+				"tag": "team"
+			},
+			{
+				"player": 1,
+				"id": "fd_conscript",
+				"at": [
+					6,
+					6
+				],
+				"count": 4,
+				"tag": "patrol"
+			},
+			{
+				"player": 1,
+				"id": "fd_conscript",
+				"at": [
+					36,
+					-8
+				],
+				"count": 4,
+				"tag": "jailers"
+			},
+			{
+				"player": 1,
+				"id": "fd_flame_trooper",
+				"at": [
+					32,
+					-12
+				],
+				"count": 2,
+				"tag": "jailers"
+			}
+		],
+		"buildings": [
+			{
+				"player": 1,
+				"id": "fd_bunker",
+				"at": [
+					46,
+					4
+				],
+				"yaw": 225,
+				"tag": "camp_gun"
+			}
+		]
+	},
+	"objectives": [
+		{
+			"id": "camp",
+			"text": "Free the prisoners in the camp",
+			"auto": {
+				"move": "camp"
+			}
+		},
+		{
+			"id": "out",
+			"text": "Bring the prisoners back to the landing zone",
+			"auto": {
+				"move": "pickup"
+			}
+		},
+		{
+			"id": "all",
+			"text": "Bring every prisoner home",
+			"primary": false
+		}
+	],
+	"triggers": [
+		{
+			"id": "intro",
+			"when": {
+				"time": 1
+			},
+			"do": [
+				{
+					"say": {
+						"speaker": "Colonel Reyes",
+						"text": "Quietly. There's a patrol on the road.",
+						"seconds": 8
+					}
+				},
+				{
+					"objective": {
+						"id": "camp",
+						"state": "active"
+					}
+				},
+				{
+					"objective": {
+						"id": "all",
+						"state": "active"
+					}
+				}
+			]
+		},
+		{
+			"id": "patrol",
+			"when": {
+				"time": 40
+			},
+			"repeat": false,
+			"do": [
+				{
+					"order": {
+						"player": 1,
+						"tag": "patrol",
+						"type": "attack_move",
+						"to": "patrol_b"
+					}
+				}
+			]
+		},
+		{
+			"id": "freed",
+			"when": {
+				"all": [
+					{
+						"in_area": {
+							"player": 0,
+							"area": "camp",
+							"count": 3
+						}
+					},
+					{
+						"not": {
+							"in_area": {
+								"player": 1,
+								"area": "camp",
+								"count": 2
+							}
+						}
+					}
+				]
+			},
+			"do": [
+				{
+					"objective": {
+						"id": "camp",
+						"state": "done"
+					}
+				},
+				{
+					"spawn": {
+						"player": 0,
+						"units": [
+							"al_marine",
+							"al_marine",
+							"al_marine",
+							"al_marine"
+						],
+						"at": "camp",
+						"tag": "prisoners",
+						"spacing": 3
+					}
+				},
+				{
+					"say": {
+						"speaker": "Lieutenant Park",
+						"text": "About time! Get us out of here.",
+						"seconds": 6
+					}
+				},
+				{
+					"objective": {
+						"id": "out",
+						"state": "active"
+					}
+				}
+			]
+		},
+		{
+			"id": "chase",
+			"when": {
+				"after": [
+					"freed",
+					15
+				]
+			},
+			"do": [
+				{
+					"spawn": {
+						"player": 1,
+						"units": [
+							"fd_conscript",
+							"fd_conscript",
+							"fd_conscript",
+							"fd_conscript",
+							"fd_heavy_tank"
+						],
+						"at": "gate",
+						"tag": "chasers"
+					}
+				},
+				{
+					"order": {
+						"player": 1,
+						"tag": "chasers",
+						"type": "attack_move",
+						"to": "pickup"
+					}
+				},
+				{
+					"say": {
+						"speaker": "Scout",
+						"text": "Trucks at the gate. They're coming after you!",
+						"seconds": 6
+					}
+				}
+			]
+		},
+		{
+			"id": "one_lost",
+			"when": {
+				"lost": [
+					"prisoners",
+					1
+				]
+			},
+			"do": [
+				{
+					"objective": {
+						"id": "all",
+						"state": "failed"
+					}
+				}
+			]
+		},
+		{
+			"id": "won",
+			"when": {
+				"all": [
+					{
+						"fired": "freed"
+					},
+					{
+						"in_area": {
+							"player": 0,
+							"area": "pickup",
+							"tag": "prisoners",
+							"count": 2
+						}
+					}
+				]
+			},
+			"do": [
+				{
+					"objective": {
+						"id": "out",
+						"state": "done"
+					}
+				},
+				{
+					"objective": {
+						"id": "all",
+						"state": "done"
+					}
+				},
+				{
+					"say": {
+						"speaker": "Colonel Reyes",
+						"text": "Everyone's home. Outstanding.",
+						"seconds": 6
+					}
+				},
+				{
+					"victory": {}
+				}
+			]
+		},
+		{
+			"id": "lost",
+			"when": {
+				"any": [
+					{
+						"lost": [
+							"prisoners",
+							3
+						]
+					},
+					{
+						"all": [
+							{
+								"fired": "intro"
+							},
+							{
+								"units": {
+									"player": 0,
+									"at_most": 0
+								}
+							}
+						]
+					}
+				]
+			},
+			"do": [
+				{
+					"say": {
+						"speaker": "Colonel Reyes",
+						"text": "We've lost them. Abort.",
+						"seconds": 6
+					}
+				},
+				{
+					"defeat": {}
+				}
+			]
+		}
+	]
+}

@@ -30,6 +30,7 @@ tools/screenshot.sh     # render frames to .screenshots/ under a virtual display
 tools/stats_report.sh   # regenerate docs/STATS.md from the data files
 tools/gallery.sh units  # render a model gallery (units | buildings | props | poses, optional :alliance / :federation / :rebels)
 tools/balance.sh        # computer-vs-computer games for every faction pairing on every map (options in tools/balance.gd)
+tools/campaign_check.sh # play every campaign mission with the autopilot and report wins (or name missions)
 .tools/godot/Godot_v4.5-stable_linux.x86_64 --headless --path . --script res://tools/setup_input.gd  # rewrite the input map
 ```
 
@@ -136,6 +137,23 @@ the host only; every action is a logged command, so replays play a mission back 
 and online clients are sent the objectives, dialogue and ending. In the game a briefing comes first; the
 objectives sit at the top left and dialogue shows as subtitles. Try it with `-- mission=test_outpost`
 (`nobriefing` skips the briefing).
+
+## Campaign (Module 30)
+Main menu → **Campaign**: one campaign per faction, six missions each — Alliance *Operation Iron Dawn*,
+Federation *The Red Line*, Rebels *Sand and Fire*. The first mission of each is open; winning one opens the
+next (ticked in the menu, with the best time and how many optional objectives were done), and the victory
+screen offers **Next mission**. Progress is saved in `user://campaign.cfg` (Reset progress clears it). Each
+campaign runs through the same six kinds of mission: a raid with a small force, holding a depot against
+waves, building a first base with only the early buildings, a rescue, a full base against a computer
+player, and a final four-player battle with an allied computer player against both other factions.
+
+Missions can now give players a base (`"base": true`: their faction's HQ and Builder at their start, tagged
+`base_<slot>`) and limit what they may build or train (`"tech": [ids]`, which computer players respect too);
+the `built` condition checks for finished buildings. The campaign files are written by
+`tools/campaign/make_missions.py` (it keeps areas on open ground using `tools/campaign/walkable.json`, made by
+`tools/campaign/dump_walkable.gd`); `data/campaigns/<faction>.json` lists each campaign's missions.
+Objectives may carry an `"auto"` hint for `MissionAutopilot` (`scripts/core/mission_autopilot.gd`), which
+plays a mission in your seat: `tools/campaign_check.sh` uses it to check that every mission can be won.
 
 ## Factions
 | Faction | Style | Units (besides Builder and Oil Truck) | Special |

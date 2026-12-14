@@ -1,0 +1,360 @@
+{
+	"_about": "Made by tools/campaign/make_missions.py (Module 30).",
+	"name": "Four Corners",
+	"briefing": "The Federation and the Rebels have joined forces. Task Force Echo holds the north-east corner with us. Destroy both enemy bases.",
+	"map": "four_corners",
+	"players": [
+		{
+			"name": "Alliance",
+			"faction": "alliance",
+			"team": 0,
+			"kind": "human",
+			"start": 0,
+			"money": 10000,
+			"color": "Blue",
+			"base": true
+		},
+		{
+			"name": "Task Force Echo",
+			"faction": "alliance",
+			"team": 0,
+			"kind": "ai",
+			"start": 1,
+			"money": 10000,
+			"color": "Green",
+			"base": true,
+			"difficulty": "normal"
+		},
+		{
+			"name": "Federation",
+			"faction": "federation",
+			"team": 1,
+			"kind": "ai",
+			"start": 2,
+			"money": 6000,
+			"color": "Red",
+			"base": true,
+			"difficulty": "normal"
+		},
+		{
+			"name": "Rebels",
+			"faction": "rebels",
+			"team": 1,
+			"kind": "ai",
+			"start": 3,
+			"money": 6000,
+			"color": "Yellow",
+			"base": true,
+			"difficulty": "easy"
+		}
+	],
+	"areas": {
+		"home": {
+			"center": [
+				-82,
+				82
+			],
+			"radius": 30
+		},
+		"ally": {
+			"center": [
+				82,
+				82
+			],
+			"radius": 30
+		}
+	},
+	"start": {
+		"units": [
+			{
+				"player": 0,
+				"id": "al_hunter_tank",
+				"at": [
+					-66,
+					66
+				],
+				"count": 3
+			},
+			{
+				"player": 0,
+				"id": "al_missile_trooper",
+				"at": [
+					-70,
+					70
+				],
+				"count": 4
+			}
+		]
+	},
+	"objectives": [
+		{
+			"id": "e1",
+			"text": "Destroy the Federation base",
+			"auto": {
+				"attack": "base_2"
+			}
+		},
+		{
+			"id": "e2",
+			"text": "Destroy the Rebel base",
+			"auto": {
+				"attack": "base_3"
+			}
+		},
+		{
+			"id": "ally",
+			"text": "Keep Task Force Echo in the fight",
+			"primary": false
+		}
+	],
+	"triggers": [
+		{
+			"id": "intro",
+			"when": {
+				"time": 1
+			},
+			"do": [
+				{
+					"say": {
+						"speaker": "Colonel Reyes",
+						"text": "This is it. Two bases, two enemies.",
+						"seconds": 8
+					}
+				},
+				{
+					"objective": {
+						"id": "e1",
+						"state": "active"
+					}
+				},
+				{
+					"objective": {
+						"id": "e2",
+						"state": "active"
+					}
+				},
+				{
+					"objective": {
+						"id": "ally",
+						"state": "active"
+					}
+				}
+			]
+		},
+		{
+			"id": "ally_says",
+			"when": {
+				"time": 20
+			},
+			"do": [
+				{
+					"say": {
+						"speaker": "Task Force Echo",
+						"text": "Echo here. We'll cover your flank.",
+						"seconds": 6
+					}
+				}
+			]
+		},
+		{
+			"id": "supply",
+			"repeat": true,
+			"when": {
+				"any": [
+					{
+						"all": [
+							{
+								"time": 180
+							},
+							{
+								"not": {
+									"fired": "supply"
+								}
+							}
+						]
+					},
+					{
+						"after": [
+							"supply",
+							180
+						]
+					}
+				]
+			},
+			"do": [
+				{
+					"money": {
+						"player": 0,
+						"amount": 2000
+					}
+				},
+				{
+					"money": {
+						"player": 1,
+						"amount": 2000
+					}
+				}
+			]
+		},
+		{
+			"id": "supply_says",
+			"when": {
+				"fired": "supply"
+			},
+			"do": [
+				{
+					"say": {
+						"speaker": "Colonel Reyes",
+						"text": "Supply convoy in: $2000 every three minutes.",
+						"seconds": 6
+					}
+				}
+			]
+		},
+		{
+			"id": "e1_down",
+			"when": {
+				"all": [
+					{
+						"fired": "intro"
+					},
+					{
+						"buildings": {
+							"player": 2,
+							"at_most": 0
+						}
+					}
+				]
+			},
+			"do": [
+				{
+					"objective": {
+						"id": "e1",
+						"state": "done"
+					}
+				},
+				{
+					"say": {
+						"speaker": "Colonel Reyes",
+						"text": "The Federation base is down!",
+						"seconds": 6
+					}
+				}
+			]
+		},
+		{
+			"id": "e2_down",
+			"when": {
+				"all": [
+					{
+						"fired": "intro"
+					},
+					{
+						"buildings": {
+							"player": 3,
+							"at_most": 0
+						}
+					}
+				]
+			},
+			"do": [
+				{
+					"objective": {
+						"id": "e2",
+						"state": "done"
+					}
+				},
+				{
+					"say": {
+						"speaker": "Colonel Reyes",
+						"text": "The Rebel base is down!",
+						"seconds": 6
+					}
+				}
+			]
+		},
+		{
+			"id": "ally_lost",
+			"when": {
+				"all": [
+					{
+						"fired": "intro"
+					},
+					{
+						"buildings": {
+							"player": 1,
+							"at_most": 0
+						}
+					}
+				]
+			},
+			"do": [
+				{
+					"objective": {
+						"id": "ally",
+						"state": "failed"
+					}
+				}
+			]
+		},
+		{
+			"id": "won",
+			"when": {
+				"all": [
+					{
+						"fired": "e1_down"
+					},
+					{
+						"fired": "e2_down"
+					}
+				]
+			},
+			"do": [
+				{
+					"objective": {
+						"id": "ally",
+						"state": "done"
+					}
+				},
+				{
+					"say": {
+						"speaker": "Colonel Reyes",
+						"text": "Both bases destroyed. The war in the desert is over. Well done, Commander.",
+						"seconds": 8
+					}
+				},
+				{
+					"victory": {}
+				}
+			]
+		},
+		{
+			"id": "lost",
+			"when": {
+				"all": [
+					{
+						"fired": "intro"
+					},
+					{
+						"buildings": {
+							"player": 0,
+							"at_most": 0
+						}
+					}
+				]
+			},
+			"do": [
+				{
+					"say": {
+						"speaker": "Colonel Reyes",
+						"text": "We've been overrun.",
+						"seconds": 6
+					}
+				},
+				{
+					"defeat": {}
+				}
+			]
+		}
+	]
+}

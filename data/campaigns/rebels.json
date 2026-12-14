@@ -1,0 +1,13 @@
+{
+	"faction": "rebels",
+	"name": "Sand and Fire",
+	"description": "Rebel cells rise against the Alliance occupation, and then against the Federation that wants their oil.",
+	"missions": [
+		"rebels_1",
+		"rebels_2",
+		"rebels_3",
+		"rebels_4",
+		"rebels_5",
+		"rebels_6"
+	]
+}

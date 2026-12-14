@@ -187,7 +187,7 @@ func next_building() -> String:
 	var defenses := 0
 	for name in BUILD_ORDER:
 		var id := _id(name)
-		if id == "":
+		if id == "" or (session.mission and not session.mission.allows(player, id)):
 			continue
 		if name == "DEFENSE":
 			defenses += 1

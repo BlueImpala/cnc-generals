@@ -1,0 +1,220 @@
+{
+	"_about": "Made by tools/campaign/make_missions.py (Module 30).",
+	"name": "Desert Storm Front",
+	"briefing": "The Federation has built a full base across the desert. We have ours. Destroy every building they have.",
+	"map": "desert_crossing",
+	"players": [
+		{
+			"name": "Alliance",
+			"faction": "alliance",
+			"team": 0,
+			"kind": "human",
+			"start": 0,
+			"money": 8000,
+			"color": "Blue",
+			"base": true
+		},
+		{
+			"name": "Federation",
+			"faction": "federation",
+			"team": 1,
+			"kind": "ai",
+			"start": 1,
+			"money": 4000,
+			"color": "Red",
+			"base": true,
+			"difficulty": "easy"
+		}
+	],
+	"areas": {
+		"home": {
+			"center": [
+				-64,
+				64
+			],
+			"radius": 30
+		}
+	},
+	"start": {
+		"units": [
+			{
+				"player": 0,
+				"id": "al_hunter_tank",
+				"at": [
+					-52,
+					52
+				],
+				"count": 2
+			},
+			{
+				"player": 0,
+				"id": "al_marine",
+				"at": [
+					-56,
+					56
+				],
+				"count": 4
+			}
+		]
+	},
+	"objectives": [
+		{
+			"id": "base",
+			"text": "Destroy every Federation building",
+			"auto": {
+				"attack": "base_1"
+			}
+		},
+		{
+			"id": "fast",
+			"text": "Win within 20 minutes",
+			"primary": false
+		}
+	],
+	"triggers": [
+		{
+			"id": "intro",
+			"when": {
+				"time": 1
+			},
+			"do": [
+				{
+					"say": {
+						"speaker": "Colonel Reyes",
+						"text": "Build up, then go. They won't wait for us.",
+						"seconds": 8
+					}
+				},
+				{
+					"objective": {
+						"id": "base",
+						"state": "active"
+					}
+				},
+				{
+					"objective": {
+						"id": "fast",
+						"state": "active"
+					}
+				}
+			]
+		},
+		{
+			"id": "help",
+			"when": {
+				"time": 360
+			},
+			"do": [
+				{
+					"spawn": {
+						"player": 0,
+						"units": [
+							"al_hunter_tank",
+							"al_hunter_tank",
+							"al_hunter_tank",
+							"al_missile_trooper",
+							"al_missile_trooper"
+						],
+						"at": "home",
+						"tag": "help"
+					}
+				},
+				{
+					"money": {
+						"player": 0,
+						"amount": 2000
+					}
+				},
+				{
+					"say": {
+						"speaker": "Colonel Reyes",
+						"text": "Reinforcements and funds have arrived.",
+						"seconds": 6
+					}
+				}
+			]
+		},
+		{
+			"id": "slow",
+			"when": {
+				"time": 1200
+			},
+			"do": [
+				{
+					"objective": {
+						"id": "fast",
+						"state": "failed"
+					}
+				}
+			]
+		},
+		{
+			"id": "won",
+			"when": {
+				"all": [
+					{
+						"fired": "intro"
+					},
+					{
+						"buildings": {
+							"player": 1,
+							"at_most": 0
+						}
+					}
+				]
+			},
+			"do": [
+				{
+					"objective": {
+						"id": "base",
+						"state": "done"
+					}
+				},
+				{
+					"objective": {
+						"id": "fast",
+						"state": "done"
+					}
+				},
+				{
+					"say": {
+						"speaker": "Colonel Reyes",
+						"text": "The Federation is out of the desert.",
+						"seconds": 6
+					}
+				},
+				{
+					"victory": {}
+				}
+			]
+		},
+		{
+			"id": "lost",
+			"when": {
+				"all": [
+					{
+						"fired": "intro"
+					},
+					{
+						"buildings": {
+							"player": 0,
+							"at_most": 0
+						}
+					}
+				]
+			},
+			"do": [
+				{
+					"say": {
+						"speaker": "Colonel Reyes",
+						"text": "Our base has fallen.",
+						"seconds": 6
+					}
+				},
+				{
+					"defeat": {}
+				}
+			]
+		}
+	]
+}
