@@ -362,7 +362,9 @@ func _manage_production() -> void:
 						# unit hits aircraft (a flak gun far more than a rocket team)
 						var vs_air := GameData.multiplier(GameData.weapon(d["weapons"][0]).get("type", ""), "air")
 						weight = maxf(weight, 1.0 + AIR_DEMAND * enemy_air * vs_air)
-					else:
+					elif GameData.weapon(d["weapons"][0]).get("type", "") == "anti_air":
+						# a dedicated anti-air unit is a poor buy with no aircraft about; dual-purpose
+						# weapons such as rocket teams keep their anti-ground weight
 						weight *= 0.5
 				var have := 0
 				for u in mine:
