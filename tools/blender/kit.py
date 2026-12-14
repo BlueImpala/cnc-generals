@@ -186,6 +186,36 @@ def _span():
     return max(hi[0] - lo[0], hi[1] - lo[1])
 
 
+# thin, tall clutter of the detailed (hq_*) models: kept out of the meshes the game measures (height, length)
+DETAIL_NAME = re.compile(r"^(Ant|CabAntenna|TowerAntenna|Mast|Flare|ChimneyGlow|FlagPole|FlagFinial|WindSensor|LightPole|LightHead|LightLens)")
+
+
+def _split_detail(keep):
+    """Join DETAIL_NAME meshes into 'Detail' meshes: one static mesh, plus one 'Detail<Part>' child per moving part
+    they ride on. Returns the static one (as a list) so finalize keeps it apart from Body."""
+    groups = {}
+    for o in [o for o in bpy.data.objects if o.type == "MESH" and DETAIL_NAME.match(o.name) and not o.children]:
+        root = o
+        while root.parent:
+            root = root.parent
+        moving = root is not o and (root.name in keep or MOVER_NAME.match(root.name))
+        groups.setdefault(root.name if moving else None, []).append(o)
+    out = []
+    for root_name, objs in groups.items():
+        for o in objs:
+            mw = o.matrix_world.copy()
+            o.parent = None
+            o.matrix_world = mw
+        name = "Detail" if root_name is None else "Detail" + root_name
+        anchor = box(name, (0, 0, 0), (0.001, 0.001, 0.001), None)
+        d = join([anchor] + objs, name)
+        if root_name is None:
+            out.append(d)
+        else:
+            parent(d, bpy.data.objects[root_name])
+    return out
+
+
 def finalize(keep=()):
     """Join each kept part with its mesh children, and everything else static into one 'Body' mesh.
     Moving parts (MOVERS names without a parent) are always kept. Empties (Muzzle, Exit, Dock...) stay as they are."""
@@ -204,6 +234,8 @@ def finalize(keep=()):
         if detail:
             anchor = box("Detail", (0, 0, 0), (0.001, 0.001, 0.001), None)
             detail = [join([anchor] + detail, "Detail")]
+    if CONTEXT and not CONTEXT.get("dress", True):
+        detail += _split_detail(keep)
     kept = [bpy.data.objects[n] for n in keep if n in bpy.data.objects] + detail
     kept += [o for o in bpy.data.objects if o.type == "MESH" and o.parent is None and MOVER_NAME.match(o.name)
              and o not in kept]
@@ -217,7 +249,7 @@ def finalize(keep=()):
 
     owned = set()
     for k in kept:
-        meshes = [d for d in descendants(k) if d.type == "MESH" and d not in kept]
+        meshes = [d for d in descendants(k) if d.type == "MESH" and d not in kept and not d.name.startswith("Detail")]
         for d in meshes:
             # move nested empties up so they survive the join
             for c in list(d.children):

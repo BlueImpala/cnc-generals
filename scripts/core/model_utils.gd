@@ -95,14 +95,14 @@ static func relative_transform(root: Node, node: Node3D) -> Transform3D:
 	return t
 
 
-## Bounding box of all meshes, in the root's local space. The "Detail" mesh (antennas, lamps, clutter added in
-## Module 22) is left out, so sizes the game measures from models stay the same.
+## Bounding box of all meshes, in the root's local space. The "Detail" meshes (antennas, masts, lamps, clutter added
+## in Module 22 and 33) are left out, so sizes the game measures from models stay the same.
 static func bounds(root: Node3D) -> AABB:
 	var out := AABB()
 	var first := true
 	for mi in root.find_children("*", "MeshInstance3D", true, false):
 		var m := mi as MeshInstance3D
-		if m.name == "Detail":
+		if m.name.begins_with("Detail"):
 			continue
 		var box := relative_transform(root, m) * m.get_aabb()
 		out = box if first else out.merge(box)

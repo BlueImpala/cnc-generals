@@ -193,6 +193,17 @@ other non-graphics modules come first; Modules 17, 18, 22 and 23 and fine-tuning
 - [ ] All tests, three-faction balance, performance on desktop and web, multiplayer soak test, new builds
 - **Done when:** downloadable, playable builds exist for Windows, Linux and the web
 
+#### Module 33: Detailed models (requested after playtesting: the models looked like toys)
+- [x] Detailed Alliance vehicles and buildings (`tools/blender/hq_kit.py`, `hq_alliance.py`): real proportions,
+  bevelled armour, running gear, hatches, grilles, railings, ladders, windows, plant; realistic materials and a
+  smaller team-colour area. Same part names, so animation, effects and the game's measurements keep working
+- [x] Kept fast: automatic LODs and shadow meshes for these models, light wheels, static road wheels on the tank
+  (`tools/render_bench.gd` measures triangles, draw calls and frame time)
+- [ ] Federation and Rebel vehicles and buildings
+- [ ] Rendering pass over the whole game (sky, grading, materials), realistic infantry (CC0 allowed)
+- **Done when:** every vehicle and building is a detailed model, the game still runs well with 100 units, and
+  before/after screenshots are in `docs/screenshots/`
+
 ## Version 2 change log
 - **Plan written.** Multiplayer and campaign designed in from the start (host-authoritative, command-driven
   simulation). Fog of war moved to the end. CC0 models allowed for infantry.

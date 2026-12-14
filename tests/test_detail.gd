@@ -7,6 +7,12 @@ extends TestCase
 const SIZE_BEFORE := 1044 * 1024
 ## New content added after Module 22 (the three superweapon buildings of Module 28) is on top of that budget.
 const SIZE_ADDED_SINCE := 140 * 1024
+## Module 33: factions whose vehicles and buildings are the detailed models (tools/blender/hq_*.py). They carry
+## their own hand-built detail instead of the generic dressing, with bigger bakes and more geometry.
+const DETAILED_FACTIONS := ["alliance"]
+## extra download each detailed faction may add (its models were ~0.5 MB before; the detailed ones carry automatic
+## LODs and shadow meshes too, to keep frame times down)
+const SIZE_PER_DETAILED_FACTION := 3000 * 1024
 const UNTEXTURED := ["glass", "light", "lamp", "lens", "glow", "fire", "flame", "screen", "tread"]
 ## materials only the shape detail (tools/blender/dress.py) uses
 const VEHICLE_DRESSING := ["Emblem", "EmblemRed"]
@@ -88,6 +94,10 @@ func test_faction_styled_shape_detail() -> void:
 			continue
 		var m := ModelUtils.load_model(d["model"])
 		var names := _materials(m).map(func(mat): return mat.resource_name)
+		if d.get("faction", "") in DETAILED_FACTIONS:
+			check(names.size() >= 8, "%s: detailed model has its own detail (%d materials)" % [d["id"], names.size()])
+			m.free()
+			continue
 		var wanted: Array = BUILDING_DRESSING if GameData.buildings.has(d["id"]) else VEHICLE_DRESSING
 		check(wanted.any(func(n): return n in names), "%s: has faction shape detail (%s)" % [d["id"], ", ".join(names)])
 		m.free()
@@ -111,4 +121,5 @@ func test_download_stays_within_budget() -> void:
 				if file:
 					total += file.get_length()
 	print("    models in the game: %d KB (%+.0f%% vs before Module 22)" % [total / 1024, 100.0 * (total - SIZE_BEFORE) / SIZE_BEFORE])
-	check(total <= SIZE_BEFORE * 1.42 + SIZE_ADDED_SINCE, "model download grows by no more than ~40%% (%d KB)" % [total / 1024])
+	var budget := SIZE_BEFORE * 1.42 + SIZE_ADDED_SINCE + SIZE_PER_DETAILED_FACTION * DETAILED_FACTIONS.size()
+	check(total <= budget, "model download stays within its budget (%d KB of %d KB)" % [total / 1024, budget / 1024])

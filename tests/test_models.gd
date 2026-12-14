@@ -28,7 +28,10 @@ func _check_muzzle(root: Node3D, id: String) -> void:
 	check(muzzle != null, id + ": has a Muzzle")
 	if muzzle:
 		var pos := ModelUtils.relative_transform(root, muzzle).origin
-		check(pos.z > 0.3, id + ": Muzzle is at the front (z=%.2f)" % pos.z)
+		# in front of what it turns around (a rear-mounted launcher's muzzle can sit behind the model's centre)
+		var turret := ModelUtils.part(root, "Turret")
+		var base := ModelUtils.relative_transform(root, turret).origin.z if turret else 0.0
+		check(pos.z > base + 0.3, id + ": Muzzle is at the front (z=%.2f, turns around z=%.2f)" % [pos.z, base])
 		check(pos.y > 0.3, id + ": Muzzle is above the ground (y=%.2f)" % pos.y)
 
 

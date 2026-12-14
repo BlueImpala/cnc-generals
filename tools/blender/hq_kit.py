@@ -118,7 +118,7 @@ def tube(name, a, b, radius, mat, vertices=12, cap_bevel=0.0):
     return o
 
 
-def bolts(prefix, points, radius, depth, mat, axis="x", vertices=6):
+def bolts(prefix, points, radius, depth, mat, axis="x", vertices=4):
     out = []
     rot = {"x": (0, HALF_PI, 0), "y": (HALF_PI, 0, 0), "z": (0, 0, 0)}[axis]
     for i, p in enumerate(points):
@@ -135,10 +135,10 @@ def grille(prefix, center, size, slats, mat, frame_mat, along="y"):
         t = (i + 0.5) / slats - 0.5
         if along == "y":
             parts.append(plate(f"{prefix}Slat{i}", (cx, cy + t * sy * 0.92, cz + 0.035), (sx * 0.92, sy / slats * 0.55, 0.03),
-                               mat, 0.004, rotation=(0.5, 0, 0)))
+                               mat, 0.0, rotation=(0.5, 0, 0)))
         else:
             parts.append(plate(f"{prefix}Slat{i}", (cx + t * sx * 0.92, cy, cz + 0.035), (sx / slats * 0.55, sy * 0.92, 0.03),
-                               mat, 0.004, rotation=(0, 0.5, 0)))
+                               mat, 0.0, rotation=(0, 0.5, 0)))
     return parts
 
 
@@ -192,18 +192,19 @@ def loop_band(name, circles, x0, x1, thickness, mat, steps=10):
     return o
 
 
-def road_wheel(name, location, radius, width, mats, bolts_n=8, dual=True):
-    """Road wheel: rubber rim, steel disc with a dished hub and bolt circle. Origin at the hub (spins around X)."""
+def road_wheel(name, location, radius, width, mats, bolts_n=0, dual=True):
+    """Road wheel: rubber rim, steel disc with a hub, dark lightening holes (two materials: one draw call each).
+    Origin at the hub (spins around X)."""
     x, y, z = location
     side = 1 if x > 0 else -1
-    w = cylinder(name, location, radius, width, mats["rubber"], vertices=20, rotation=(0, HALF_PI, 0))
+    w = cylinder(name, location, radius, width, mats["rubber"], vertices=14, rotation=(0, HALF_PI, 0))
     parts = []
     discs = (-1, 1) if dual else (1,)
     for d in discs:
         dx = x + d * width * 0.5
-        disc = cylinder(name + f"Disc{d}", (dx + d * 0.012, y, z), radius * 0.82, 0.03, mats["steel"], vertices=20,
+        disc = cylinder(name + f"Disc{d}", (dx + d * 0.012, y, z), radius * 0.82, 0.03, mats["steel"], vertices=14,
                         rotation=(0, HALF_PI, 0))
-        hub = cylinder(name + f"Hub{d}", (dx + d * 0.04, y, z), radius * 0.36, 0.06, mats["steel_dark"], vertices=12,
+        hub = cylinder(name + f"Hub{d}", (dx + d * 0.04, y, z), radius * 0.36, 0.06, mats["steel"], vertices=12,
                        rotation=(0, HALF_PI, 0))
         parts += [disc, hub]
         for i in range(bolts_n):
@@ -216,19 +217,19 @@ def road_wheel(name, location, radius, width, mats, bolts_n=8, dual=True):
             a = 2 * math.pi * i / 5 + 0.3
             parts.append(cylinder(name + f"Hole{d}{i}", (dx + d * 0.03, y + math.cos(a) * radius * 0.58,
                                                         z + math.sin(a) * radius * 0.58), radius * 0.13, 0.012,
-                                  mats["shadow"], vertices=10, rotation=(0, HALF_PI, 0)))
+                                  mats["rubber"], vertices=6, rotation=(0, HALF_PI, 0)))
     for p in parts:
         parent(p, w)
     return w
 
 
-def sprocket(name, location, radius, width, mats, teeth=11):
+def sprocket(name, location, radius, width, mats, teeth=9):
     x, y, z = location
-    w = cylinder(name, location, radius * 0.8, width, mats["steel"], vertices=22, rotation=(0, HALF_PI, 0))
+    w = cylinder(name, location, radius * 0.8, width, mats["steel_dark"], vertices=16, rotation=(0, HALF_PI, 0))
     parts = []
     for d in (-1, 1):
         ring = cylinder(name + f"Ring{d}", (x + d * width * 0.35, y, z), radius * 0.93, 0.05, mats["steel_dark"],
-                        vertices=22, rotation=(0, HALF_PI, 0))
+                        vertices=16, rotation=(0, HALF_PI, 0))
         parts.append(ring)
         for i in range(teeth):
             a = 2 * math.pi * i / teeth
@@ -237,7 +238,7 @@ def sprocket(name, location, radius, width, mats, teeth=11):
             turn(t, (a, 0, 0))
             parts.append(t)
     hub = cylinder(name + "Hub", (x + (1 if x > 0 else -1) * width * 0.55, y, z), radius * 0.4, 0.08,
-                   mats["steel_dark"], vertices=12, rotation=(0, HALF_PI, 0))
+                   mats["steel_dark"], vertices=8, rotation=(0, HALF_PI, 0))
     parts.append(hub)
     for p in parts:
         parent(p, w)
@@ -253,28 +254,28 @@ def harden_all(objs):
 
 # --------------------------------------------------------------------------- more parts (vehicles)
 
-def truck_wheel(name, location, radius, width, mats, nuts=8):
+def truck_wheel(name, location, radius, width, mats, nuts=5):
     """Truck wheel: bevelled tyre with tread blocks, steel rim and hub with wheel nuts. Origin at the hub."""
     x, y, z = location
     side = 1 if x > 0 else -1
-    w = cylinder(name, location, radius, width, mats["rubber"], vertices=22, rotation=(0, HALF_PI, 0))
+    w = cylinder(name, location, radius, width, mats["rubber"], vertices=16, rotation=(0, HALF_PI, 0))
     finish(w, 0.05, 2, 30)
     parts = []
-    for i in range(14):
-        a = 2 * math.pi * i / 14
+    for i in range(10):
+        a = 2 * math.pi * i / 10
         t = box(f"{name}Tread{i}", (x, y + math.cos(a) * (radius + 0.005), z + math.sin(a) * (radius + 0.005)),
-                (width * 0.8, 0.07, 0.04), mats["rubber"])
+                (width * 0.8, 0.09, 0.04), mats["rubber"])
         turn(t, (a + HALF_PI, 0, 0))
         parts.append(t)
-    rim = cylinder(f"{name}Rim", (x + side * width * 0.42, y, z), radius * 0.6, 0.06, mats["rim"], vertices=18,
+    rim = cylinder(f"{name}Rim", (x + side * width * 0.42, y, z), radius * 0.6, 0.06, mats["rim"], vertices=12,
                    rotation=(0, HALF_PI, 0))
-    hub = cylinder(f"{name}Hub", (x + side * width * 0.5, y, z), radius * 0.25, 0.08, mats["steel_dark"], vertices=10,
+    hub = cylinder(f"{name}Hub", (x + side * width * 0.5, y, z), radius * 0.25, 0.08, mats["rim"], vertices=10,
                    rotation=(0, HALF_PI, 0))
     parts += [rim, hub]
     for i in range(nuts):
         a = 2 * math.pi * i / nuts
         parts.append(cylinder(f"{name}Nut{i}", (x + side * width * 0.5, y + math.cos(a) * radius * 0.38,
-                                               z + math.sin(a) * radius * 0.38), 0.025, 0.06, mats["steel"],
+                                               z + math.sin(a) * radius * 0.38), 0.025, 0.06, mats["rim"],
                               vertices=6, rotation=(0, HALF_PI, 0), smooth=False))
     for p in parts:
         parent(p, w)

@@ -56,9 +56,10 @@ def _running_gear(m, side):
     x = side * TRACK_X
     s = "L" if side < 0 else "R"
     for i, y in enumerate(ROAD_YS):
-        road_wheel(f"Wheel{i}{s}", (x, y, WHEEL_Z), WHEEL_R, TRACK_W * 0.72, m)
-    sprocket(f"Wheel6{s}", (x, SPROCKET[0], SPROCKET[1]), SPROCKET[2], TRACK_W * 0.7, m)
-    road_wheel(f"Wheel7{s}", (x, IDLER[0], IDLER[1]), IDLER[2], TRACK_W * 0.6, m, bolts_n=6)
+        # road wheels are static (the moving track shows the motion): fewer parts to draw
+        road_wheel(f"RoadWheel{i}{s}", (x, y, WHEEL_Z), WHEEL_R, TRACK_W * 0.72, m)
+    sprocket(f"Wheel0{s}", (x, SPROCKET[0], SPROCKET[1]), SPROCKET[2], TRACK_W * 0.7, m)
+    road_wheel(f"Wheel1{s}", (x, IDLER[0], IDLER[1]), IDLER[2], TRACK_W * 0.6, m)
     # return rollers (static) on the inner side
     for k, y in enumerate((-1.2, 0.0, 1.2)):
         cylinder(f"Roller{s}{k}", (x - side * 0.12, y, 0.95), 0.085, 0.22, m["steel"], vertices=12,
@@ -166,7 +167,7 @@ def _turret(m):
     parts.append(plate("Mantlet", (0, y - 1.3, tz0 + 0.3), (0.62, 0.3, 0.46), m["paint"], 0.03))
     gz = tz0 + 0.3
     root = y - 1.42
-    tip = root - 4.4
+    tip = root - 3.1
     parts.append(tube("GunShield", (0, root, gz), (0, root - 0.35, gz), 0.17, m["paint_dark"], vertices=16, cap_bevel=0.02))
     parts.append(tube("GunSleeve1", (0, root - 0.35, gz), (0, root - 1.5, gz), 0.115, m["paint"], vertices=16))
     parts.append(tube("Fume", (0, root - 1.5, gz), (0, root - 2.05, gz), 0.15, m["paint"], vertices=16, cap_bevel=0.03))
@@ -435,9 +436,9 @@ def war_factory():
     box("TeamBand", (0, Y0 - 0.25, z + H - 0.55), (3.8, 0.02, 0.5), m["team"])
     for k in range(3):
         box(f"SignStripe{k}", (-1.3 + k * 1.3, Y0 - 0.27, z + H - 0.55), (0.8, 0.01, 0.08), m["concrete"])
-    cylinder("FlagPole", (-6.6, -5.6, z + 3.5), 0.05, 7.0, m["steel"], vertices=8)
-    flag = box("Flag", (-6.6, -6.05, z + 6.6), (0.03, 0.9, 0.55), m["team"])
-    pivot(flag, (-6.6, -5.6, z + 6.6))
+    cylinder("FlagPole", (-6.6, -5.0, z + 3.5), 0.05, 7.0, m["steel"], vertices=8)
+    flag = box("Flag", (-6.6, -5.45, z + 6.6), (0.03, 0.9, 0.55), m["team"])
+    pivot(flag, (-6.6, -5.0, z + 6.6))
     # gantry crane outside the back: rail on two legs with a trolley (moving part)
     for sx in (-1, 1):
         plate(f"GantryLeg{sx}", (sx * 4.5, Y1 + 0.55, z + 3.6), (0.3, 0.3, 7.2), m["stripe"], 0.01)
@@ -918,7 +919,7 @@ def power_plant():
 def barracks():
     m = _bld_mats()
     z = _slab(10, 8, m)
-    X0, X1, Y0, Y1 = -4.4, 4.4, -1.9, 3.4
+    X0, X1, Y0, Y1 = -4.4, 3.6, -1.9, 3.4
     # two-storey prefab block: concrete ground floor, clad upper floor, flat roof with parapet
     _concrete_block("Ground", X0, X1, Y0, Y1, z, z + 3.0, m)
     _cladding("UpperF", X0, X1, Y0, z + 3.0, z + 5.6, m)
@@ -930,8 +931,8 @@ def barracks():
     _roll_door(0, Y0, z, 2.2, 2.4, m)
     plate("Canopy", (0, Y0 - 0.7, z + 2.75), (3.2, 1.4, 0.1), m["frame"], 0.01)
     for sx in (-1, 1):
-        window_band(f"WinG{sx}", sx * 1.8 if sx > 0 else -4.0, 4.0 if sx > 0 else -1.8, Y0, z + 1.7, 0.9, m, 3)
-        window_band(f"WinU{sx}", sx * 0.6 if sx > 0 else -4.0, 4.0 if sx > 0 else -0.6, Y0 - 1.35 + 1.35, z + 4.4, 0.9, m, 4)
+        window_band(f"WinG{sx}", 1.6 if sx > 0 else -4.0, 3.2 if sx > 0 else -1.6, Y0, z + 1.7, 0.9, m, 2 if sx > 0 else 3)
+        window_band(f"WinU{sx}", 0.4 if sx > 0 else -4.0, 3.2 if sx > 0 else -0.6, Y0, z + 4.4, 0.9, m, 4)
     # balcony walkway along the front of the upper floor with an outside stair
     plate("Balcony", (0, Y0 - 0.7, z + 3.0), (X1 - X0, 1.4, 0.12), m["frame"], 0.01)
     railing("BalconyRail", [(X0, Y0 - 1.38, z + 3.06), (X1, Y0 - 1.38, z + 3.06)], 1.0, m["steel"], post_every=1.1)
@@ -940,7 +941,7 @@ def barracks():
     stairs("Stair", (X1 + 0.6, 1.9, z), (X1 + 0.6, Y0 - 0.4, z + 3.0), 1.0, m["steel"], m["steel"])
     plate("StairLanding", (X1 + 0.6, Y0 - 0.7, z + 3.0), (1.1, 1.4, 0.1), m["frame"], 0.01)
     # roof and wall plant, sign, HESCO, flag
-    for k, x in enumerate((-3.0, -0.6, 2.0)):
+    for k, x in enumerate((-3.0, -0.6, 1.8)):
         ac_unit(f"AC{k}", (x, Y1, z + 4.4), m, facing=1)
     for k, x in enumerate((-2.5, 2.2)):
         plate(f"RoofUnit{k}", (x, 1.8, z + 6.0), (1.3, 1.0, 0.7), m["cladding"], 0.02)
@@ -1094,7 +1095,6 @@ def missile_turret():
     for p in parts:
         parent(p, t)
     empty("Muzzle", (0, -1.05, z + 2.2), t)
-    hesco("Hesco", (-1.9, 2.4), (1.9, 2.4), m, height=0.9, size=0.95)
     finalize(keep=("Turret",))
 
 
@@ -1141,4 +1141,5 @@ def orbital_uplink():
     tube("CableTray", (-0.6, 1.0, z + 0.3), (dx - 1.6, dy + 0.6, z + 0.3), 0.12, m["steel_dark"], vertices=6)
     plate("Transformer", (-3.0, -2.5, z + 0.7), (1.4, 1.0, 1.4), m["cladding_dark"], 0.02)
     railing("Fence", [(-4.8, -4.8, z), (4.8, -4.8, z), (4.8, 4.8, z)], 1.6, m["steel"], post_every=1.6)
+    empty("Exit", (-1.5, -1.2, 0))
     finalize(keep=("Radar",))

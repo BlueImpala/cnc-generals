@@ -23,7 +23,7 @@ const OPTIONS := {
 	"low": {"shadows": true, "shadow_atlas": 2048, "shadow_splits": 2, "shadow_distance": 110.0, "soft_shadows": 1,
 		"msaa": 0, "fxaa": true, "ssao": false, "ssil": false, "glow": false, "effects": 0.5, "terrain_detail": false, "lod": 4.0, "haze": false, "lights": 4},
 	"medium": {"shadows": true, "shadow_atlas": 4096, "shadow_splits": 4, "shadow_distance": 160.0, "soft_shadows": 2,
-		"msaa": 2, "fxaa": false, "ssao": false, "ssil": false, "glow": true, "effects": 1.0, "terrain_detail": true, "lod": 1.0, "haze": false, "lights": 8},
+		"msaa": 2, "fxaa": false, "ssao": false, "ssil": false, "glow": true, "effects": 1.0, "terrain_detail": true, "lod": 2.0, "haze": false, "lights": 8},
 	"high": {"shadows": true, "shadow_atlas": 4096, "shadow_splits": 4, "shadow_distance": 180.0, "soft_shadows": 3,
 		"msaa": 2, "fxaa": false, "ssao": true, "ssil": false, "glow": true, "effects": 1.0, "terrain_detail": true, "lod": 1.0, "haze": true, "lights": 12},
 	"ultra": {"shadows": true, "shadow_atlas": 8192, "shadow_splits": 4, "shadow_distance": 220.0, "soft_shadows": 4,
