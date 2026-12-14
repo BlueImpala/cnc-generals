@@ -55,7 +55,7 @@ func test_defaults_and_lookups() -> void:
 func test_damage_chart_math() -> void:
 	var db := _fresh_db()
 	check(is_equal_approx(db.multiplier("bullet", "heavy"), 0.15), "bullet vs heavy = 15%")
-	check(is_equal_approx(db.damage_against("al_rifle", "heavy"), 10 * 0.15), "rifle damage vs heavy armor")
+	check(is_equal_approx(db.damage_against("al_rifle", "heavy"), float(db.weapon("al_rifle")["damage"]) * 0.15), "rifle damage vs heavy armor")
 	check(is_equal_approx(db.damage_against("fd_flamethrower", "infantry"), 9 * 1.6), "fire bonus vs infantry")
 	# rocket barrage: 6 rockets x 30 dmg every 7 s vs light armor
 	check(is_equal_approx(db.weapon_dps("al_rocket_barrage", "light"), 30.0 * 6.0 / 7.0), "burst counted in dps")
@@ -90,7 +90,7 @@ func test_changing_data_changes_the_game() -> void:
 	_copy_dir(GameDB.DEFAULT_DIR, TMP_DIR)
 	var path := TMP_DIR.path_join("factions/alliance.json")
 	var text := FileAccess.get_file_as_string(path)
-	text = text.replace('"health": 120, "speed": 4.5', '"health": 500, "speed": 4.5')   # marine health
+	text = text.replace('"health": %d, "speed": 4.5' % int(GameData.unit("al_marine")["health"]), '"health": 500, "speed": 4.5')   # marine health
 	_write(path, text)
 	var rules_path := TMP_DIR.path_join("rules.json")
 	_write(rules_path, FileAccess.get_file_as_string(rules_path).replace(

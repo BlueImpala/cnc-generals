@@ -111,7 +111,7 @@ func test_kills_promote_units() -> void:
 	tank.give_order(Order.make(Order.Type.ATTACK, victim.global_position, victim))
 	_step_until(func(): return not victim.is_alive(), 10.0)
 	check(not victim.is_alive(), "the tank destroys the enemy")
-	check_eq(tank.xp, 1000.0, "xp = the cost of what it destroyed")
+	check_eq(tank.xp, float(GameData.unit("fd_heavy_tank")["cost"]), "xp = the cost of what it destroyed")
 	check_eq(tank.rank, 1, "a kill worth more than its own cost makes it a Veteran")
 	check(alerts.has("unit_promoted"), "the owner hears about the promotion (%s)" % [alerts])
 	check(tank._badge != null and tank._badge.visible, "veterans wear a badge")
@@ -134,7 +134,7 @@ func test_veterans_hit_harder_and_take_less() -> void:
 	var before := target.health
 	vet.give_order(Order.make(Order.Type.ATTACK, target.global_position, target))
 	_step_until(func(): return target.health < before, 3.0)
-	var expected := 10.0 * 0.15 * Unit.vet_value("damage", 2)
+	var expected := float(GameData.weapon("al_rifle")["damage"]) * 0.15 * Unit.vet_value("damage", 2)
 	check(absf((before - target.health) - expected) < 0.01, "an Elite rifle bullet does %.2f (did %.2f)" % [expected, before - target.health])
 	var h := vet.health
 	vet.take_damage(10.0)

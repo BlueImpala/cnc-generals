@@ -38,6 +38,9 @@ const STRIKE_MIN_VALUE := 1800.0    # an airstrike needs at least this much enem
 const SUPERWEAPON_MIN_VALUE := 3000.0  # ...and a superweapon this much
 const REPAIR_MIN_MISSING := 700.0   # field repair needs at least this much missing health in range
 const SUPPLY_BELOW := 600           # supply drop when money is below this
+const WAVE_PATIENCE := 150.0        # seconds after a wave: attack with at least the first wave's size even if
+                                    # the army never reaches the (growing) wave size, so a beaten-back AI
+                                    # keeps attacking instead of waiting forever
 
 var session: GameSession
 var player: Player
@@ -48,6 +51,7 @@ var wave_units: Array[Unit] = []    # the attack in progress
 var defending := false
 var helping := false                # the home army is helping a teammate's base
 var wave_target: Entity = null      # what the current wave was sent at
+var last_wave_time := 0.0           # when the last wave was launched (game seconds)
 var decisions: Array[String] = []   # what the AI decided, for tests and debugging
 var powers_used: Array[String] = []  # commander powers used, in order
 
@@ -68,7 +72,7 @@ func _init(p_session: GameSession, p_player: Player, p_difficulty := "normal") -
 	_think_timer = float(player.id) * 0.13      # don't think on the same step as other AIs
 
 
-const SAVE_FIELDS := ["waves_sent", "wave_units", "defending", "helping", "wave_target", "decisions", "powers_used", "_think_timer", "_home", "_toward", "_staging"]
+const SAVE_FIELDS := ["waves_sent", "wave_units", "defending", "helping", "wave_target", "decisions", "powers_used", "_think_timer", "_home", "_toward", "_staging", "last_wave_time"]
 
 
 func save_state(s: GameSession) -> Dictionary:
@@ -538,11 +542,14 @@ func _manage_army() -> void:
 			_order([u], Order.Type.MOVE, _staging)
 	var joining := ally_wave_target() != null and session.sim_time >= float(settings["first_wave"]) * 0.75 \
 		and home_army.size() >= maxi(wave_size() / 2, 3)
-	if (session.sim_time >= settings["first_wave"] and home_army.size() >= wave_size()) or joining:
+	var impatient := waves_sent > 0 and session.sim_time - last_wave_time >= WAVE_PATIENCE \
+		and home_army.size() >= int(settings["wave"])
+	if (session.sim_time >= settings["first_wave"] and home_army.size() >= wave_size()) or joining or impatient:
 		var target := team_target()
 		var at := _wave_point(target)
 		if at != Vector3.INF:
 			waves_sent += 1
+			last_wave_time = session.sim_time
 			wave_target = target
 			wave_units.assign(home_army)
 			for u in wave_units:

@@ -70,7 +70,7 @@ func test_damage_uses_the_damage_chart() -> void:
 	var before := tank.health
 	marine.give_order(Order.make(Order.Type.ATTACK, tank.global_position, tank))
 	_step_until(func(): return tank.health < before, 3.0)
-	var expected := 10.0 * 0.15     # rifle damage x bullet-vs-heavy 15%
+	var expected := float(GameData.weapon("al_rifle")["damage"]) * 0.15     # rifle damage x bullet-vs-heavy 15%
 	check(absf((before - tank.health) - expected) < 0.01, "one rifle bullet does %.2f to a heavy tank (did %.2f)" % [expected, before - tank.health])
 	var conscript := session.spawn_unit("fd_conscript", enemy, _at(-62, 66))
 	var h0 := conscript.health
@@ -85,7 +85,7 @@ func test_damage_uses_the_damage_chart() -> void:
 
 func test_fire_rate_and_bursts() -> void:
 	await _setup()
-	var marine := session.spawn_unit("al_marine", me, _at(-70))
+	var marine := _tough(session.spawn_unit("al_marine", me, _at(-70)))   # the dummy shoots back
 	var dummy := _tough(session.spawn_unit("fd_conscript", enemy, _at(-60)))
 	marine.give_order(Order.make(Order.Type.ATTACK, dummy.global_position, dummy))
 	_step(10.0)
