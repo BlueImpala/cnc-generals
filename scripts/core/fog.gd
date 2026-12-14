@@ -150,11 +150,13 @@ func _stamp(a: PackedByteArray, p: Vector2, radius: float) -> PackedByteArray:
 
 func save_state() -> Dictionary:
 	var ex := {}
+	var vis := {}
 	var sb := {}
 	for t in explored:
 		ex[t] = Marshalls.raw_to_base64((explored[t] as PackedByteArray).compress(FileAccess.COMPRESSION_DEFLATE))
+		vis[t] = Marshalls.raw_to_base64((visible[t] as PackedByteArray).compress(FileAccess.COMPRESSION_DEFLATE))
 		sb[t] = (seen_buildings[t] as Dictionary).duplicate()
-	return {"explored": ex, "seen": sb, "reveals": reveals.duplicate(true), "next": _next}
+	return {"explored": ex, "visible": vis, "seen": sb, "reveals": reveals.duplicate(true), "next": _next}
 
 
 func load_state(d: Dictionary, session: GameSession) -> void:
@@ -169,4 +171,11 @@ func load_state(d: Dictionary, session: GameSession) -> void:
 		seen_buildings[int(t)] = seen
 	reveals = d.get("reveals", []).duplicate(true)
 	_next = float(d.get("next", 0.0))
-	update(session)
+	if d.has("visible"):
+		# what each team saw at the last fog update, exactly: working it out again from where the units are now
+		# would see (and explore) more than the saved game did until its next update
+		for t in d["visible"]:
+			visible[int(t)] = Marshalls.base64_to_raw(d["visible"][t]).decompress(w * h, FileAccess.COMPRESSION_DEFLATE)
+		version += 1
+	else:
+		update(session)     # (saves from before the visible grid was kept)
